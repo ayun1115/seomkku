@@ -258,7 +258,7 @@
 
   <div class="card" id="guideCard" style="display:none;background:#fff8e1;border-color:var(--yellow)">
     <h2>👋 처음이세요?</h2>
-    <div class="small" style="line-height:1.7">① <b>📷 사진으로 아이템 만들기</b>로 오늘 다녀온 곳을 찍어요<br>② 3D 미니어처가 보관함에 쌓여요 → 섬 위를 눌러 <b>꾸며요</b><br>③ 건물을 누르면 사진과 메모가 나와요<br>④ <b>🗓️ 한 달 미션</b>을 채우고, <b>저장과 공유</b>로 친구에게 섬을 보여 주세요</div>
+    <div class="small" style="line-height:1.7">① <b>📷 사진으로 아이템 만들기</b>로 오늘 다녀온 곳을 찍어요<br>② 3D 미니어처가 보관함에 쌓여요 → 섬 위를 눌러 <b>꾸며요</b><br>③ 건물을 누르면 사진과 메모가 나와요<br>④ <b>🗓️ 추억 미션</b>을 채우고, <b>저장과 공유</b>로 친구에게 섬을 보여 주세요</div>
     <button id="guideOk" class="teal" style="margin-top:8px">알겠어요</button>
   </div>
 
@@ -319,11 +319,11 @@
   </div>
 
   <div class="card" id="missionCard">
-    <h2>🗓️ 한 달 미션</h2>
+    <h2>🗓️ 추억 미션</h2>
     <div id="missions"></div>
     <div class="small" style="margin-top:6px">밖에 나가 기록할수록 채워져요. 달성하면 코인을 받아요.</div>
-    <div class="row" style="margin-top:8px"><button id="albumBtn" class="teal">📖 한 달 추억 앨범 저장</button></div>
-    <div class="small" style="margin-top:4px">사진과 메모를 한 장의 앨범 파일(.html)로 모아 줘요. 한 달이 끝나면 꺼내 보세요.</div>
+    <div class="row" style="margin-top:8px"><button id="albumBtn" class="teal">📖 제주 추억 앨범 저장</button></div>
+    <div class="small" style="margin-top:4px">사진과 메모를 한 장의 앨범 파일(.html)로 모아 줘요. 여행이 끝난 뒤에도 꺼내 보세요.</div>
   </div>
 
   <div class="card" id="roadCard">
@@ -376,7 +376,7 @@
 </div>
 
 <div id="view">
-  <div id="hud">                                                       <!-- 항상 보이는 현황 바: 레벨 · 한 달 진행 · 연속 기록 · 코인 · 저장 -->
+  <div id="hud">                                                       <!-- 항상 보이는 현황 바: 레벨 · 기록 수 · 연속 기록 · 코인 · 저장 -->
     <button class="hchip" id="hudLv" title="레벨 자세히 보기"><b id="hudLvB">Lv.1</b><span class="hbar"><i id="hudLvBar"></i></span><small id="hudLvT"></small></button>
     <span class="hchip" id="hudDay"></span>
     <span class="hchip" id="hudStreak"></span>
@@ -426,10 +426,10 @@ import { PRESETS, sanitize, BUILDERS, META, mat, ANIMALS } from './buildings.js'
 const STORE = 'seomkku_v2';
 const LV = [
   { lv: 1, need: 0,  n: 6,  name: '돌멩이 섬', icon: '🪨' },
-  // 한 달(30일) 살기 기준: 하루 한 장을 꾸준히 찍으면 한 달 안에 마지막 레벨, 며칠 쉬어도 닿을 수 있게 잡았어요
-  { lv: 2, need: 6,  n: 8,  name: '귤밭 섬',   icon: '🍊' },                   // 첫 주 안에 (약 1주)
-  { lv: 3, need: 14, n: 10, name: '오름 섬',   icon: '⛰️' },                   // 보름 무렵 (약 2주)
-  { lv: 4, need: 24, n: 12, name: '한라 섬',   icon: '🏔️', jeju: true }       // 한 달 무렵 (약 3.5주) · 마지막 레벨: 섬이 제주도 모양이 돼요
+  // 레벨은 기간이 아니라 "기록한 장소 수"로 올라가요 (need = 누적 기록 수)
+  { lv: 2, need: 6,  n: 8,  name: '귤밭 섬',   icon: '🍊' },
+  { lv: 3, need: 14, n: 10, name: '오름 섬',   icon: '⛰️' },
+  { lv: 4, need: 24, n: 12, name: '한라 섬',   icon: '🏔️', jeju: true }       // 마지막 레벨: 섬이 제주도 모양이 돼요
 ];
 const sizeText = l => l.jeju ? '제주도 모양' : `${l.n}x${l.n}칸`;
 const STARTER = { flower: 8, bush: 6, tree: 6, rock: 3, lamp: 2, fence: 8, bench: 2, mushroom: 2 };        // 처음부터 넉넉히 — 꾸미기는 기록을 돕는 보조라서 장식이 모자라 막히지 않게 해요
@@ -917,7 +917,7 @@ function renderStreak() {
   const gap = Math.round((Date.parse(new Date().toLocaleDateString('sv') + 'T00:00:00Z') - Date.parse(s.last + 'T00:00:00Z')) / 864e5);
   el.textContent = gap <= 2 ? `🔥 ${s.n}일 연속 기록 중${gap === 0 ? ' (오늘 기록 완료)' : gap === 1 ? ' · 오늘 기록하면 이어져요' : ' · 오늘 기록해야 이어져요'}` : '🔥 연속 기록이 끊겼어요 · 오늘 다시 시작해 보세요';
 }
-/* 한 달 미션: 전부 "밖에 나가 기록하는 행동"으로만 채워져요 */
+/* 추억 미션: 전부 "밖에 나가 기록하는 행동"으로만 채워져요 */
 const normRegion = s => { const t = String(s || '').replace(/제주특별자치도|제주도|제주시|서귀포시/g, '').replace(/\s+/g, ''); const m = t.match(/[가-힣]{1,6}?(?:읍|면|동)/); return (m ? m[0] : t).toLowerCase(); };
 const MISSIONS = [
   { id: 'r3', t: '서로 다른 지역 3곳 기록하기', goal: 3, coin: 20, now: u => new Set(u.items.map(i => normRegion(i.region)).filter(Boolean)).size },
@@ -944,7 +944,7 @@ function updateHud() {
   if (viewMode || !$('hud')) return; const u = U(), cur = LV[u.lv - 1], nxt = LV[u.lv], t = ymd(new Date()), days = u.items.map(dayOf).filter(Boolean).sort();
   $('hudLvB').textContent = 'Lv.' + cur.lv; $('hudLvBar').style.width = (nxt ? Math.min(100, (u.collected - cur.need) / (nxt.need - cur.need) * 100) : 100) + '%'; $('hudLvT').textContent = nxt ? `${u.collected}/${nxt.need}` : 'MAX';
   $('hudCoinN').textContent = u.coins;
-  const dayN = days.length ? Math.round(dnum(t) - dnum(days[0])) + 1 : 0; $('hudDay').textContent = dayN ? `📅 ${dayN}일째 · D-${Math.max(0, 30 - dayN)}` : '📅 한 달살기 시작 전';
+  const regN = new Set(u.items.map(i => normRegion(i.region)).filter(Boolean)).size; $('hudDay').textContent = u.items.length ? `📍 ${u.items.length}곳 기록${regN ? ' · 지역 ' + regN : ''}` : '📍 첫 추억을 기다려요';
   const todayN = days.filter(d => d === t).length, s = u.streak, gap = s && s.last ? Math.round(dnum(t) - dnum(s.last)) : 99, alive = s && s.n && gap <= 2;
   $('hudStreak').textContent = alive ? `🔥 ${s.n}일 연속` : '🔥 0일'; $('hudStreak').classList.toggle('warn', !!alive && gap >= 1 && !todayN);
   let so = null; try { so = syncOk; } catch (e) {} const sy = u.sync || {};
@@ -961,7 +961,7 @@ function renderHero() {
   const u = U(), el = $('heroInfo'); if (!el) return; const t = ymd(new Date()), items = u.items.filter(i => dayOf(i));
   const todayN = items.filter(i => dayOf(i) === t).length, s = u.streak, parts = [];
   parts.push(todayN ? `✅ 오늘 <b>${todayN}곳</b> 기록했어요` : '오늘 다녀온 곳을 남겨 볼까요?');
-  if (items.length) { const first = items.map(dayOf).sort()[0], day = Math.round(dnum(t) - dnum(first)) + 1; parts.push(`📅 한 달살기 <b>${day}일째</b> · 지금까지 <b>${u.items.length}곳</b> 기록`); }
+  if (items.length) { const first = items.map(dayOf).sort()[0], day = Math.round(dnum(t) - dnum(first)) + 1; parts.push(`🌴 제주의 추억 <b>${u.items.length}곳</b> · 첫 기록 후 <b>${day}일째</b>`); }
   if (s && s.n > 1) parts.push(`🔥 ${s.n}일 연속`);
   const old = items.map(i => ({ i, d: Math.round(dnum(t) - dnum(dayOf(i))) })).filter(x => x.d >= 7).sort((a, b) => Math.abs(a.d - 14) - Math.abs(b.d - 14))[0];
   if (old) parts.push(`🕰️ ${old.d}일 전 오늘은… <b>${esc(old.i.name)}</b>${old.i.line ? ' — ' + esc(old.i.line) : ''}`);
@@ -1003,7 +1003,7 @@ function openTimeline() {
   });
 }
 $('tlBtn').onclick = openTimeline;
-/* 한 달 추억 앨범: 사진·메모를 한 파일(.html)로 모아서 내려받아요 (이 기기에서만 만들어져요) */
+/* 제주 추억 앨범: 사진·메모를 한 파일(.html)로 모아서 내려받아요 (이 기기에서만 만들어져요) */
 function makeAlbum() {
   const u = U(), items = [...u.items].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   if (!items.length) { toast('<b>아직 기록이 없어요</b><br><span class="small">사진으로 아이템을 만든 뒤에 앨범을 만들 수 있어요</span>'); return; }
@@ -1011,10 +1011,10 @@ function makeAlbum() {
   const body = items.map(it => `<section><h2>${esc(it.name || '이름 없는 곳')}</h2><div class="m">${esc(it.date || '')}${it.region ? ' · 📍 ' + esc(it.region) : ''}${it.mood || it.weather ? ' · ' + esc((it.mood || '') + (it.weather || '')) : ''}${it.who ? ' · 👥 ' + esc(it.who) : ''}</div>${it.line ? `<div style="font-weight:bold;margin-top:4px">✨ ${esc(it.line)}</div>` : ''}
     <div class="ph">${photosOf(it).map(p => `<figure><img src="${esc(p.s)}"><figcaption>${p.k === 'in' ? '🛋️ ' : ''}${esc(p.c || '')}</figcaption></figure>`).join('')}</div>
     ${it.memo ? `<p>${esc(it.memo).replace(/\n/g, '<br>')}</p>` : ''}</section>`).join('');
-  const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(db.current)}의 제주 한 달 추억</title>
+  const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(db.current)}의 제주 추억</title>
 <style>body{font-family:"Malgun Gothic",sans-serif;background:#fff8ec;color:#4a3a22;max-width:760px;margin:0 auto;padding:24px 16px}h1{color:#f07f1a;margin-bottom:4px}.sub{color:#8a7a60;margin-bottom:24px}section{background:#fff;border-radius:18px;padding:16px;margin:16px 0;box-shadow:0 4px 14px rgba(120,80,20,.1)}h2{margin:0 0 4px;font-size:18px}.m{color:#8a7a60;font-size:13px}.ph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}figure{margin:0;width:calc(50% - 4px)}img{width:100%;border-radius:12px;display:block}figcaption{font-size:12px;color:#8a7a60;margin-top:2px}p{line-height:1.7;margin:8px 0 0}</style></head>
-<body><h1>🍊 ${esc(db.current)}의 제주 한 달 추억</h1><div class="sub">기록 ${items.length}곳 · 지역 ${regs.size}곳 · ${esc(items[0].date || '')} ~ ${esc(items[items.length - 1].date || '')}</div>${body}</body></html>`;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `섬꾸_${db.current}_한달추억.html`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+<body><h1>🍊 ${esc(db.current)}의 제주 추억</h1><div class="sub">기록 ${items.length}곳 · 지역 ${regs.size}곳 · ${esc(items[0].date || '')} ~ ${esc(items[items.length - 1].date || '')}</div>${body}</body></html>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `섬꾸_${db.current}_제주추억.html`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('<b>📖 추억 앨범을 저장했어요</b><br><span class="small">내려받은 파일을 열면 사진과 메모를 볼 수 있어요</span>');
 }
 function refreshUI() { if (typeof renderSync === 'function' && !viewMode) renderSync(); if (!viewMode) { renderStreak(); renderMissions(); renderHero(); } renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
@@ -1491,7 +1491,7 @@ addEventListener('resize', resize); resize();
   $('dockClose').onclick = closeDock;
   $('dockSearch').oninput = e => { invQ = e.target.value.trim().toLowerCase(); renderInv(); };
   /* 시트: 미션 · 이웃/저장 · 레벨 카드를 아래에서 올라오는 창으로 보여 줘요 (오른쪽 ☰ 메뉴를 열지 않아도 바로 보여요) */
-  const SHEETS = { mission: { t: '🗓️ 한 달 미션', ids: ['missionCard'] }, friends: { t: '🚤 이웃 놀러가기 · ☁️ 저장과 공유', ids: ['visitCard', 'syncCard', 'accCard'] }, level: { t: '🍊 내 섬 레벨', ids: ['lvCard'] } };
+  const SHEETS = { mission: { t: '🗓️ 추억 미션', ids: ['missionCard'] }, friends: { t: '🚤 이웃 놀러가기 · ☁️ 저장과 공유', ids: ['visitCard', 'syncCard', 'accCard'] }, level: { t: '🍊 내 섬 레벨', ids: ['lvCard'] } };
   Object.values(SHEETS).forEach(s => s.ids.forEach(id => { const c = $(id); c.classList.remove('fold', 'folded'); const h = c.querySelector(':scope > h2'); if (h) h.onclick = null; $('sheetBody').appendChild(c); }));
   let curSheet = null;
   function navOn(name) { document.querySelectorAll('#navbar > button').forEach(b => b.classList.toggle('on', b.dataset.nav === name)); }
