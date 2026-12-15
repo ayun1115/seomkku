@@ -187,10 +187,30 @@ function dHash(im) {                                                  // 같은 
 const ham = (a, b) => { let n = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) n++; return n; };
 function readDB() { try { const d = JSON.parse(localStorage.getItem(STORE)); if (d && d.users && d.users[d.current]) { const u = d.users[d.current]; u.items = u.items || []; return d; } } catch (e) {} return null; }
 
+/* 사진에 들어 있는 촬영 위치(EXIF)가 제주 안이면 "현장 인증"을 달아요. 좌표 자체는 저장하지 않고 인증 여부(예/아니오)만 남겨요. */
+async function inJejuPhoto(file) {
+  try {
+    const dv = new DataView(await file.slice(0, 262144).arrayBuffer()); if (dv.getUint16(0) !== 0xFFD8) return false;
+    let p = 2; while (p + 4 < dv.byteLength) {
+      const mk = dv.getUint16(p), len = dv.getUint16(p + 2); if (mk === 0xFFE1 && dv.getUint32(p + 4) === 0x45786966) {
+        const t = p + 10, le = dv.getUint16(t) === 0x4949, u16 = o => dv.getUint16(t + o, le), u32 = o => dv.getUint32(t + o, le);
+        const ifd = (off, want) => { const n = u16(off), out = {}; for (let i = 0; i < n; i++) { const e = off + 2 + i * 12, tag = u16(e); if (want.includes(tag)) out[tag] = { type: u16(e + 2), cnt: u32(e + 4), val: e + 8 }; } return out; };
+        const gpsPtr = ifd(u32(4), [0x8825])[0x8825]; if (!gpsPtr) return false;
+        const g = ifd(u32(gpsPtr.val), [1, 2, 3, 4]); if (!g[2] || !g[4]) return false;
+        const rat = e => { const o = u32(e.val), r = i => u32(o + i * 8) / (u32(o + i * 8 + 4) || 1); return r(0) + r(1) / 60 + r(2) / 3600; };
+        const ref = e => String.fromCharCode(dv.getUint8(t + e.val));
+        let lat = rat(g[2]), lon = rat(g[4]); if (g[1] && ref(g[1]) === 'S') lat = -lat; if (g[3] && ref(g[3]) === 'W') lon = -lon;
+        return lat > 33.1 && lat < 33.6 && lon > 126.1 && lon < 127.0;      // 제주도 대략 범위
+      }
+      p += 2 + len;
+    }
+  } catch (e) {}
+  return false;
+}
 function syncMain() { const o = st.out[0]; st.photo = o ? o.photo : ''; st.photoAI = o ? o.photoAI : ''; st.hash = o ? o.hash : ''; st.im = o ? o.im : null; }
 function renderThumbs() {
   $('drop').innerHTML = st.photo ? `<img src="${st.photo}" alt="">` : '<div class="ph"><b>🏞️</b>여기를 누르거나 사진을 끌어다 놓으세요</div>';
-  $('outThumbs').innerHTML = st.out.length > 1 || st.out.length === 1 ? st.out.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>${i === 0 ? '대표' : '외관 ' + (i + 1)}</b><button data-o="${i}" title="빼기">✕</button></div>`).join('') : '';
+  $('outThumbs').innerHTML = st.out.length > 1 || st.out.length === 1 ? st.out.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>${i === 0 ? '대표' : '외관 ' + (i + 1)}${o.onSite ? ' 📍' : ''}</b><button data-o="${i}" title="빼기">✕</button></div>`).join('') : '';
   $('inThumbs').innerHTML = st.inn.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>내관 ${i + 1}</b><button data-i="${i}" title="빼기">✕</button></div>`).join('');
   $('to2').disabled = !st.out.length || !readDB();
 }
@@ -202,7 +222,7 @@ async function takeFiles(files) {
   if (!db) { $('dupWarn').innerHTML = '먼저 <a href="island.html">섬 화면</a>을 한 번 열어 주세요. (내 섬 데이터가 아직 없어요)'; return; }
   for (const f of files) {
     if (st.out.length >= MAX_OUT) { msgs.push(`외관 사진은 ${MAX_OUT}장까지예요.`); break; }
-    let o; try { const im = await loadImg(f); o = { photo: shrink(im, 520, 0.72), photoAI: shrink(im, 1024, 0.88), hash: dHash(im), im }; }
+    let o; try { const im = await loadImg(f); o = { photo: shrink(im, 520, 0.72), photoAI: shrink(im, 1024, 0.88), hash: dHash(im), im, onSite: await inJejuPhoto(f) }; }
     catch (e) { msgs.push('사진을 읽지 못한 파일이 있어요.'); continue; }
     const dup = db.users[db.current].items.find(it => it.hash && ham(it.hash, o.hash) <= 5);
     if (dup) { msgs.push(`이미 "${dup.name}" 아이템으로 만든 사진은 뺐어요. 사진 한 장으로는 아이템을 하나만 만들 수 있어요.`); continue; }
@@ -297,7 +317,8 @@ function demoAnalyze(im) {
   return sanitize({ type: 'house', name: `${colorName(roof.c)} 지붕 ${colorName(wall.c)} 집`, color: hex(wall.c), floors: tall ? 2 : 1, width: Math.min(4.2, 2.4 + ar * 0.8), depth: 2.6,
     roof: 'gable', wallColor: hex(wall.c), roofColor: hex(roof.c), wallMaterial: ws < 0.2 && wv < 0.45 ? 'stone' : 'plaster', windows: 2, chimney: wv < 0.5, doorColor: hex(door.c), steps: true, bushes: true });
 }
-const BRIDGE = 'http://127.0.0.1:5174';                                  // 내 PC의 Claude Code에 분석을 맡기는 로컬 서버 (agent_server.mjs)
+const HOSTNAME = /^[\w.-]+$/.test(location.hostname) && location.hostname !== 'localhost' ? location.hostname : '127.0.0.1';   // 폰에서 PC 주소(예: 192.168.0.5)로 열면 같은 주소의 서버로 이어져요
+const BRIDGE = `http://${HOSTNAME}:5174`;                                // 내 PC의 Claude Code에 분석을 맡기는 로컬 서버 (agent_server.mjs)
 async function bridgeUp() { try { const r = await fetch(BRIDGE + '/health', { signal: AbortSignal.timeout(800) }); return r.ok; } catch (e) { return false; } }
 /* ---- 사진 전용 코드 방식: AI가 사진의 건물을 그대로 만드는 Three.js 코드를 직접 써요 ---- */
 const CODE_PROMPT = `당신은 Three.js 모델러입니다. 사진 속 건물(또는 가장 눈에 띄는 대상 하나)을 **그 사진과 똑같이 생긴 귀여운 미니어처**로 만드는 Three.js 코드를 쓰세요. 사람, 얼굴, 상표는 무시합니다.
@@ -346,7 +367,7 @@ async function analyzeBridgeJSON(j) {
 }
 async function analyze(memo) {
   // 테스트 중에는 미리 적어 둔 값(PRE)이나 색만 읽는 분석을 쓰지 않아요. 사진마다 하위 에이전트가 형태와 특징을 직접 분석해요.
-  if (!(await bridgeUp())) return { f: null, err: '분석 에이전트(분석 서버)가 꺼져 있어요.' };
+  if (!(await bridgeUp())) return { f: null, err: '지금은 3D를 만들어 줄 분석 서버가 꺼져 있어요. 켜진 뒤에 다시 눌러 주세요. (사진은 그대로 남아 있어요)' };
   try { return { f: await analyzeBridge(memo), src: 'agent' }; } catch (e) { return { f: null, err: e.message }; }
 }
 
@@ -357,8 +378,13 @@ $('make').onclick = async () => {
   document.querySelectorAll('#inCaps input').forEach(inp => { const o = st.inn[+inp.dataset.c]; if (o) o.cap = inp.value.trim().slice(0, 80); });
   $('loadImg').src = st.photo; show(3);
   let mi = 0, pr = 6; $('loadMsg').textContent = MSGS[0]; $('pfill').style.width = pr + '%';
-  const tm = setInterval(() => { mi = Math.min(MSGS.length - 1, mi + 1); $('loadMsg').textContent = MSGS[mi]; pr = Math.min(92, pr + 17); $('pfill').style.width = pr + '%'; }, 900);
-  const t0 = performance.now(), res = await analyze(memo);
+  const t0 = performance.now();
+  const tm = setInterval(() => {
+    mi = Math.min(MSGS.length - 1, mi + 1); pr = Math.min(92, pr + (pr < 70 ? 17 : 0.4)); $('pfill').style.width = pr + '%';
+    const sec = Math.round((performance.now() - t0) / 1000);
+    $('loadMsg').textContent = sec < 25 ? MSGS[mi] : sec < 110 ? `분석 에이전트가 사진을 꼼꼼히 보는 중이에요… ${sec}초 (보통 1~2분 걸려요)` : `${sec}초째 기다리는 중이에요. 에이전트가 꺼져 있다면 곧 알려 드릴게요`;
+  }, 900);
+  const res = await analyze(memo);
   await sleep(Math.max(0, 4300 - (performance.now() - t0)));
   clearInterval(tm);
   if (!res.f) { show(1); $('dupWarn').textContent = '사진을 분석하지 못했어요: ' + res.err + ' 다시 시도해 주세요.'; return; }
@@ -464,6 +490,7 @@ function save() {
   if (u.items.some(it => it.hash && ham(it.hash, st.hash) <= 5)) { $('src').textContent = '이미 만든 사진이에요.'; return; }
   const item = { id: 'it' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), preset: TYPE2PRESET[f.type] || 'stoneHouse', name: f.name, photo: st.photo, hash: st.hash,
     photos: [...st.out.map(o => ({ s: o.photo, k: 'out', c: '' })), ...st.inn.map(o => ({ s: o.photo, k: 'in', c: o.cap || '' }))],
+    onSite: st.out.some(o => o.onSite) || undefined,
     memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), opts: { ...f, _full: true } };
   const rw = rewardFor(u, item); u.items.push(item); u.collected = (u.collected || 0) + 1; u.coins = (u.coins || 0) + rw.total;
   try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { $('src').textContent = '저장 공간이 부족해요. 섬에서 아이템 몇 개를 정리해 주세요.'; return; }
@@ -472,13 +499,16 @@ function save() {
   for (let i = 0; i < N; i++) burst(i, false);                        // 저장하면 한 번 더 팡!
 }
 /* 코인은 "밖에 나가 기록하는 행동"에만 보상해요: 사진 + 새 지역 + 메모와 내관 사진 + 연속 기록 */
-const REWARD_COIN = { photo: 10, newRegion: 10, memo: 5, interior: 5 };
+const REWARD_COIN = { photo: 10, newRegion: 10, memo: 5, interior: 5, onSite: 5 };
+// 지역명 비교용: "구좌읍 세화리", "구좌읍", "구좌 읍"이 같은 지역으로 묶이게 읍·면·동 이름만 뽑아요
+const normRegion = s => { const t = String(s || '').replace(/제주특별자치도|제주도|제주시|서귀포시/g, '').replace(/\s+/g, ''); const m = t.match(/[가-힣]{1,6}?(?:읍|면|동)/); return (m ? m[0] : t).toLowerCase(); };
 const dayKey = d => d.toLocaleDateString('sv');                                   // yyyy-mm-dd (이 기기의 오늘)
 const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 function rewardFor(u, item) {
   const parts = [`사진 ${REWARD_COIN.photo}`]; let total = REWARD_COIN.photo;
-  const region = (item.region || '').trim(), seen = new Set(u.items.map(i => (i.region || '').trim()).filter(Boolean));
-  if (region && !seen.has(region)) { total += REWARD_COIN.newRegion; parts.push(`새 지역 "${region}" +${REWARD_COIN.newRegion}`); }
+  const region = (item.region || '').trim(), seen = new Set(u.items.map(i => normRegion(i.region)).filter(Boolean));
+  if (item.onSite) { total += REWARD_COIN.onSite; parts.push(`📍 제주 현장 인증 +${REWARD_COIN.onSite}`); }
+  if (region && !seen.has(normRegion(region))) { total += REWARD_COIN.newRegion; parts.push(`새 지역 "${region}" +${REWARD_COIN.newRegion}`); }
   if ((item.memo || '').trim().length >= 15) { total += REWARD_COIN.memo; parts.push(`메모 +${REWARD_COIN.memo}`); }
   if ((item.photos || []).some(p => p.k === 'in')) { total += REWARD_COIN.interior; parts.push(`내관 사진 +${REWARD_COIN.interior}`); }
   // 연속 기록: 하루 걸러도 이어져요(쉬는 날이 있어도 부담 없게). 오늘 첫 기록에만 보너스
@@ -500,7 +530,7 @@ $('aiBtn').onclick = () => { $('apiKey').value = localStorage.getItem(KEYNAME) |
 $('keySave').onclick = () => { const v = $('apiKey').value.trim(); if (v) localStorage.setItem(KEYNAME, v); $('aiDlg').close(); };
 $('keyDel').onclick = () => { localStorage.removeItem(KEYNAME); $('apiKey').value = ''; };
 $('keyClose').onclick = () => $('aiDlg').close();
-window.gen = { rewardFor, st, show, takeFiles, takeFile: f => takeFiles([f]), ctl, get rotY() { return pivot.rotation.y; } };
+window.gen = { rewardFor, inJejuPhoto, normRegion, st, show, takeFiles, takeFile: f => takeFiles([f]), ctl, get rotY() { return pivot.rotation.y; } };
 </script>
 </body>
 </html>

@@ -66,6 +66,10 @@ function cleanVolumes(list) {
 /* 사진 전용 코드: AI가 그 사진의 건물만을 위해 쓴 Three.js 코드를 실행해서 모델을 만들어요 (THREE 외에는 접근하지 못하게 막아 둠) */
 function buildCode(f) {
   const g = new THREE.Group();
+  if (f.json) {                                                        // 남에게서 받은 아이템: 코드를 실행하지 않고 이미 안전하게 만들어 둔 모양 데이터만 읽어요
+    try { const o = new THREE.ObjectLoader().parse(f.json); if (o && o.isObject3D) g.add(o); } catch (e) { g.userData.error = String(e && e.message || e); }
+    return g;
+  }
   try {
     const fn = new Function('THREE', 'window', 'document', 'fetch', 'localStorage', 'globalThis', 'self', 'XMLHttpRequest', '"use strict";\n' + f.code);
     const out = fn(THREE);
@@ -74,7 +78,7 @@ function buildCode(f) {
   return g;
 }
 function sanitize(r) {
-  if (r && r.type === 'code') return { type: 'code', name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc'), code: String(r.code || '').slice(0, 24000) };
+  if (r && r.type === 'code') return { type: 'code', name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc'), code: String(r.code || '').slice(0, 24000), json: r.json && typeof r.json === 'object' ? r.json : undefined };
   const type = pick(r.type, ['house','lighthouse','oreum','hallasan','tree','flower','canola','bush','rock','wall','statue','bench','palm','turbine','lamp','fence','mushroom','pony','stoneTower','crate','mailbox','parasol','pond','pampas','cat','dog','chicken'], 'house');
   const o = { type, name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc') };
   if (type === 'house') Object.assign(o, {

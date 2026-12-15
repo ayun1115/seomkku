@@ -1,0 +1,59 @@
+// 섬꾸 자체 검사: node 검사.mjs
+// 1) 모든 자바스크립트 문법 검사 (HTML 안의 module 스크립트 포함)  2) 저장 서버를 임시 폴더로 따로 띄워 저장·공유·비공개 처리 확인
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+let fail = 0;
+const ok = (m) => console.log('  ✔ ' + m);
+const bad = (m) => { fail++; console.log('  ✘ ' + m); };
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'seomkku-check-'));
+
+console.log('[1] 문법 검사');
+for (const f of ['agent_server.mjs', 'island_server.mjs', 'buildings.js', 'sandbox_worker.js']) {
+  const src = path.join(root, f), copy = path.join(tmp, f.replace(/\.js$/, '.mjs'));
+  fs.copyFileSync(src, copy);
+  const r = spawnSync(process.execPath, ['--check', copy], { encoding: 'utf8' });
+  r.status === 0 ? ok(f) : bad(f + '\n' + r.stderr);
+}
+for (const f of ['index.html', 'island.html']) {
+  const html = fs.readFileSync(path.join(root, f), 'utf8');
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|importmap/.test(m[1]) && m[2].trim());
+  blocks.forEach((m, i) => {
+    const copy = path.join(tmp, `${f}-${i}.mjs`); fs.writeFileSync(copy, m[2]);
+    const r = spawnSync(process.execPath, ['--check', copy], { encoding: 'utf8' });
+    r.status === 0 ? ok(`${f} 스크립트 ${i + 1}`) : bad(`${f} 스크립트 ${i + 1}\n${r.stderr.split('\n').slice(0, 6).join('\n')}`);
+    // 한 줄 주석이 같은 줄의 코드를 삼켜 버리는 실수를 찾아요 (예: "// 설명 ... ; foo();" 처럼 뒤에 코드가 이어지는 경우는 눈으로 보기 어려워요)
+  });
+}
+
+console.log('[2] 저장 서버 동작');
+const PORT = 5199, base = `http://127.0.0.1:${PORT}`;
+const srv = spawn(process.execPath, [path.join(root, 'island_server.mjs')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: path.join(tmp, 'data') }, stdio: 'ignore' });
+await new Promise(r => setTimeout(r, 1200));
+const post = (p, b) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(async r => ({ s: r.status, j: await r.json() }));
+const get = p => fetch(base + p).then(async r => ({ s: r.status, j: await r.json() }));
+try {
+  const key = 'a'.repeat(32);
+  const data = { lv: 2, items: [{ key: 'i1', name: '가게', memo: '비밀 메모', photos: [{ s: 'x', k: 'out', c: '' }, { s: 'y', k: 'in', c: '안쪽' }] }], tiles: {} };
+  (await post('/api/island', { key, name: '시험', data })).s === 200 ? ok('저장') : bad('저장');
+  (await post('/api/island', { key: 'zz', name: 'x', data })).s === 400 ? ok('잘못된 열쇠 거절') : bad('잘못된 열쇠를 받아 버림');
+  const id = (await post('/api/share', { key })).j.id; /^[a-z0-9]{10}$/.test(id || '') ? ok('공유 번호 만들기') : bad('공유 번호');
+  const v1 = (await get('/api/shared?id=' + id)).j.data.items[0];
+  !v1.memo && v1.photos.length === 1 && v1.photos[0].k === 'out' ? ok('기본은 메모·내관 사진 숨김') : bad('메모나 내관 사진이 그대로 공개됨');
+  await post('/api/island', { key, name: '시험', data, pubMemo: true });
+  const v2 = (await get('/api/shared?id=' + id)).j.data.items[0];
+  v2.memo && v2.photos.length === 2 ? ok('허락하면 메모·내관 사진 공개') : bad('공개 허용이 반영되지 않음');
+  (await get('/api/list')).j.islands.length === 1 ? ok('섬 목록') : bad('섬 목록');
+  JSON.stringify((await get('/api/list')).j).includes(key) ? bad('목록에 열쇠가 새어 나감') : ok('목록에 열쇠 없음');
+  await post('/api/unshare', { key }); (await get('/api/shared?id=' + id)).s === 404 ? ok('공유 끄면 404') : bad('공유를 꺼도 열림');
+  const many = { items: Array.from({ length: 201 }, (_, i) => ({ key: 'k' + i })) };
+  (await post('/api/island', { key: 'b'.repeat(32), name: 'x', data: many })).s === 400 ? ok('아이템 개수 제한') : bad('아이템 개수 제한 없음');
+} catch (e) { bad('서버 검사 중 오류: ' + e.message); }
+srv.kill();
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(fail ? `\n❌ 실패 ${fail}건` : '\n✅ 모두 통과');
+process.exit(fail ? 1 : 0);

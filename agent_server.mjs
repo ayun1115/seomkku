@@ -9,7 +9,10 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const PORT = 5174;
+const HOST = process.env.HOST || '127.0.0.1';                                // 폰에서도 쓰려면 HOST=0.0.0.0 으로 켜요 (같은 와이파이의 기기만 접속)
 const ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const LAN_ORIGIN = /^http:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):5173$/;
+let waiting = 0, lastAnswerAt = 0;                                           // 대기 중인 요청 수 / 마지막으로 에이전트가 답한 시각
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'seomkku-'));          // 사진을 잠깐 두는 폴더 (프로젝트와 분리)
 const CLAUDE = process.env.CLAUDE_EXE || findClaude();
 const MODE = process.env.MODE || 'queue';                                    // queue: 하위 에이전트가 대기열 폴더에서 사진을 받아 분석 / claude: claude.exe 직접 실행(로그인 필요)
@@ -22,13 +25,14 @@ async function viaQueue(imageBuf, ext, prompt, extras = []) {              // ex
   fs.writeFileSync(img, imageBuf); extras.forEach((x, i) => fs.writeFileSync(more[i], x.buf));
   if (more.length) prompt += `\n\n[참고 사진] 같은 건물의 다른 외관 사진 ${more.length}장이 더 있어요. Read 도구로 모두 열어서 함께 보세요:\n` + more.join('\n');
   fs.writeFileSync(req + '.tmp', JSON.stringify({ id, image: img, images: [img, ...more], prompt })); fs.renameSync(req + '.tmp', req);
+  waiting++;
   try {
     for (let i = 0; i < 310; i++) {                                         // 최대 약 155초 기다려요
       await new Promise(r => setTimeout(r, 500));
-      if (fs.existsSync(res)) { const txt = fs.readFileSync(res, 'utf8'); return txt; }
+      if (fs.existsSync(res)) { const txt = fs.readFileSync(res, 'utf8'); lastAnswerAt = Date.now(); return txt; }
     }
     throw new Error('분석 에이전트가 시간 안에 답하지 않았어요');
-  } finally { for (const p of [img, req, res, ...more]) fs.rm(p, () => {}); }
+  } finally { waiting--; for (const p of [img, req, res, ...more]) fs.rm(p, () => {}); }
 }
 
 function findClaude() {
@@ -54,12 +58,12 @@ function runClaude(prompt) {
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
-  const ok = ORIGINS.includes(origin);
+  const ok = ORIGINS.includes(origin) || (HOST !== '127.0.0.1' && LAN_ORIGIN.test(origin || ''));
   const cors = ok ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' } : {};
   const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', ...cors }); res.end(JSON.stringify(obj)); };
   if (req.method === 'OPTIONS') return send(ok ? 204 : 403, {});
   if (!ok) return send(403, { error: '허용되지 않은 출처' });
-  if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true });
+  if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true, mode: MODE, waiting, lastAnswerAgo: lastAnswerAt ? Math.round((Date.now() - lastAnswerAt) / 1000) : null });
   if (req.method === 'POST' && req.url === '/analyze') {
     if (busy >= 2) return send(429, { error: '분석 중인 요청이 많아요' });
     let body = ''; for await (const c of req) { body += c; if (body.length > 14e6) return send(413, { error: '사진이 너무 커요' }); }
@@ -80,4 +84,4 @@ const server = http.createServer(async (req, res) => {
   }
   send(404, { error: 'not found' });
 });
-server.listen(PORT, '127.0.0.1', () => console.log(`섬꾸 분석 서버: http://127.0.0.1:${PORT}  (claude: ${CLAUDE})`));
+server.listen(PORT, HOST, () => console.log(`섬꾸 분석 서버: http://${HOST}:${PORT}  (claude: ${CLAUDE})`));

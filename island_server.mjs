@@ -9,10 +9,12 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.PORT) || 5175;
+const HOST = process.env.HOST || '127.0.0.1';                                // 폰에서도 쓰려면 HOST=0.0.0.0 으로 켜요 (같은 와이파이의 기기만 접속)
+const LAN_ORIGIN = /^http:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):5173$/;
 const ORIGINS = (process.env.ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',');
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '섬저장소');
+const DIR = process.env.DATA_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '섬저장소');
 const SHARES = path.join(DIR, '_shares.json');
-const MAX_BODY = 25 * 1024 * 1024;                                        // 사진이 많아도 25MB까지
+const MAX_BODY = 20 * 1024 * 1024;                                        // 사진이 많아도 20MB까지
 fs.mkdirSync(DIR, { recursive: true });
 
 const KEY_RE = /^[a-f0-9]{32}$/, ID_RE = /^[a-z0-9]{10}$/;
@@ -31,20 +33,37 @@ function readBody(req) {
   });
 }
 
+/* 남용 막기: 한 주소에서 1분에 120번까지, 저장된 섬은 500개까지, 섬 하나의 아이템은 200개까지만 받아요 */
+const hits = new Map(), RATE = 120, MAX_ISLANDS = 500, MAX_ITEMS = 200;
+setInterval(() => hits.clear(), 60000).unref();
+const tooMany = ip => { const n = (hits.get(ip) || 0) + 1; hits.set(ip, n); return n > RATE; };
+/* 공유 구경용으로 내보낼 때, 주인이 허락하지 않았다면 메모와 내관 사진은 빼요 */
+function publicView(rec) {
+  if (rec.pubMemo) return rec;
+  const strip = o => { if (!o || typeof o !== 'object') return o; const c = { ...o }; delete c.memo; if (Array.isArray(c.photos)) c.photos = c.photos.filter(p => p && p.k !== 'in').map(p => ({ ...p, c: '' })); return c; };
+  const d = { ...(rec.data || {}) };
+  if (Array.isArray(d.items)) d.items = d.items.map(strip);
+  if (d.tiles && typeof d.tiles === 'object') d.tiles = Object.fromEntries(Object.entries(d.tiles).map(([k, t]) => [k, strip(t)]));
+  return { ...rec, data: d };
+}
+
 http.createServer(async (req, res) => {
   const origin = req.headers.origin, url = new URL(req.url, 'http://x');
-  const okOrigin = !origin || ORIGINS.includes(origin);
+  const okOrigin = !origin || ORIGINS.includes(origin) || (HOST !== '127.0.0.1' && LAN_ORIGIN.test(origin));
   const cors = origin && okOrigin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' } : {};
   const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors }); res.end(JSON.stringify(obj)); };
   if (!okOrigin) return send(403, { error: '허용되지 않은 출처' });
   if (req.method === 'OPTIONS') return send(204, {});
+  if (tooMany(req.socket.remoteAddress || '')) return send(429, { error: '요청이 너무 많아요. 잠시 뒤에 다시 해 주세요' });
   try {
     if (req.method === 'GET' && url.pathname === '/api/health') return send(200, { ok: true });
 
     if (req.method === 'POST' && url.pathname === '/api/island') {                    // 저장
-      const { key, name, data } = await readBody(req);
+      const { key, name, data, pubMemo } = await readBody(req);
       if (!KEY_RE.test(key || '') || !data || typeof data !== 'object') return send(400, { error: '열쇠나 데이터가 잘못됐어요' });
-      const rec = { name: String(name || '내 섬').slice(0, 30), data, updated: Date.now() };
+      if (Array.isArray(data.items) && data.items.length > MAX_ITEMS) return send(400, { error: `아이템은 ${MAX_ITEMS}개까지만 저장할 수 있어요` });
+      if (!fs.existsSync(fileOf(key)) && fs.readdirSync(DIR).filter(f => KEY_RE.test(f.replace(/\.json$/, ''))).length >= MAX_ISLANDS) return send(507, { error: '저장 공간이 가득 찼어요' });
+      const rec = { name: String(name || '내 섬').slice(0, 30), data, updated: Date.now(), pubMemo: !!pubMemo };
       fs.writeFileSync(fileOf(key) + '.tmp', JSON.stringify(rec)); fs.renameSync(fileOf(key) + '.tmp', fileOf(key));
       return send(200, { ok: true, updated: rec.updated });
     }
@@ -70,8 +89,8 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/shared') {                     // 공유 번호로 구경 (열쇠는 알려 주지 않아요)
       const id = url.searchParams.get('id') || ''; if (!ID_RE.test(id)) return send(400, { error: '공유 번호가 잘못됐어요' });
       const key = readShares()[id]; const rec = key && loadIsland(key); if (!rec) return send(404, { error: '공유가 꺼졌거나 없는 섬이에요' });
-      return send(200, rec);
+      return send(200, publicView(rec));
     }
     return send(404, { error: '없는 주소예요' });
   } catch (e) { return send(400, { error: e.message || '오류' }); }
-}).listen(PORT, '127.0.0.1', () => console.log(`섬꾸 저장 서버: http://127.0.0.1:${PORT}  (저장 폴더: ${DIR})`));
+}).listen(PORT, HOST, () => console.log(`섬꾸 저장 서버: http://${HOST}:${PORT}  (저장 폴더: ${DIR})`));
