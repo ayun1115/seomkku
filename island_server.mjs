@@ -39,6 +39,10 @@ setInterval(() => hits.clear(), 60000).unref();
 const tooMany = ip => { const n = (hits.get(ip) || 0) + 1; hits.set(ip, n); return n > RATE; };
 /* 공유 구경용으로 내보낼 때, 주인이 허락하지 않았다면 메모와 내관 사진은 빼요 */
 function publicView(rec) {
+  const d0 = { ...(rec.data || {}) };                                      // 주인이 "공유 때 숨기기"로 표시한 장소는 항상 빼요
+  if (Array.isArray(d0.items)) d0.items = d0.items.filter(i => !(i && i.priv));
+  if (d0.tiles && typeof d0.tiles === 'object') d0.tiles = Object.fromEntries(Object.entries(d0.tiles).filter(([, t]) => !(t && t.priv)));
+  rec = { ...rec, data: d0 };
   if (rec.pubMemo) return rec;
   const strip = o => { if (!o || typeof o !== 'object') return o; const c = { ...o }; delete c.memo; delete c.who; if (Array.isArray(c.photos)) c.photos = c.photos.filter(p => p && p.k !== 'in').map(p => ({ ...p, c: '' })); return c; };
   const d = { ...(rec.data || {}) };
@@ -59,11 +63,11 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/health') return send(200, { ok: true });
 
     if (req.method === 'POST' && url.pathname === '/api/island') {                    // 저장
-      const { key, name, data, pubMemo } = await readBody(req);
+      const { key, name, data, pubMemo, listed } = await readBody(req);
       if (!KEY_RE.test(key || '') || !data || typeof data !== 'object') return send(400, { error: '열쇠나 데이터가 잘못됐어요' });
       if (Array.isArray(data.items) && data.items.length > MAX_ITEMS) return send(400, { error: `아이템은 ${MAX_ITEMS}개까지만 저장할 수 있어요` });
       if (!fs.existsSync(fileOf(key)) && fs.readdirSync(DIR).filter(f => KEY_RE.test(f.replace(/\.json$/, ''))).length >= MAX_ISLANDS) return send(507, { error: '저장 공간이 가득 찼어요' });
-      const rec = { name: String(name || '내 섬').slice(0, 30), data, updated: Date.now(), pubMemo: !!pubMemo };
+      const rec = { name: String(name || '내 섬').slice(0, 30), data, updated: Date.now(), pubMemo: !!pubMemo, listed: !!listed };
       fs.writeFileSync(fileOf(key) + '.tmp', JSON.stringify(rec)); fs.renameSync(fileOf(key) + '.tmp', fileOf(key));
       return send(200, { ok: true, updated: rec.updated });
     }
@@ -82,8 +86,8 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/list') {                       // 놀러갈 수 있는 섬 목록 (열쇠·사진은 넣지 않아요)
       const s = readShares(), out = [];
-      for (const id of Object.keys(s)) { const rec = loadIsland(s[id]); if (!rec) continue; const d = rec.data || {};
-        out.push({ id, name: rec.name, lv: d.lv || 1, photos: Array.isArray(d.items) ? d.items.length : 0, updated: rec.updated || 0 }); }
+      for (const id of Object.keys(s)) { const rec = loadIsland(s[id]); if (!rec || !rec.listed) continue; const d = rec.data || {};      // "목록에 공개"를 고른 섬만 보여요
+        out.push({ id, name: rec.name, lv: d.lv || 1, photos: Array.isArray(d.items) ? d.items.filter(i => !(i && i.priv)).length : 0, updated: rec.updated || 0 }); }
       out.sort((a, b) => b.updated - a.updated); return send(200, { islands: out.slice(0, 100) });
     }
     if (req.method === 'GET' && url.pathname === '/api/shared') {                     // 공유 번호로 구경 (열쇠는 알려 주지 않아요)

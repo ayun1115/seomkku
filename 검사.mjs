@@ -47,7 +47,11 @@ try {
   await post('/api/island', { key, name: '시험', data, pubMemo: true });
   const v2 = (await get('/api/shared?id=' + id)).j.data.items[0];
   v2.memo && v2.photos.length === 2 ? ok('허락하면 메모·내관 사진 공개') : bad('공개 허용이 반영되지 않음');
-  (await get('/api/list')).j.islands.length === 1 ? ok('섬 목록') : bad('섬 목록');
+  (await get('/api/list')).j.islands.length === 0 ? ok('링크 공개는 목록에 안 나옴') : bad('목록 공개를 고르지 않았는데 목록에 나옴');
+  const data2 = { ...data, items: [...data.items, { key: 'i2', name: '숨길 곳', priv: true, photos: [] }], tiles: { '0,0': { preset: 'cafe', name: '숨길 곳', priv: true } } };
+  await post('/api/island', { key, name: '시험', data: data2, pubMemo: true, listed: true });
+  const lst = (await get('/api/list')).j.islands; lst.length === 1 && lst[0].photos === 1 ? ok('목록 공개를 고르면 목록에 나옴 (숨긴 장소는 세지 않음)') : bad('섬 목록');
+  const v3 = (await get('/api/shared?id=' + id)).j.data; v3.items.length === 1 && !Object.keys(v3.tiles).length ? ok('"공유 때 숨기기" 장소는 공개에서 빠짐') : bad('숨기기로 표시한 장소가 공개됨');
   JSON.stringify((await get('/api/list')).j).includes(key) ? bad('목록에 열쇠가 새어 나감') : ok('목록에 열쇠 없음');
   await post('/api/unshare', { key }); (await get('/api/shared?id=' + id)).s === 404 ? ok('공유 끄면 404') : bad('공유를 꺼도 열림');
   const many = { items: Array.from({ length: 201 }, (_, i) => ({ key: 'k' + i })) };

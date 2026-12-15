@@ -230,6 +230,8 @@
   #sheetHead { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 4px; font-family: "Jua", sans-serif; font-size: 17px; color: var(--orange-d); }
   #sheetBody { overflow-y: auto; padding: 4px 12px 12px; } #sheetBody > .card { display: none; margin-bottom: 8px; } #sheetBody > .card.sheetOn { display: block; }
   #sheetBody #missionCard > h2, #sheetBody #lvCard > h2 { display: none; } #hint { bottom: 104px; } #hudSync { margin-right: 2px; }
+  .modeOpt { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 12px; background: #fffaf1; cursor: pointer; } .modeOpt:has(input:checked) { border-color: var(--teal); background: var(--teal-l); }
+  .modeOpt span { display: flex; flex-direction: column; font-size: 13px; } .modeOpt small { color: var(--sub); font-size: 11.5px; }
   #sheetBody .card .small { display: block; } #sheetBody > .card.fold > *:not(h2) { display: revert !important; }
   body.viewing #hud .hchip:not(#hudLv):not(#hudDay), body.viewing #sideTools, body.viewing #navbar, body.viewing #recBubble, body.viewing #sheet { display: none !important; }
   body.viewing #hud { right: 66px; }
@@ -287,7 +289,15 @@
     <div class="small" id="syncInfo">저장 서버를 확인하는 중…</div>
     <div class="small" id="usageInfo" style="margin-top:4px"></div>
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="syncAuto" checked> 바뀔 때마다 서버에 자동 저장</label>
-    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="shareBtn" class="teal">🔗 공유 링크 만들기</button><button id="cardBtn">📸 섬 사진 저장</button></div>
+    <div style="margin-top:10px"><b class="small">🔐 내 섬을 누구에게 보여 줄까요?</b>
+      <div id="modeBox" style="display:flex;flex-direction:column;gap:5px;margin-top:5px">
+        <label class="modeOpt"><input type="radio" name="shareMode" value="private" checked><span><b>🔒 나만 보기</b><small>기본값이에요. 아무에게도 보이지 않아요</small></span></label>
+        <label class="modeOpt"><input type="radio" name="shareMode" value="link"><span><b>🔗 링크를 아는 사람만</b><small>링크를 준 사람만 볼 수 있어요. 목록에는 안 나와요</small></span></label>
+        <label class="modeOpt"><input type="radio" name="shareMode" value="list"><span><b>🌍 놀러가기 목록에 공개</b><small>누구나 목록에서 내 섬을 찾아와요</small></span></label>
+      </div>
+      <div class="small" style="margin-top:4px">특별히 숨기고 싶은 장소는 건물을 눌러 ✏️ 편집에서 <b>"공유 때 숨기기"</b>를 켜세요. 공개해도 그 장소는 보이지 않아요.</div>
+    </div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="shareBtn" class="teal" style="display:none">🔗 공유 링크 만들기</button><button id="cardBtn">📸 섬 사진 저장</button></div>
     <div id="shareBox" style="display:none;margin-top:8px">
       <input type="text" id="shareLink" readonly style="width:100%">
       <div class="row" style="margin-top:6px"><button id="copyLink">복사</button><button id="unshareBtn" class="ghost">공유 끄기</button></div>
@@ -1070,6 +1080,7 @@ function renderPop() {
       <input type="text" id="eLine" maxlength="40" placeholder="오늘의 한 줄" value="${esc(dr.line || '')}">
       <div class="row"><select id="eMood">${MO.map(m => `<option value="${m}" ${(dr.mood || '') === m ? 'selected' : ''}>${m || '기분'}</option>`).join('')}</select><select id="eWx">${WX.map(m => `<option value="${m}" ${(dr.weather || '') === m ? 'selected' : ''}>${m || '날씨'}</option>`).join('')}</select><input type="text" id="eWho" maxlength="30" placeholder="함께한 사람" value="${esc(dr.who || '')}" style="min-width:0"></div>
       <textarea id="eText" placeholder="이 장소의 추억을 적어 보세요">${esc(t)}</textarea>
+      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ePriv" ${dr.priv ? 'checked' : ''}> 🙈 공유할 때 이 장소는 숨기기</label>
       ${ps.map((p, i) => `<div class="prow"><img src="${p.s}" alt=""><select data-pk="${i}"><option value="out" ${p.k !== 'in' ? 'selected' : ''}>외관</option><option value="in" ${p.k === 'in' ? 'selected' : ''}>내관</option></select><input type="text" data-pc="${i}" maxlength="80" placeholder="사진 설명" value="${esc(p.c)}"><button data-act="pdel" data-i="${i}" title="사진 빼기">✕</button></div>`).join('')}
       <div class="row"><button class="teal" data-act="padd" data-k="out" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 외관 사진</button><button class="teal" data-act="padd" data-k="in" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 내관 사진</button></div>
       <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">취소</button></div></div>`;
@@ -1094,6 +1105,7 @@ let galIdx = 0, addKind = 'out';
 function syncDraft() {                                                  // 편집 중인 입력칸을 draft 에 모아 둬요
   if (!draft) return; const r = $('eRegion'), t = $('eText'); if (r) draft.region = r.value; if (t) draft.text = t.value;
   for (const [id, k] of [['eName', 'name'], ['eLine', 'line'], ['eMood', 'mood'], ['eWx', 'weather'], ['eWho', 'who']]) { const el = $(id); if (el) draft[k] = el.value; }
+  const pv = $('ePriv'); if (pv) draft.priv = pv.checked;
   document.querySelectorAll('#pop [data-pk]').forEach(s => { const p = draft.photos[+s.dataset.pk]; if (p) p.k = s.value; });
   document.querySelectorAll('#pop [data-pc]').forEach(s => { const p = draft.photos[+s.dataset.pc]; if (p) p.c = s.value.slice(0, 80); });
 }
@@ -1144,15 +1156,15 @@ $('pop').addEventListener('click', e => {
     delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(d.name || PRESETS[d.preset].name)}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
   else if (act === 'ride') mount(openKey);
   else if (act === 'gal') { galIdx = +b.dataset.i; renderPop(); }
-  else if (act === 'edit') { editing = true; draft = { name: d.name || '', region: d.region, text: d.memo, line: d.line || '', mood: d.mood || '', weather: d.weather || '', who: d.who || '', photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
+  else if (act === 'edit') { editing = true; draft = { name: d.name || '', region: d.region, text: d.memo, line: d.line || '', mood: d.mood || '', weather: d.weather || '', who: d.who || '', priv: !!d.priv, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
   else if (act === 'padd') { syncDraft(); addKind = b.dataset.k; $('file').click(); }
   else if (act === 'pdel') { syncDraft(); draft.photos.splice(+b.dataset.i, 1); galIdx = 0; renderPop(); }
   else if (act === 'cancel') { editing = false; draft = null; galIdx = 0; renderPop(); }
   else if (act === 'save') {
     syncDraft(); d.region = draft.region.trim(); d.memo = draft.text; d.photos = draft.photos.filter(p => p.s); d.photo = mainPhoto(d.photos);
     if (draft.name.trim()) { d.name = draft.name.trim().slice(0, 20); if (d.itemId) { const it0 = U().items.find(i => i.id === d.itemId); if (it0) it0.name = d.name; } }
-    Object.assign(d, { line: draft.line.trim().slice(0, 40), mood: draft.mood, weather: draft.weather, who: draft.who.trim().slice(0, 30) });
-    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); }
+    Object.assign(d, { line: draft.line.trim().slice(0, 40), mood: draft.mood, weather: draft.weather, who: draft.who.trim().slice(0, 30) }); if (draft.priv) d.priv = true; else delete d.priv;
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) { Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); if (d.priv) it.priv = true; else delete it.priv; } }
     editing = false; draft = null; galIdx = 0; save(); renderPop(); toast('<b>💾 저장했어요</b>'); }
 });
 
@@ -1780,7 +1792,7 @@ function renderSync() {
   $('syncAuto').checked = !sy || sy.auto !== false; $('pubMemo').checked = !!(sy && sy.pubMemo);
   $('syncInfo').textContent = syncOk === false ? '⚠️ 저장 서버에 연결할 수 없어요. 지금은 이 기기에만 저장돼요 (서버가 켜지면 자동으로 이어서 저장해요)' : syncOk ? `☁️ 서버에 저장됨 · ${hhmm(lastSaved)}` : (sy && sy.auto === false ? '☁️ 자동 저장이 꺼져 있어요 (이 기기에만 저장)' : '☁️ 서버에 저장하는 중…');
   $('shareBox').style.display = sy && sy.shareId ? 'block' : 'none'; if (sy && sy.shareId) $('shareLink').value = shareUrl(sy.shareId);
-  $('shareBtn').textContent = sy && sy.shareId ? '🔗 공유 링크 다시 보기' : '🔗 공유 링크 만들기';
+  const mode = !sy || !sy.shareId ? 'private' : sy.listed ? 'list' : 'link'; document.querySelectorAll('input[name=shareMode]').forEach(r => { r.checked = r.value === mode; });
   renderHero();
 }
 const shareUrl = id => `${location.origin}${location.pathname}?view=${id}`;
@@ -1789,7 +1801,7 @@ async function pushSync(force) {
   if (viewMode) return; const sy = ensureKey(); if (sy.auto === false && !force) { renderSync(); return; }
   const { sync, ...data } = U();
   try {
-    const r = await fetch(API + '/api/island', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: sy.key, name: db.current, data, pubMemo: !!sy.pubMemo }) });
+    const r = await fetch(API + '/api/island', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: sy.key, name: db.current, data, pubMemo: !!sy.pubMemo, listed: !!(sy.listed && sy.shareId) }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); syncOk = true; lastSaved = j.updated || Date.now();
   } catch (e) { syncOk = false; }
   renderSync(); return syncOk;
@@ -1797,6 +1809,17 @@ async function pushSync(force) {
 async function api(path, body) { const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버 오류 ' + r.status); return j; }
 $('pubMemo').onchange = e => { const sy = ensureKey(); sy.pubMemo = e.target.checked; save(); pushSync(true).then(() => toast(sy.pubMemo ? '<b>메모와 내관 사진도 공개돼요</b>' : '<b>건물 사진만 공개돼요</b><br><span class="small">메모와 내관 사진은 숨겨져요</span>')); };
 $('syncAuto').onchange = e => { const sy = ensureKey(); sy.auto = e.target.checked; save(); if (sy.auto) pushSync(); renderSync(); };
+document.querySelectorAll('input[name=shareMode]').forEach(r => r.onchange = async () => {
+  const sy = ensureKey(), m = r.value;
+  try {
+    if (m === 'private') { if (sy.shareId) { await api('/api/unshare', { key: sy.key }); delete sy.shareId; } sy.listed = false; save(); renderSync(); toast('<b>🔒 이제 나만 볼 수 있어요</b><br><span class="small">이전 링크로는 더 볼 수 없어요</span>'); return; }
+    sy.listed = m === 'list'; if (!sy.shareId) { if (!(await pushSync(true))) throw new Error('저장 서버가 꺼져 있어요'); const j = await api('/api/share', { key: sy.key }); sy.shareId = j.id; }
+    if (!(await pushSync(true))) throw new Error('저장 서버가 꺼져 있어요');
+    if (!sy.shareRewarded) { sy.shareRewarded = true; U().coins += 20; toast('<b>🔗 처음으로 섬을 공개했어요!</b><br><span class="small">🪙 +20 코인</span>'); }
+    else toast(m === 'list' ? '<b>🌍 놀러가기 목록에 공개했어요</b>' : '<b>🔗 링크를 아는 사람만 볼 수 있어요</b>');
+    save(); refreshUI();
+  } catch (e) { renderSync(); toast(`<b>설정을 바꾸지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
+});
 $('shareBtn').onclick = async () => {
   const sy = ensureKey();
   try { if (!(await pushSync(true))) throw new Error('저장 서버가 꺼져 있어요'); const j = await api('/api/share', { key: sy.key }); sy.shareId = j.id;
@@ -1806,7 +1829,7 @@ $('shareBtn').onclick = async () => {
 };
 $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText($('shareLink').value); toast('<b>🔗 링크를 복사했어요</b>'); } catch (e) { $('shareLink').select(); toast('<b>링크를 선택했어요</b><br><span class="small">Ctrl+C 로 복사해 주세요</span>'); } };
 $('unshareBtn').onclick = async () => {
-  const sy = ensureKey(); try { await api('/api/unshare', { key: sy.key }); delete sy.shareId; save(); renderSync(); toast('<b>공유를 껐어요</b><br><span class="small">이 링크로는 더 이상 볼 수 없어요</span>'); } catch (e) { toast(`<b>공유를 끄지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
+  const sy = ensureKey(); try { await api('/api/unshare', { key: sy.key }); delete sy.shareId; sy.listed = false; save(); renderSync(); toast('<b>공유를 껐어요</b><br><span class="small">이 링크로는 더 이상 볼 수 없어요</span>'); } catch (e) { toast(`<b>공유를 끄지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
 };
 $('keyBtn').onclick = () => { const k = ensureKey().key, b = $('keyBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; $('keyText').value = k; };
 $('loadBtn').onclick = async () => {
@@ -1830,9 +1853,9 @@ function cleanIsland(d) {
   u.owned = {}; Object.entries(d.owned || {}).forEach(([k, v]) => { if (PRESETS[k]) u.owned[k] = Math.max(0, Math.round(sNum(v))); });
   Object.entries(d.terrain || {}).forEach(([k, v]) => { if (/^-?\d+,-?\d+$/.test(k)) u.terrain[k] = Math.max(0, Math.min(MAXH, sNum(v))); });
   (Array.isArray(d.roads) ? d.roads : []).slice(0, 300).forEach(r => { if (r && ROADS[r.t] && Array.isArray(r.p) && r.p.length < 2000) u.roads.push({ t: r.t, w: Math.max(0.2, Math.min(1.4, sNum(r.w, 0.5))), p: r.p.filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map(q => [+q[0], +q[1]]) }); });
-  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
+  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), priv: t.priv ? true : undefined, rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
   Object.entries(d.tiles || {}).forEach(([k, t]) => { if (/^-?\d+,-?\d+(#\d+)?$/.test(k) && t && META[t.preset]) u.tiles[k] = tileOf(t); });
-  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), ts: sNum(it.ts) || undefined, day: sStr(it.day, 10), line: sStr(it.line, 40), mood: sStr(it.mood, 4), weather: sStr(it.weather, 4), who: sStr(it.who, 30), photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
+  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), ts: sNum(it.ts) || undefined, day: sStr(it.day, 10), line: sStr(it.line, 40), mood: sStr(it.mood, 4), weather: sStr(it.weather, 4), who: sStr(it.who, 30), priv: it.priv ? true : undefined, photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
   if (d.player && typeof d.player === 'object') u.player = { color: sStr(d.player.color, 9), hat: sStr(d.player.hat, 12), x: sNum(d.player.x), z: sNum(d.player.z), follow: d.player.follow !== false };
   return u;
 }
