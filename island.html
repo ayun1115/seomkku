@@ -229,11 +229,12 @@
   body.sheetOpen #sheet { display: flex; } body.sheetOpen #hint, body.sheetOpen #recBubble { display: none !important; }
   #sheetHead { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 4px; font-family: "Jua", sans-serif; font-size: 17px; color: var(--orange-d); }
   #sheetBody { overflow-y: auto; padding: 4px 12px 12px; } #sheetBody > .card { display: none; margin-bottom: 8px; } #sheetBody > .card.sheetOn { display: block; }
-  #sheetBody #missionCard > h2, #sheetBody #lvCard > h2 { display: none; } #hint { bottom: 104px; } #hudSync { margin-right: 2px; }
+  #sheetBody #missionCard > h2, #sheetBody #lvCard > h2, #sheetBody #accCard > h2 { display: none; } #hint { bottom: 104px; } #hudSync { margin-right: 2px; }
   .modeOpt { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 12px; background: #fffaf1; cursor: pointer; } .modeOpt:has(input:checked) { border-color: var(--teal); background: var(--teal-l); }
   .modeOpt span { display: flex; flex-direction: column; font-size: 13px; } .modeOpt small { color: var(--sub); font-size: 11.5px; }
   #sheetBody .card .small { display: block; } #sheetBody > .card.fold > *:not(h2) { display: revert !important; }
-  body.viewing #hud .hchip:not(#hudLv):not(#hudDay), body.viewing #sideTools, body.viewing #navbar, body.viewing #recBubble, body.viewing #sheet { display: none !important; }
+  #hudIsland { max-width: 150px; } #hudIsland b { overflow: hidden; text-overflow: ellipsis; max-width: 100px; display: inline-block; vertical-align: bottom; } #hudIsland em { font-style: normal; color: var(--sub); }
+  body.viewing #hudIsland, body.viewing #hud .hchip:not(#hudLv):not(#hudDay), body.viewing #sideTools, body.viewing #navbar, body.viewing #recBubble, body.viewing #sheet { display: none !important; }
   body.viewing #hud { right: 66px; }
   @media (max-width: 760px) {
     #hudDay, #hudLvT { display: none; } .hbar { width: 40px; } .hchip { padding: 4px 9px; font-size: 12px; } #hud { gap: 4px; right: 60px; }
@@ -263,12 +264,20 @@
   </div>
 
   <div class="card" id="accCard">
-    <h2>🏝️ 내 계정</h2>
+    <h2>🏝️ 내 섬들</h2>
+    <div class="small" style="margin-bottom:6px">테마별로 섬을 따로 만들어 모을 수 있어요. 예: 북카페 섬, 바다 섬, 가족 여행 섬. 섬마다 건물·코인·레벨이 따로 쌓여요.</div>
     <select id="userSel"></select>
-    <div class="row" style="margin-top:8px">
-      <input type="text" id="newUser" placeholder="새 유저 이름">
-      <button id="addUser" class="teal" style="white-space:nowrap">추가</button>
+    <div class="small" style="margin-top:8px"><b>✏️ 지금 섬 이름</b></div>
+    <div class="row" style="margin-top:4px">
+      <input type="text" id="islandName" maxlength="20" placeholder="섬 이름">
+      <button id="renameIsland" style="white-space:nowrap">바꾸기</button>
     </div>
+    <div class="small" style="margin-top:8px"><b>➕ 새 섬 만들기</b></div>
+    <div class="row" style="margin-top:4px">
+      <input type="text" id="newUser" maxlength="20" placeholder="새 섬 이름 (예: 북카페 섬)">
+      <button id="addUser" class="teal" style="white-space:nowrap">만들기</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="delIsland" class="ghost">🗑️ 지금 섬 삭제</button></div>
   </div>
 
   <div class="card" id="viewCard" style="display:none">
@@ -376,7 +385,8 @@
 </div>
 
 <div id="view">
-  <div id="hud">                                                       <!-- 항상 보이는 현황 바: 레벨 · 기록 수 · 연속 기록 · 코인 · 저장 -->
+  <div id="hud">                                                       <!-- 항상 보이는 현황 바: 섬 이름 · 레벨 · 기록 수 · 연속 기록 · 코인 · 저장 -->
+    <button class="hchip" id="hudIsland" title="섬 바꾸기 · 이름 바꾸기 · 새 섬 만들기">🏝️ <b id="hudIslandN"></b> <em>▾</em></button>
     <button class="hchip" id="hudLv" title="레벨 자세히 보기"><b id="hudLvB">Lv.1</b><span class="hbar"><i id="hudLvBar"></i></span><small id="hudLvT"></small></button>
     <span class="hchip" id="hudDay"></span>
     <span class="hchip" id="hudStreak"></span>
@@ -476,8 +486,8 @@ const mk = (preset, memo = '', region = '') => {
   const s = SAMPLE[preset] || {};
   return { preset, memo: memo || s.memo || '', region, date: today(), rot: 0, photo: s.photo || '', opts: {} };
 };
-function newUser() {
-  return { collected: 0, lv: 1, coins: 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {},
+function newUser(extra) {
+  return { collected: 0, lv: 1, coins: extra ? 20 : 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {},
     owned: { oreum: 1, ...STARTER, tree: 2 + STARTER.tree }, gift2: true,
     tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
              '-3,-3': mk('tree', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('tree', '기본으로 심어져 있던 귤나무.', '제주') } };
@@ -814,7 +824,10 @@ function newTile() {                                                   // 보관
 }
 let selected = null, openKey = null, moving = null, tab = 'build', editing = false, showSw = false, draft = null, drag = null, press = null;
 
-function renderUsers() { $('userSel').innerHTML = Object.keys(db.users).map(n => `<option ${n === db.current ? 'selected' : ''}>${esc(n)}</option>`).join(''); }
+function renderUsers() {
+  $('userSel').innerHTML = Object.keys(db.users).map(n => `<option value="${esc(n)}" ${n === db.current ? 'selected' : ''}>${esc(n)} · ${(db.users[n].items || []).length}곳</option>`).join('');
+  if ($('islandName') && document.activeElement !== $('islandName')) $('islandName').value = db.current; if ($('hudIslandN')) $('hudIslandN').textContent = viewMode ? '' : db.current;
+}
 function renderLevel() {
   const u = U(), cur = LV[u.lv - 1], nxt = LV[u.lv];
   $('lvBadge').textContent = 'Lv.' + cur.lv; $('lvName').textContent = cur.icon + ' ' + cur.name;
@@ -1186,11 +1199,32 @@ function gain(keys) {
 function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
 const randPool = n => Array.from({ length: n }, () => POOL[Math.floor(Math.random() * POOL.length)]);
 const resetSel = () => { selected = selectedItem = moving = roadTool = terrainTool = null; exitEdit(); closeItem(); };
-$('userSel').onchange = e => { db.current = e.target.value; save(); resetSel(); buildIsland(); rebuild(); refreshUI(); };
+$('userSel').onchange = e => { db.current = e.target.value; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); closeSheet(); toast(`<b>🏝️ "${esc(db.current)}" 섬으로 이동했어요</b>`); };
+const BAD_NAMES = ['__view', '__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'toString', 'valueOf'];
+const okName = s => { const n = String(s || '').trim().slice(0, 20); return n && !BAD_NAMES.includes(n) ? n : ''; };
+const hasIsland = n => Object.prototype.hasOwnProperty.call(db.users, n);
 $('addUser').onclick = () => {
-  const n = $('newUser').value.trim(); if (!n) return;
-  if (!db.users[n]) db.users[n] = newUser();
-  db.current = n; $('newUser').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI();
+  const n = okName($('newUser').value); if (!n) { $('newUser').focus(); toast('<b>새 섬 이름을 적어 주세요</b>'); return; }
+  const had = hasIsland(n); if (!had) db.users[n] = newUser(true);
+  db.current = n; $('newUser').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); closeSheet();
+  toast(had ? `<b>이미 있는 섬이에요</b><br><span class="small">"${esc(n)}" 섬으로 이동했어요</span>` : `<b>🏝️ 새 섬 "${esc(n)}"을 만들었어요</b><br><span class="small">사진을 기록해서 이 섬을 채워 보세요</span>`);
+};
+$('renameIsland').onclick = () => {
+  const old = db.current, n = okName($('islandName').value); if (!n) { toast('<b>섬 이름을 적어 주세요</b>'); return; } if (n === old) return;
+  if (hasIsland(n)) { toast('<b>같은 이름의 섬이 이미 있어요</b><br><span class="small">다른 이름을 골라 주세요</span>'); return; }
+  const next = {}; for (const k of Object.keys(db.users)) next[k === old ? n : k] = db.users[k];       // 섬 순서는 그대로 두고 이름만 바꿔요
+  db.users = next; db.current = n; if (hist[old]) { hist[n] = hist[old]; delete hist[old]; }
+  save(); renderUsers(); refreshUI(); toast(`<b>✏️ 섬 이름을 "${esc(n)}"으로 바꿨어요</b>`);
+};
+let delArm = 0;
+$('delIsland').onclick = async () => {
+  const b = $('delIsland'), names = Object.keys(db.users);
+  if (names.length <= 1) { toast('<b>섬은 하나는 있어야 해요</b><br><span class="small">다른 섬을 먼저 만들어 주세요</span>'); return; }
+  if (Date.now() - delArm > 4000) { delArm = Date.now(); b.textContent = `정말 "${db.current}"을(를) 지울까요? 한 번 더 누르면 지워져요`; setTimeout(() => { if (Date.now() - delArm >= 3900) b.textContent = '🗑️ 지금 섬 삭제'; }, 4100); return; }
+  delArm = 0; b.textContent = '🗑️ 지금 섬 삭제';
+  const old = db.current, sy = db.users[old].sync; if (sy && sy.shareId) { try { await api('/api/unshare', { key: sy.key }); } catch (e) {} }     // 공유 중이면 공개도 끄고 지워요
+  delete db.users[old]; delete hist[old]; db.current = Object.keys(db.users)[0];
+  save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🗑️ "${esc(old)}"을(를) 지웠어요</b><br><span class="small">지금은 "${esc(db.current)}" 섬이에요</span>`);
 };
 $('tabBuild').onclick = () => { tab = 'build'; renderInv(); }; $('tabDecor').onclick = () => { tab = 'decor'; renderInv(); };
 $('reset').onclick = () => { db.users[db.current] = newUser(); save(); resetSel(); buildIsland(); rebuild(); refreshUI(); };
@@ -1491,7 +1525,7 @@ addEventListener('resize', resize); resize();
   $('dockClose').onclick = closeDock;
   $('dockSearch').oninput = e => { invQ = e.target.value.trim().toLowerCase(); renderInv(); };
   /* 시트: 미션 · 이웃/저장 · 레벨 카드를 아래에서 올라오는 창으로 보여 줘요 (오른쪽 ☰ 메뉴를 열지 않아도 바로 보여요) */
-  const SHEETS = { mission: { t: '🗓️ 추억 미션', ids: ['missionCard'] }, friends: { t: '🚤 이웃 놀러가기 · ☁️ 저장과 공유', ids: ['visitCard', 'syncCard', 'accCard'] }, level: { t: '🍊 내 섬 레벨', ids: ['lvCard'] } };
+  const SHEETS = { mission: { t: '🗓️ 추억 미션', ids: ['missionCard'] }, friends: { t: '🚤 이웃 놀러가기 · ☁️ 저장과 공유', ids: ['visitCard', 'syncCard'] }, islands: { t: '🏝️ 내 섬들', ids: ['accCard'] }, level: { t: '🍊 내 섬 레벨', ids: ['lvCard'] } };
   Object.values(SHEETS).forEach(s => s.ids.forEach(id => { const c = $(id); c.classList.remove('fold', 'folded'); const h = c.querySelector(':scope > h2'); if (h) h.onclick = null; $('sheetBody').appendChild(c); }));
   let curSheet = null;
   function navOn(name) { document.querySelectorAll('#navbar > button').forEach(b => b.classList.toggle('on', b.dataset.nav === name)); }
@@ -1507,7 +1541,7 @@ addEventListener('resize', resize); resize();
     else if (n === 'deco') { closeSheet(); cur ? closeDock() : openDock(PANES[localStorage.getItem('seomkku_last')] ? localStorage.getItem('seomkku_last') : 'inv'); }
     else (curSheet === n ? closeSheet() : openSheet(n));
   });
-  $('hudLv').onclick = () => openSheet('level'); $('hudCoin').onclick = () => openDock('shop'); $('recBubble').onclick = () => { location.href = 'index.html'; };
+  $('hudLv').onclick = () => openSheet('level'); $('hudIsland').onclick = () => (curSheet === 'islands' ? closeSheet() : openSheet('islands')); $('hudCoin').onclick = () => openDock('shop'); $('recBubble').onclick = () => { location.href = 'index.html'; };
   $('sideFp').onclick = () => $('pfp').click(); $('sideFollow').onclick = () => $('pfollow').click();
   new ResizeObserver(() => resize()).observe(view); resize();                  // 메뉴를 접고 펼칠 때마다 3D 화면 크기를 맞춰요
 }
@@ -1836,10 +1870,10 @@ $('loadBtn').onclick = async () => {
   const key = $('loadKey').value.trim().toLowerCase(); if (!key) return;
   try {
     const same = Object.keys(db.users).find(n => db.users[n].sync && db.users[n].sync.key === key);
-    if (same) { db.current = same; $('loadKey').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>이미 이 기기에 있는 섬이에요</b><br><span class="small">"${esc(same)}" 계정으로 바꿨어요</span>`); return; }
+    if (same) { db.current = same; $('loadKey').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>이미 이 기기에 있는 섬이에요</b><br><span class="small">"${esc(same)}" 섬으로 바꿨어요</span>`); return; }
     const rec = await api('/api/island?key=' + encodeURIComponent(key)); let name = rec.name || '불러온 섬', n = name, i = 2; while (db.users[n]) n = name + ' ' + i++;
     const u = await sandboxIsland(cleanIsland(rec.data)); u.sync = { key, auto: true }; db.users[n] = u; db.current = n; $('loadKey').value = '';
-    save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🔑 "${esc(n)}" 섬을 불러왔어요</b><br><span class="small">새 계정으로 추가했어요. 원래 섬은 그대로예요</span>`);
+    save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🔑 "${esc(n)}" 섬을 불러왔어요</b><br><span class="small">내 섬 목록에 추가했어요. 원래 섬은 그대로예요</span>`);
   } catch (e) { toast(`<b>불러오지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
 };
 /* 서버에서 온 섬 데이터는 믿지 않고, 아는 항목만 걸러서 써요 (사진 주소에 HTML 을 끼워 넣는 것 등을 막아요) */
