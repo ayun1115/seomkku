@@ -67,6 +67,14 @@
   #memoView { background: #fff6b8; border-radius: 6px 6px 14px 6px; padding: 10px 14px; font-size: 14px; line-height: 1.6; max-height: 70px; overflow: auto; white-space: pre-wrap; }
   #src { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
   dialog { border: none; border-radius: 24px; padding: 22px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.3); width: min(440px, 92vw); font-family: inherit; color: var(--ink); }
+  .sec { font-family: Jua, sans-serif; font-size: 16px; margin: 4px 0 6px; } .sec small { font-family: inherit; font-size: 11px; color: var(--sub); display: block; font-weight: normal; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; } .thumbs:empty { display: none; }
+  .thumbs .th { position: relative; width: 74px; height: 74px; border-radius: 12px; overflow: hidden; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--line); }
+  .thumbs .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumbs .th b { position: absolute; left: 3px; top: 3px; background: #ff9a3c; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: normal; }
+  .thumbs .th button { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 1; background: rgba(40,30,10,.65); color: #fff; }
+  #inCaps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } #inCaps:empty { display: none; }
+  #inCaps .cap { display: flex; gap: 8px; align-items: center; } #inCaps img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; } #inCaps input { font-size: 14px !important; }
   dialog::backdrop { background: rgba(40,30,10,.4); } dialog input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 14px; font-family: inherit; margin: 8px 0; }
   dialog p { font-size: 13px; color: var(--sub); line-height: 1.6; margin: 6px 0; }
 </style>
@@ -78,15 +86,21 @@
 <section class="step on" id="s1">
   <h1>📷 어떤 장소를 담을까요?</h1>
   <div class="lead">사진 한 장이면 돼요. AI가 건물의 모양과 색을 살펴서<br>나만의 3D 아이템으로 만들어 줘요.</div>
+  <div class="sec">🏠 외관 사진 <small>1~3장 · 여러 방향에서 찍을수록 3D가 사진과 닮아요</small></div>
   <div id="drop"><div class="ph"><b>🏞️</b>여기를 누르거나 사진을 끌어다 놓으세요</div></div>
+  <div class="thumbs" id="outThumbs"></div>
   <div id="dupWarn"></div>
   <div class="row" style="margin-top:6px">
     <button class="teal" id="camBtn">📷 사진 촬영</button>
     <button class="teal" id="galBtn">🖼️ 앨범에서 고르기</button>
   </div>
+  <div class="sec" style="margin-top:14px">🛋️ 내관 사진 <small>선택 · 최대 6장 · 3D에는 쓰이지 않고 섬에서 건물을 누르면 보여요</small></div>
+  <div class="thumbs" id="inThumbs"></div>
+  <div class="row"><button class="teal" id="inBtn">＋ 내관 사진 추가</button></div>
   <div class="row"><button class="main" id="to2" disabled>다음 →</button></div>
   <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
-  <input type="file" id="fGal" accept="image/*" hidden>
+  <input type="file" id="fGal" accept="image/*" multiple hidden>
+  <input type="file" id="fIn" accept="image/*" multiple hidden>
 </section>
 
 <section class="step" id="s2">
@@ -96,6 +110,7 @@
     <div class="pol"><img id="polImg" alt=""></div>
     <label>📍 장소</label><input type="text" id="region" placeholder="예) 구좌읍 세화리" maxlength="30">
     <label>💬 메모</label><textarea id="memo" placeholder="여기서 무엇을 했나요? 어떤 기분이었나요?"></textarea>
+    <div id="inCaps"></div>
     <div style="clear:both"></div>
   </div>
   <div class="row"><button id="back1">← 사진 다시</button><button class="main" id="make">✨ 아이템 만들기</button></div>
@@ -141,7 +156,8 @@ const $ = id => document.getElementById(id);
 const STORE = 'seomkku_v2', KEYNAME = 'seomkku_ai_key';
 const TYPE2PRESET = { code: 'stoneHouse', house: 'stoneHouse', lighthouse: 'lighthouse', oreum: 'oreum', hallasan: 'hallasan', tree: 'tree' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const st = { photo: '', photoAI: '', hash: '', feats: null, src: '' };
+const st = { photo: '', photoAI: '', hash: '', feats: null, src: '', out: [], inn: [] };      // out: 외관 사진(3D 분석에 써요) / inn: 내관 사진(섬에서 보여 줘요)
+const MAX_OUT = 3, MAX_IN = 6;
 
 function show(n) { document.querySelectorAll('.step').forEach(s => s.classList.toggle('on', s.id === 's' + n)); [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === n - 1)); }
 
@@ -150,8 +166,15 @@ $('drop').onclick = () => $('fGal').click();
 $('camBtn').onclick = () => $('fCam').click(); $('galBtn').onclick = () => $('fGal').click();
 ['dragover', 'dragenter'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
-$('drop').addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) takeFile(f); });
-$('fCam').onchange = $('fGal').onchange = e => { const f = e.target.files[0]; if (f) takeFile(f); e.target.value = ''; };
+$('drop').addEventListener('drop', e => { if (e.dataTransfer.files.length) takeFiles([...e.dataTransfer.files]); });
+$('fCam').onchange = $('fGal').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) takeFiles(fs); };
+$('inBtn').onclick = () => $('fIn').click();
+$('fIn').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; let skipped = 0;
+  for (const f of fs) { if (st.inn.length >= MAX_IN) { skipped++; continue; } try { const im = await loadImg(f); st.inn.push({ photo: shrink(im, 520, 0.72), cap: '' }); } catch (err) { skipped++; } }
+  if (skipped) $('dupWarn').textContent = `내관 사진은 ${MAX_IN}장까지예요. ${skipped}장은 넣지 못했어요.`;
+  renderThumbs();
+};
 
 function loadImg(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => res(im); im.src = fr.result; }; fr.readAsDataURL(file); }); }
 function shrink(im, max, q) { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); }
@@ -164,17 +187,35 @@ function dHash(im) {                                                  // 같은 
 const ham = (a, b) => { let n = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) n++; return n; };
 function readDB() { try { const d = JSON.parse(localStorage.getItem(STORE)); if (d && d.users && d.users[d.current]) { const u = d.users[d.current]; u.items = u.items || []; return d; } } catch (e) {} return null; }
 
-async function takeFile(f) {
-  $('dupWarn').textContent = '';
-  try { const im = await loadImg(f); st.photo = shrink(im, 520, 0.72); st.photoAI = shrink(im, 1024, 0.88); st.hash = dHash(im); st.im = im; }
-  catch (e) { $('dupWarn').textContent = '사진을 읽지 못했어요. 다른 사진으로 해 보세요.'; return; }
-  $('drop').innerHTML = `<img src="${st.photo}" alt="">`;
-  const db = readDB(), dup = db && db.users[db.current].items.find(it => it.hash && ham(it.hash, st.hash) <= 5);
-  if (!db) { $('dupWarn').innerHTML = '먼저 <a href="island.html">섬 화면</a>을 한 번 열어 주세요. (내 섬 데이터가 아직 없어요)'; $('to2').disabled = true; return; }
-  if (dup) { $('dupWarn').textContent = `이미 "${dup.name}" 아이템으로 만든 사진이에요. 사진 한 장으로는 아이템을 하나만 만들 수 있어요.`; $('to2').disabled = true; return; }
-  $('to2').disabled = false;
+function syncMain() { const o = st.out[0]; st.photo = o ? o.photo : ''; st.photoAI = o ? o.photoAI : ''; st.hash = o ? o.hash : ''; st.im = o ? o.im : null; }
+function renderThumbs() {
+  $('drop').innerHTML = st.photo ? `<img src="${st.photo}" alt="">` : '<div class="ph"><b>🏞️</b>여기를 누르거나 사진을 끌어다 놓으세요</div>';
+  $('outThumbs').innerHTML = st.out.length > 1 || st.out.length === 1 ? st.out.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>${i === 0 ? '대표' : '외관 ' + (i + 1)}</b><button data-o="${i}" title="빼기">✕</button></div>`).join('') : '';
+  $('inThumbs').innerHTML = st.inn.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>내관 ${i + 1}</b><button data-i="${i}" title="빼기">✕</button></div>`).join('');
+  $('to2').disabled = !st.out.length || !readDB();
 }
-$('to2').onclick = () => { $('polImg').src = st.photo; show(2); };
+$('outThumbs').onclick = e => { const i = e.target.dataset && e.target.dataset.o; if (i === undefined) return; st.out.splice(+i, 1); syncMain(); $('dupWarn').textContent = ''; renderThumbs(); };
+$('inThumbs').onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i === undefined) return; st.inn.splice(+i, 1); renderThumbs(); };
+
+async function takeFiles(files) {
+  $('dupWarn').textContent = ''; const db = readDB(), msgs = [];
+  if (!db) { $('dupWarn').innerHTML = '먼저 <a href="island.html">섬 화면</a>을 한 번 열어 주세요. (내 섬 데이터가 아직 없어요)'; return; }
+  for (const f of files) {
+    if (st.out.length >= MAX_OUT) { msgs.push(`외관 사진은 ${MAX_OUT}장까지예요.`); break; }
+    let o; try { const im = await loadImg(f); o = { photo: shrink(im, 520, 0.72), photoAI: shrink(im, 1024, 0.88), hash: dHash(im), im }; }
+    catch (e) { msgs.push('사진을 읽지 못한 파일이 있어요.'); continue; }
+    const dup = db.users[db.current].items.find(it => it.hash && ham(it.hash, o.hash) <= 5);
+    if (dup) { msgs.push(`이미 "${dup.name}" 아이템으로 만든 사진은 뺐어요. 사진 한 장으로는 아이템을 하나만 만들 수 있어요.`); continue; }
+    if (st.out.some(x => ham(x.hash, o.hash) <= 5)) { msgs.push('같은 사진은 한 번만 넣어요.'); continue; }
+    st.out.push(o);
+  }
+  syncMain(); $('dupWarn').textContent = [...new Set(msgs)].join(' '); renderThumbs();
+}
+$('to2').onclick = () => {
+  $('polImg').src = st.photo;
+  $('inCaps').innerHTML = st.inn.length ? '<label>🛋️ 내관 사진 설명 <small style="color:var(--sub)">(선택 · 다른 사람에게 알려 줄 정보나 추억)</small></label>' + st.inn.map((o, i) => `<div class="cap"><img src="${o.photo}" alt=""><input type="text" data-c="${i}" maxlength="80" placeholder="예) 창가 자리, 아메리카노 5,000원"></div>`).join('') : '';
+  show(2);
+};
 $('back1').onclick = () => show(1);
 
 /* ---------- AI 분석 ---------- */
@@ -279,7 +320,8 @@ const CODE_PROMPT = `당신은 Three.js 모델러입니다. 사진 속 건물(�
 - 둥글고 통통한 동물의 숲 느낌이 되도록 모서리가 너무 날카롭지 않게 하되, 사진과 다르게 바꾸지는 마세요.`;
 async function analyzeBridge(memo) {
   const r = await fetch(BRIDGE + '/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(170000),
-    body: JSON.stringify({ image: st.photoAI, prompt: CODE_PROMPT + (memo ? `\n\n(사용자가 적은 메모: ${memo.slice(0, 200)})` : '') }) });
+    body: JSON.stringify({ image: st.photoAI, extra: st.out.slice(1).map(o => o.photoAI),
+      prompt: CODE_PROMPT + (st.out.length > 1 ? `\n\n[여러 장] 같은 건물을 여러 방향에서 찍은 외관 사진 ${st.out.length}장이에요. 첫 장이 대표 사진이고, 나머지 사진에서 보이는 다른 면(뒷면·옆면·지붕·출입구)의 모양과 색도 함께 반영해 한 건물로 만드세요.` : '') + (memo ? `\n\n(사용자가 적은 메모: ${memo.slice(0, 200)})` : '') }) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error || '분석 서버 오류');
   let txt = j.text || ''; window.lastRaw = txt;
   if (txt.trim().startsWith('{"text"')) { try { txt = JSON.parse(txt).text; } catch (e) {} }       // 답이 {"text":"..."}로 싸여 와도 풀어요
@@ -312,6 +354,7 @@ async function analyze(memo) {
 const MSGS = ['사진을 살펴보는 중…', '건물의 모양을 찾는 중…', '색깔을 고르는 중…', '지붕과 창문을 만드는 중…', '귀엽게 다듬는 중…', '특징을 하나씩 확인하는 중… (조금 더 걸려요)'];
 $('make').onclick = async () => {
   const memo = $('memo').value.trim(), region = $('region').value.trim(); st.memo = memo; st.region = region; st.obs = '';
+  document.querySelectorAll('#inCaps input').forEach(inp => { const o = st.inn[+inp.dataset.c]; if (o) o.cap = inp.value.trim().slice(0, 80); });
   $('loadImg').src = st.photo; show(3);
   let mi = 0, pr = 6; $('loadMsg').textContent = MSGS[0]; $('pfill').style.width = pr + '%';
   const tm = setInterval(() => { mi = Math.min(MSGS.length - 1, mi + 1); $('loadMsg').textContent = MSGS[mi]; pr = Math.min(92, pr + 17); $('pfill').style.width = pr + '%'; }, 900);
@@ -420,6 +463,7 @@ function save() {
   const u = db.users[db.current], f = st.feats;
   if (u.items.some(it => it.hash && ham(it.hash, st.hash) <= 5)) { $('src').textContent = '이미 만든 사진이에요.'; return; }
   const item = { id: 'it' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), preset: TYPE2PRESET[f.type] || 'stoneHouse', name: f.name, photo: st.photo, hash: st.hash,
+    photos: [...st.out.map(o => ({ s: o.photo, k: 'out', c: '' })), ...st.inn.map(o => ({ s: o.photo, k: 'in', c: o.cap || '' }))],
     memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), opts: { ...f, _full: true } };
   u.items.push(item); u.collected = (u.collected || 0) + 1;
   try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { $('src').textContent = '저장 공간이 부족해요. 섬에서 아이템 몇 개를 정리해 주세요.'; return; }
@@ -428,8 +472,8 @@ function save() {
   for (let i = 0; i < N; i++) burst(i, false);                        // 저장하면 한 번 더 팡!
 }
 function reset() {
-  running = false; st.feats = null; st.photo = st.photoAI = st.hash = ''; $('memo').value = ''; $('region').value = ''; $('to2').disabled = true; $('dupWarn').textContent = '';
-  $('drop').innerHTML = '<div class="ph"><b>🏞️</b>여기를 누르거나 사진을 끌어다 놓으세요</div>'; show(1);
+  running = false; st.feats = null; st.photo = st.photoAI = st.hash = ''; st.out = []; st.inn = []; $('memo').value = ''; $('region').value = ''; $('dupWarn').textContent = '';
+  renderThumbs(); show(1);
 }
 
 /* ---------- AI 설정 ---------- */
@@ -437,7 +481,7 @@ $('aiBtn').onclick = () => { $('apiKey').value = localStorage.getItem(KEYNAME) |
 $('keySave').onclick = () => { const v = $('apiKey').value.trim(); if (v) localStorage.setItem(KEYNAME, v); $('aiDlg').close(); };
 $('keyDel').onclick = () => { localStorage.removeItem(KEYNAME); $('apiKey').value = ''; };
 $('keyClose').onclick = () => $('aiDlg').close();
-window.gen = { st, show, takeFile, ctl, get rotY() { return pivot.rotation.y; } };
+window.gen = { st, show, takeFiles, takeFile: f => takeFiles([f]), ctl, get rotY() { return pivot.rotation.y; } };
 </script>
 </body>
 </html>

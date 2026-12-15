@@ -15,17 +15,20 @@ const CLAUDE = process.env.CLAUDE_EXE || findClaude();
 const MODE = process.env.MODE || 'queue';                                    // queue: 하위 에이전트가 대기열 폴더에서 사진을 받아 분석 / claude: claude.exe 직접 실행(로그인 필요)
 const QUEUE = path.join(path.dirname(fileURLToPath(import.meta.url)), '분석대기열');
 fs.mkdirSync(QUEUE, { recursive: true });
-async function viaQueue(imageBuf, ext, prompt) {
+async function viaQueue(imageBuf, ext, prompt, extras = []) {              // extras: 같은 건물을 다른 방향에서 찍은 사진들 [{buf, ext}]
   const id = Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
   const img = path.join(QUEUE, id + '.' + ext), req = path.join(QUEUE, id + '.req.json'), res = path.join(QUEUE, id + '.res.json');
-  fs.writeFileSync(img, imageBuf); fs.writeFileSync(req + '.tmp', JSON.stringify({ id, image: img, prompt })); fs.renameSync(req + '.tmp', req);
+  const more = extras.map((x, i) => path.join(QUEUE, `${id}.extra${i + 1}.${x.ext}`));
+  fs.writeFileSync(img, imageBuf); extras.forEach((x, i) => fs.writeFileSync(more[i], x.buf));
+  if (more.length) prompt += `\n\n[참고 사진] 같은 건물의 다른 외관 사진 ${more.length}장이 더 있어요. Read 도구로 모두 열어서 함께 보세요:\n` + more.join('\n');
+  fs.writeFileSync(req + '.tmp', JSON.stringify({ id, image: img, images: [img, ...more], prompt })); fs.renameSync(req + '.tmp', req);
   try {
     for (let i = 0; i < 310; i++) {                                         // 최대 약 155초 기다려요
       await new Promise(r => setTimeout(r, 500));
       if (fs.existsSync(res)) { const txt = fs.readFileSync(res, 'utf8'); return txt; }
     }
     throw new Error('분석 에이전트가 시간 안에 답하지 않았어요');
-  } finally { for (const p of [img, req, res]) fs.rm(p, () => {}); }
+  } finally { for (const p of [img, req, res, ...more]) fs.rm(p, () => {}); }
 }
 
 function findClaude() {
@@ -59,19 +62,21 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true });
   if (req.method === 'POST' && req.url === '/analyze') {
     if (busy >= 2) return send(429, { error: '분석 중인 요청이 많아요' });
-    let body = ''; for await (const c of req) { body += c; if (body.length > 6e6) return send(413, { error: '사진이 너무 커요' }); }
+    let body = ''; for await (const c of req) { body += c; if (body.length > 14e6) return send(413, { error: '사진이 너무 커요' }); }
     let file;
     try {
-      const { image, prompt } = JSON.parse(body);
-      const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(image || ''); if (!m || typeof prompt !== 'string') return send(400, { error: '요청 형식이 달라요' });
+      const { image, prompt, extra } = JSON.parse(body);
+      const RE = /^data:image\/(jpeg|png);base64,(.+)$/, m = RE.exec(image || ''); if (!m || typeof prompt !== 'string') return send(400, { error: '요청 형식이 달라요' });
+      const extras = (Array.isArray(extra) ? extra : []).slice(0, 4).map(x => RE.exec(x || '')).filter(Boolean).map(x => ({ buf: Buffer.from(x[2], 'base64'), ext: x[1] === 'png' ? 'png' : 'jpg' }));
       busy++;
-      if (MODE === 'queue') return send(200, { text: await viaQueue(Buffer.from(m[2], 'base64'), m[1] === 'png' ? 'png' : 'jpg', prompt) });
+      if (MODE === 'queue') return send(200, { text: await viaQueue(Buffer.from(m[2], 'base64'), m[1] === 'png' ? 'png' : 'jpg', prompt, extras) });
       file = path.join(WORK, crypto.randomBytes(6).toString('hex') + '.' + (m[1] === 'png' ? 'png' : 'jpg'));
       fs.writeFileSync(file, Buffer.from(m[2], 'base64'));
-      const text = await runClaude(`Read 도구로 이 사진 파일을 열어서 보세요: ${file}\n\n` + prompt + '\n\n파일을 다 본 뒤 JSON 객체 하나만 출력하세요. 다른 도구는 쓰지 마세요.');
+      const files = [file]; extras.forEach((x, i) => { const p = file.replace(/(\.\w+)$/, `_x${i + 1}.${x.ext}`); fs.writeFileSync(p, x.buf); files.push(p); });
+      const text = await runClaude(`Read 도구로 이 사진 파일${files.length > 1 ? '들(같은 건물을 여러 방향에서 찍은 사진, 첫 장이 대표)' : ''}을 열어서 보세요:\n${files.join('\n')}\n\n` + prompt + '\n\n파일을 다 본 뒤 JSON 객체 하나만 출력하세요. 다른 도구는 쓰지 마세요.');
       return send(200, { text });
     } catch (e) { return send(500, { error: String(e.message || e) }); }
-    finally { if (file) fs.rm(file, () => {}); if (busy > 0) busy--; }
+    finally { if (file) for (const p of fs.readdirSync(WORK)) if (p.startsWith(path.basename(file).replace(/\.\w+$/, ''))) fs.rm(path.join(WORK, p), () => {}); if (busy > 0) busy--; }
   }
   send(404, { error: 'not found' });
 });

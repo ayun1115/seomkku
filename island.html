@@ -48,6 +48,13 @@
   .it.on { border-color: var(--orange); background: #fff2dc; box-shadow: 0 0 0 3px #ffe2b8; }
   .it.zero { opacity: .45; }
   /* 건물 위 말풍선 (사진 + 설명 + 심즈식 메뉴) */
+  body.viewing #panel > *:not(.logo):not(#viewCard):not(#visitCard):not(#skyCard):not(#charCard) { display: none !important; }       /* 놀러가기 모드: 편집 카드는 숨겨요 */
+  body.viewing #viewCard { display: block !important; }
+  body.viewing #pcol, body.viewing #phat { display: none !important; }
+  .visitRow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid #f0dcc0; cursor: pointer; font: inherit; text-align: left; width: 100%; }
+  .visitRow:hover { background: #fff1d6; } .visitRow b { flex: 1; } .visitRow small { color: #a58a66; }
+  body.viewing #undoBar, body.viewing #pop .bar2, body.viewing #pop .sw { display: none !important; }
+  #syncCard input[type=text] { font-size: 12px; }
   #chooser { position: absolute; display: none; z-index: 7; min-width: 170px; max-width: 240px; background: #fff; border: 2.5px solid var(--yellow); border-radius: 16px; padding: 6px; box-shadow: 0 12px 30px rgba(60, 40, 10, .25); }
   #chooser .ch { font-size: 11.5px; color: #8a6d4a; padding: 2px 8px 5px; font-weight: 700; }
   #chooser button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: #fff8ea; border-radius: 11px; padding: 7px 9px; margin-top: 4px; font: inherit; font-size: 13.5px; cursor: pointer; }
@@ -57,7 +64,15 @@
          box-shadow: 0 14px 34px rgba(60, 40, 10, .22); transform: translate(-50%, -100%); margin-top: -10px; }
   #pop::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 18px; height: 18px; background: #fff; border-right: 2.5px solid var(--yellow); border-bottom: 2.5px solid var(--yellow); transform: translateX(-50%) rotate(45deg); border-radius: 0 0 5px 0; }
   #pop .ph { height: 140px; border-radius: 19px 19px 0 0; overflow: hidden; background: #fdf1de; display: grid; place-items: center; text-align: center; color: var(--sub); font-size: 12px; }
+  #pop .ph { position: relative; }
   #pop .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #pop .pk { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); background: rgba(40,30,10,.68); color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 10px; text-align: left; line-height: 1.35; }
+  #pop .gal { display: flex; gap: 5px; padding: 6px 10px 0; overflow-x: auto; }
+  #pop .gal img { width: 38px; height: 38px; flex: none; border-radius: 8px; object-fit: cover; cursor: pointer; opacity: .6; border: 2px solid transparent; }
+  #pop .gal img.on { opacity: 1; border-color: var(--orange); }
+  #pop .prow { display: flex; gap: 5px; align-items: center; } #pop .prow img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; }
+  #pop .prow select { font: inherit; font-size: 12px; padding: 4px; border-radius: 8px; border: 1.5px solid var(--line); } #pop .prow input { flex: 1; min-width: 0; font-size: 12px; padding: 5px 7px; }
+  #pop .prow button { padding: 2px 7px; font-size: 11px; }
   #pop .ph .no { font-size: 30px; line-height: 1.3; }
   #pop .pb { padding: 10px 14px 4px; }
   #pop .pt { font-family: "Jua", sans-serif; font-size: 16px; }
@@ -120,6 +135,34 @@
     </div>
   </div>
 
+  <div class="card" id="viewCard" style="display:none">
+    <h2>👀 <span id="viewName">친구</span>의 섬 구경 중</h2>
+    <div class="small">구경만 할 수 있어요. 건물을 눌러 사진과 이야기를 보고, 화면을 끌어 돌려 보세요.</div>
+    <a class="makebtn" href="island.html" style="margin-top:8px">🏝️ 내 섬으로 돌아가기</a>
+  </div>
+
+  <div class="card" id="visitCard">
+    <h2>🚤 놀러가기</h2>
+    <div class="small">공유된 섬에 내 캐릭터가 놀러가요.</div>
+    <div id="visitList" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+    <button id="visitRefresh" class="ghost" style="margin-top:8px">🔄 목록 새로고침</button>
+  </div>
+
+  <div class="card" id="syncCard">
+    <h2>☁️ 저장과 공유</h2>
+    <div class="small" id="syncInfo">저장 서버를 확인하는 중…</div>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="syncAuto" checked> 바뀔 때마다 서버에 자동 저장</label>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="shareBtn" class="teal">🔗 공유 링크 만들기</button><button id="cardBtn">📸 섬 사진 저장</button></div>
+    <div id="shareBox" style="display:none;margin-top:8px">
+      <input type="text" id="shareLink" readonly style="width:100%">
+      <div class="row" style="margin-top:6px"><button id="copyLink">복사</button><button id="unshareBtn" class="ghost">공유 끄기</button></div>
+      <div class="small" style="margin-top:4px">링크를 아는 사람은 내 사진과 메모를 볼 수 있어요. 지금은 이 PC에서만 열려요.</div>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="keyBtn" class="ghost">🔑 내 열쇠 보기</button></div>
+    <div id="keyBox" style="display:none;margin-top:6px"><input type="text" id="keyText" readonly style="width:100%"><div class="small" style="margin-top:4px">열쇠를 아는 사람은 이 섬을 복사해 갈 수 있어요. 남에게 알려 주지 마세요.</div></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="loadKey" placeholder="열쇠로 섬 불러오기"><button id="loadBtn" style="white-space:nowrap">불러오기</button></div>
+  </div>
+
   <div class="card">
     <div class="lvhead"><span class="lvbadge" id="lvBadge">Lv.1</span><span class="lvname" id="lvName"></span></div>
     <div class="bar"><i id="lvBar"></i></div>
@@ -136,7 +179,7 @@
     <div class="small" id="roadHelp" style="margin-top:6px">길 종류를 고르고 섬 위를 끌면 그 모양대로 길이 나요. 그린 뒤 폭을 움직이면 방금 그린 길의 폭이 바뀌어요.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="skyCard">
     <h2>🌅 하늘과 시간</h2>
     <div class="small" id="skyInfo"></div>
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="skyAuto" checked> 실제 시간에 맞춰 하늘이 바뀌어요</label>
@@ -144,7 +187,7 @@
     <div class="small">체크를 끄면 슬라이더로 원하는 시각의 하늘을 미리 볼 수 있어요.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="charCard">
     <h2>🧑 내 캐릭터</h2>
     <div class="sw2" id="pcol"></div>
     <div class="row" id="phat" style="margin-top:8px;flex-wrap:wrap"></div>
@@ -272,19 +315,23 @@ function load() {
   } catch (e) {}
   return { current: '나', users: { '나': newUser() } };
 }
-let db = load();
+const VIEW_ID = new URLSearchParams(location.search).get('view');       // island.html?view=공유번호 → 남의 섬 구경 (보기만 가능)
+let viewMode = !!VIEW_ID;
+let db = viewMode ? { current: '__view', users: { '__view': newUser() } } : load();
 /* ---------- 되돌리기·다시 하기: 저장할 때마다 바뀐 점이 있으면 직전 상태를 쌓아 둬요 (배치·길·땅 기준) ---------- */
 const hist = {};
 const H = () => hist[db.current] || (hist[db.current] = { undo: [], redo: [], last: undefined });
 const snap = () => { const u = db.users[db.current]; return JSON.stringify({ tiles: u.tiles, roads: u.roads, terrain: u.terrain }); };
 let restoring = false;
 function save() {
+  if (viewMode) return;                                                // 구경 중에는 아무것도 저장하지 않아요
   if (!restoring) {
     const h = H(), s = snap();
     if (h.last === undefined) h.last = s; else if (s !== h.last) { h.undo.push(h.last); if (h.undo.length > 60) h.undo.shift(); h.redo = []; h.last = s; }
     refreshUndo();
   }
-  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { toast('<b>저장 공간이 부족해요</b><br><span class="small">사진을 줄이거나 지워 주세요</span>'); } }
+  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { toast('<b>저장 공간이 부족해요</b><br><span class="small">사진을 줄이거나 지워 주세요</span>'); }
+  scheduleSync(); }
 const U = () => db.users[db.current];
 const levelOf = c => LV.reduce((l, x) => (c >= x.need ? x : l), LV[0]);
 const NN = () => LV[U().lv - 1].n;
@@ -437,7 +484,8 @@ function buildIsland() {
     if (jeju ? landSD(i + 0.5, j + 0.5) > 0.6 : !cellOk(i, j)) continue;   // 섬 모양에 걸치는 칸만 (제주도는 해안선에 맞춰 잘라내요)
     const base = (i + j) % 2 ? '#9fd980' : '#abe18c', t = new THREE.Mesh(tileGeo(i, j, base), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
     if (jeju) clipShape(t.material, shape); else clipCircle(t.material, R - 0.15);
-    t.position.set(i + 0.5, 0, j + 0.5); t.receiveShadow = true; t.castShadow = !jeju || landSD(i + 0.5, j + 0.5) < -0.8;   // 해안선에 걸친 칸은 잘려 나간 부분의 그림자가 모래 위에 지지 않게 그림자를 만들지 않아요 t.userData = { tile: true, i, j, base }; islandG.add(t); tileMeshes.push(t); tileByKey.set(i + ',' + j, t);
+    t.position.set(i + 0.5, 0, j + 0.5); t.receiveShadow = true; t.castShadow = !jeju || landSD(i + 0.5, j + 0.5) < -0.8;
+    t.userData = { tile: true, i, j, base }; islandG.add(t); tileMeshes.push(t); tileByKey.set(i + ',' + j, t);   // 해안선에 걸친 칸은 잘려 나간 부분의 그림자가 모래 위에 지지 않게 그림자를 만들지 않아요
   }
   paintRoads();
   const e = R + 2; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: e * 4 });
@@ -578,7 +626,7 @@ let selectedItem = null;
 const selName = () => { const it = selectedItem && U().items.find(i => i.id === selectedItem); return it ? it.name : PRESETS[selected].name; };
 function newTile() {                                                   // 보관함에서 꺼내 놓는 새 타일
   const it = selectedItem && U().items.find(i => i.id === selectedItem);
-  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, rot: 0, photo: it.photo, opts: JSON.parse(JSON.stringify(it.opts)) };
+  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, rot: 0, photo: it.photo, photos: it.photos ? JSON.parse(JSON.stringify(it.photos)) : undefined, opts: JSON.parse(JSON.stringify(it.opts)) };
   return mk(selected);
 }
 let selected = null, openKey = null, moving = null, tab = 'build', editing = false, showSw = false, draft = null, drag = null, press = null;
@@ -623,6 +671,7 @@ function renderHint() {
   else if (roadTool) setHint(roadTool === 'erase' ? '🧽 지울 길을 누르거나 끌어 주세요 (Esc로 끝내기)' : `${ROADS[roadTool].icon} ${ROADS[roadTool].name}을(를) 깔 칸을 누르거나 끌어 주세요 (Esc로 끝내기)`);
   else if (editKey) setHint('✥ 화살표나 건물을 끌면 이동 · 고리를 잡고 돌리면 회전 · 🟠 손잡이를 끌면 크기 · 빈 곳을 누르면 끝');
   else if (selected) setHint(`"${selName()}" ${span(selected) > 1 ? '(2x2칸) ' : ''}놓을 빈 칸을 눌러 주세요 (Esc로 취소)`);
+  else if (viewMode) setHint('👀 구경 중이에요 · 건물을 누르면 사진과 설명이 보여요 · 끌어서 돌려 보세요');
   else setHint('건물을 누르면 사진과 설명 · 꾹 누르면 화살표가 나타나요 · 빈 땅을 누르면 내 캐릭터가 걸어가요');
 }
 /* ---------- 길 도구와 상점 ---------- */
@@ -679,7 +728,7 @@ function paintAt(e, first) {
   const last = curStroke && curStroke.p[curStroke.p.length - 1];
   if (last && Math.hypot(x - last[0], z - last[1]) > 0.22) { curStroke.p.push([x, z]); paintDirty = true; paintRoads(); }
 }
-function refreshUI() { renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
+function refreshUI() { if (typeof renderSync === 'function' && !viewMode) renderSync(); renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
 
 /* ---------- 땅 꾸미기: 올리기 / 낮추기 / 고르게 ---------- */
 let terrainTool = null, sculpting = false, sculptPt = null, sculptTimer = null, sculptDirty = false, brush = 1.6;
@@ -721,8 +770,8 @@ function applySnap(str) {
   restoring = true; save(); restoring = false; H().last = str;
   resetSel(); buildIsland(); rebuild(); refreshUI(); refreshUndo();
 }
-function undo() { const h = H(); if (!h.undo.length) return; h.redo.push(snap()); applySnap(h.undo.pop()); toast('<b>↩️ 되돌렸어요</b>'); }
-function redo() { const h = H(); if (!h.redo.length) return; h.undo.push(snap()); applySnap(h.redo.pop()); toast('<b>↪️ 다시 했어요</b>'); }
+function undo() { if (viewMode) return; const h = H(); if (!h.undo.length) return; h.redo.push(snap()); applySnap(h.undo.pop()); toast('<b>↩️ 되돌렸어요</b>'); }
+function redo() { if (viewMode) return; const h = H(); if (!h.redo.length) return; h.undo.push(snap()); applySnap(h.redo.pop()); toast('<b>↪️ 다시 했어요</b>'); }
 $('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
 
 /* ---------- 건물 위 말풍선 ---------- */
@@ -730,17 +779,20 @@ function renderPop() {
   const pop = $('pop'), d = U().tiles[openKey];
   if (!d) { pop.style.display = 'none'; return; }
   const key = d.preset, V = META[key].cat === 'build' ? null : VARIANT[PRESETS[key].type];     // 건물은 색을 바꿀 수 없으니 색 바꾸기 버튼을 보여 주지 않아요 (장식만)
-  const photo = d.photo ? `<img src="${d.photo}" alt="">` : `<div><div class="no">📷</div>아직 사진이 없어요</div>`;
+  const ps = editing && draft ? draft.photos : photosOf(d), gi = Math.max(0, Math.min(galIdx, ps.length - 1)), cur = ps[gi];
+  const photo = cur ? `<img src="${cur.s}" alt=""><span class="pk">${cur.k === 'in' ? '🛋️ 내관' : '🏠 외관'}${cur.c ? ' · ' + esc(cur.c) : ''}</span>` : `<div><div class="no">📷</div>아직 사진이 없어요</div>`;
+  const gal = !editing && ps.length > 1 ? `<div class="gal">${ps.map((p, i) => `<img src="${p.s}" alt="" data-act="gal" data-i="${i}" class="${i === gi ? 'on' : ''}">`).join('')}</div>` : '';
   let body;
   if (editing) {
     const r = draft ? draft.region : d.region, t = draft ? draft.text : d.memo;
     body = `<div class="ed"><input type="text" id="eRegion" placeholder="지역명 (예: 구좌읍)" value="${esc(r)}">
       <textarea id="eText" placeholder="이 장소의 추억을 적어 보세요">${esc(t)}</textarea>
-      <div class="row"><button class="teal" data-act="photo">📷 사진 ${d.photo ? '바꾸기' : '추가'}</button></div>
+      ${ps.map((p, i) => `<div class="prow"><img src="${p.s}" alt=""><select data-pk="${i}"><option value="out" ${p.k !== 'in' ? 'selected' : ''}>외관</option><option value="in" ${p.k === 'in' ? 'selected' : ''}>내관</option></select><input type="text" data-pc="${i}" maxlength="80" placeholder="사진 설명" value="${esc(p.c)}"><button data-act="pdel" data-i="${i}" title="사진 빼기">✕</button></div>`).join('')}
+      <div class="row"><button class="teal" data-act="padd" data-k="out" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 외관 사진</button><button class="teal" data-act="padd" data-k="in" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 내관 사진</button></div>
       <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">취소</button></div></div>`;
   } else {
     body = `<div class="pb"><div class="pt">${ICON[key]} ${esc(d.name || PRESETS[key].name)}${d.region ? `<span class="badge">${esc(d.region)}</span>` : ''}</div>
-      <div class="pm">${d.memo ? esc(d.memo) : '<i>아직 설명이 없어요. ✏️를 눌러 추억을 적어 보세요</i>'}</div><div class="pd">${esc(d.date)} 기록</div></div>
+      <div class="pm">${d.memo ? esc(d.memo) : '<i>' + (viewMode ? '아직 설명이 없어요' : '아직 설명이 없어요. ✏️를 눌러 추억을 적어 보세요') + '</i>'}</div><div class="pd">${esc(d.date)} 기록</div></div>
       <div class="bar2">
         ${V ? `<button data-act="palette" title="색 바꾸기">🎨<small>변경</small></button>` : ''}
         <button data-act="edit" title="사진·설명 편집">✏️<small>편집</small></button>
@@ -748,10 +800,18 @@ function renderPop() {
       </div>
       ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
   }
-  pop.innerHTML = `<div class="ph">${photo}</div>${body}`;
+  pop.innerHTML = `<div class="ph">${photo}</div>${gal}${body}`;
+}
+const MAXP = 10, photosOf = d => (Array.isArray(d.photos) && d.photos.length ? d.photos : (d.photo ? [{ s: d.photo, k: 'out', c: '' }] : []));
+const mainPhoto = ps => (ps.find(p => p.k !== 'in') || ps[0] || { s: '' }).s;                     // 대표 사진은 첫 외관 사진이에요
+let galIdx = 0, addKind = 'out';
+function syncDraft() {                                                  // 편집 중인 입력칸을 draft 에 모아 둬요
+  if (!draft) return; const r = $('eRegion'), t = $('eText'); if (r) draft.region = r.value; if (t) draft.text = t.value;
+  document.querySelectorAll('#pop [data-pk]').forEach(s => { const p = draft.photos[+s.dataset.pk]; if (p) p.k = s.value; });
+  document.querySelectorAll('#pop [data-pc]').forEach(s => { const p = draft.photos[+s.dataset.pc]; if (p) p.c = s.value.slice(0, 80); });
 }
 function openItem(key) {
-  exitEdit(); openKey = key; selected = null; moving = null; editing = false; showSw = false; draft = null;
+  exitEdit(); openKey = key; selected = null; moving = null; editing = false; showSw = false; draft = null; galIdx = 0;
   renderPop(); refreshUI();
 }
 function closeItem() { openKey = null; editing = false; draft = null; $('pop').style.display = 'none'; updateRing(); }
@@ -779,10 +839,13 @@ function readPhoto(file) {
   });
 }
 $('file').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return; const d = U().tiles[openKey]; if (!d) return;
-  d.photo = await readPhoto(f); save(); renderPop(); e.target.value = '';
+  const fs = [...e.target.files]; e.target.value = ''; const d = U().tiles[openKey]; if (!fs.length || !d || !editing || !draft) return;
+  syncDraft(); let skipped = 0;
+  for (const f of fs) { if (draft.photos.length >= MAXP) { skipped++; continue; } draft.photos.push({ s: await readPhoto(f), k: addKind, c: '' }); }
+  galIdx = draft.photos.length - 1; renderPop(); if (skipped) toast(`<b>사진은 ${MAXP}장까지예요</b><br><span class="small">${skipped}장은 넣지 못했어요</span>`);
 };
-const rotate = dir => { const d = U().tiles[editKey || openKey]; if (!d) return; d.rot = ((d.rot || 0) + dir + 4) % 4; save(); rebuild(); };
+$('pop').addEventListener('change', e => { if (editing && e.target.dataset && e.target.dataset.pk !== undefined) syncDraft(); });
+const rotate = dir => { if (viewMode) return; const d = U().tiles[editKey || openKey]; if (!d) return; d.rot = ((d.rot || 0) + dir + 4) % 4; save(); rebuild(); };
 $('pop').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, d = U().tiles[openKey]; if (!d) return;
@@ -790,12 +853,17 @@ $('pop').addEventListener('click', e => {
   else if (act === 'sw') { d.opts = d.opts || {}; d.opts[VARIANT[PRESETS[d.preset].type][0]] = b.dataset.c; save(); rebuild(); }
   else if (act === 'swreset') { d.opts = {}; save(); rebuild(); }
   else if (act === 'store') {
-    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, opts: d.opts }); }   // 고친 메모·색을 아이템에 돌려놔요
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts }); }   // 고친 메모·색을 아이템에 돌려놔요
     delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(d.name || PRESETS[d.preset].name)}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
-  else if (act === 'edit') { editing = true; draft = null; renderPop(); }
-  else if (act === 'photo') { draft = { region: $('eRegion').value, text: $('eText').value }; $('file').click(); }
-  else if (act === 'cancel') { editing = false; draft = null; renderPop(); }
-  else if (act === 'save') { d.region = $('eRegion').value.trim(); d.memo = $('eText').value; editing = false; draft = null; save(); renderPop(); toast('<b>💾 저장했어요</b>'); }
+  else if (act === 'gal') { galIdx = +b.dataset.i; renderPop(); }
+  else if (act === 'edit') { editing = true; draft = { region: d.region, text: d.memo, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
+  else if (act === 'padd') { syncDraft(); addKind = b.dataset.k; $('file').click(); }
+  else if (act === 'pdel') { syncDraft(); draft.photos.splice(+b.dataset.i, 1); galIdx = 0; renderPop(); }
+  else if (act === 'cancel') { editing = false; draft = null; galIdx = 0; renderPop(); }
+  else if (act === 'save') {
+    syncDraft(); d.region = draft.region.trim(); d.memo = draft.text; d.photos = draft.photos.filter(p => p.s); d.photo = mainPhoto(d.photos);
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos }); }
+    editing = false; draft = null; galIdx = 0; save(); renderPop(); toast('<b>💾 저장했어요</b>'); }
 });
 
 /* ---------- 모으기와 레벨업 ---------- */
@@ -979,6 +1047,7 @@ cv.addEventListener('pointerdown', e => {
   if (u.key !== undefined) press = { key: u.key, x: e.clientX, y: e.clientY, t: setTimeout(() => longPress(u.key), LONG_PRESS) };
 });
 function longPress(key) {                                              // 꾹 누르면 조작기가 나타나요
+  if (viewMode) { press = null; return; }
   press = null; down = null; closeItem(); selected = null; editKey = key; showGizmo(); startDrag(key);
 }
 function startDrag(key) {
@@ -1245,7 +1314,7 @@ function skyAt(h) {
   const C = k => new THREE.Color(a[k]).lerp(new THREE.Color(b[k]), t), N = k => a[k] + (b[k] - a[k]) * t;
   return { top: C(1), mid: C(2), low: C(3), sun: C(4), sunI: N(5), hs: C(6), hg: C(7), hI: N(8), night: N(9) };
 }
-let lamps = [], skyAuto = true, skyManual = 12, skyAcc = 99;
+let lamps = [], skyAuto = true, skyManual = 12, skyAcc = 99, skyCols = ['#87d3ee', '#c2f0ef', '#fff6e0'];
 const hex = c => '#' + c.getHexString();
 const periodName = h => h < 5 ? '밤' : h < 6.5 ? '새벽' : h < 8 ? '아침' : h < 16.5 ? '낮' : h < 17.8 ? '오후' : h < 19.5 ? '노을' : h < 21 ? '저녁' : '밤';
 const nowHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
@@ -1264,6 +1333,7 @@ const starsPts = (() => { let s = 7; const r = () => (s = (s * 16807) % 21474836
 skyG.add(starsPts);
 function applySky(h) {
   const s = skyAt(h), night = Math.min(1, Math.max(0, (s.night - 0.3) / 0.7));
+  skyCols = [hex(s.top), hex(s.mid), hex(s.low)];
   view.style.background = `linear-gradient(180deg, ${hex(s.top)} 0%, ${hex(s.mid)} 52%, ${hex(s.low)} 100%)`;
   hemi.color.copy(s.hs); hemi.groundColor.copy(s.hg); hemi.intensity = s.hI; sun.color.copy(s.sun); sun.intensity = s.sunI;
   const isDay = h >= 6 && h < 19, f = Math.min(1, Math.max(0, isDay ? (h - 6) / 13 : ((h - 19 + 24) % 24) / 11)), e = landR + 2;     // 해(낮)와 달(밤)이 동쪽에서 서쪽으로 지나가요
@@ -1301,9 +1371,114 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera); updatePop();
 });
 
-renderUsers(); buildIsland(); rebuild(); refreshUI();
-gain([]);                                                              // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
-window.app = { sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
+/* ================= 서버 저장 · 공유 링크 · 섬 사진 카드 ================= */
+// 저장 서버(island_server.mjs)가 켜져 있으면 내 섬을 "열쇠"로 서버에 저장해요. 꺼져 있으면 지금처럼 이 기기에만 저장돼요.
+const API = localStorage.getItem('seomkku_api') || 'http://127.0.0.1:5175';
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+let syncT = null, syncMsg = '', lastSaved = 0, syncOk = null;
+function ensureKey() { const u = U(); if (!u.sync) { u.sync = { key: newKey(), auto: true }; try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) {} } return u.sync; }
+function renderSync() {
+  if (viewMode) return; const u = U(), sy = u.sync;
+  $('syncAuto').checked = !sy || sy.auto !== false;
+  $('syncInfo').textContent = syncOk === false ? '⚠️ 저장 서버에 연결할 수 없어요. 이 기기에만 저장돼요 (node island_server.mjs 로 켜 주세요)' : syncOk ? `☁️ 서버에 저장됨 · ${hhmm(lastSaved)}` : (sy && sy.auto === false ? '☁️ 자동 저장이 꺼져 있어요 (이 기기에만 저장)' : '☁️ 서버에 저장하는 중…');
+  $('shareBox').style.display = sy && sy.shareId ? 'block' : 'none'; if (sy && sy.shareId) $('shareLink').value = shareUrl(sy.shareId);
+  $('shareBtn').textContent = sy && sy.shareId ? '🔗 공유 링크 다시 보기' : '🔗 공유 링크 만들기';
+}
+const shareUrl = id => `${location.origin}${location.pathname}?view=${id}`;
+function scheduleSync() { if (viewMode) return; clearTimeout(syncT); syncT = setTimeout(pushSync, 1500); }
+async function pushSync(force) {
+  if (viewMode) return; const sy = ensureKey(); if (sy.auto === false && !force) { renderSync(); return; }
+  const { sync, ...data } = U();
+  try {
+    const r = await fetch(API + '/api/island', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: sy.key, name: db.current, data }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); syncOk = true; lastSaved = j.updated || Date.now();
+  } catch (e) { syncOk = false; }
+  renderSync(); return syncOk;
+}
+async function api(path, body) { const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '서버 오류 ' + r.status); return j; }
+$('syncAuto').onchange = e => { const sy = ensureKey(); sy.auto = e.target.checked; save(); if (sy.auto) pushSync(); renderSync(); };
+$('shareBtn').onclick = async () => {
+  const sy = ensureKey();
+  try { if (!(await pushSync(true))) throw new Error('저장 서버가 꺼져 있어요'); const j = await api('/api/share', { key: sy.key }); sy.shareId = j.id; save(); renderSync(); $('shareLink').select(); }
+  catch (e) { toast(`<b>공유 링크를 만들지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
+};
+$('copyLink').onclick = async () => { try { await navigator.clipboard.writeText($('shareLink').value); toast('<b>🔗 링크를 복사했어요</b>'); } catch (e) { $('shareLink').select(); toast('<b>링크를 선택했어요</b><br><span class="small">Ctrl+C 로 복사해 주세요</span>'); } };
+$('unshareBtn').onclick = async () => {
+  const sy = ensureKey(); try { await api('/api/unshare', { key: sy.key }); delete sy.shareId; save(); renderSync(); toast('<b>공유를 껐어요</b><br><span class="small">이 링크로는 더 이상 볼 수 없어요</span>'); } catch (e) { toast(`<b>공유를 끄지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
+};
+$('keyBtn').onclick = () => { const k = ensureKey().key, b = $('keyBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; $('keyText').value = k; };
+$('loadBtn').onclick = async () => {
+  const key = $('loadKey').value.trim().toLowerCase(); if (!key) return;
+  try {
+    const same = Object.keys(db.users).find(n => db.users[n].sync && db.users[n].sync.key === key);
+    if (same) { db.current = same; $('loadKey').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>이미 이 기기에 있는 섬이에요</b><br><span class="small">"${esc(same)}" 계정으로 바꿨어요</span>`); return; }
+    const rec = await api('/api/island?key=' + encodeURIComponent(key)); let name = rec.name || '불러온 섬', n = name, i = 2; while (db.users[n]) n = name + ' ' + i++;
+    const u = cleanIsland(rec.data); u.sync = { key, auto: true }; db.users[n] = u; db.current = n; $('loadKey').value = '';
+    save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🔑 "${esc(n)}" 섬을 불러왔어요</b><br><span class="small">새 계정으로 추가했어요. 원래 섬은 그대로예요</span>`);
+  } catch (e) { toast(`<b>불러오지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
+};
+/* 서버에서 온 섬 데이터는 믿지 않고, 아는 항목만 걸러서 써요 (사진 주소에 HTML 을 끼워 넣는 것 등을 막아요) */
+const SAFE_IMG = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]*$/;
+const sStr = (v, n) => String(v ?? '').slice(0, n), sNum = (v, d = 0) => (Number.isFinite(+v) ? +v : d), sImg = v => (typeof v === 'string' && SAFE_IMG.test(v) ? v : '');
+const cleanPhotos = a => (Array.isArray(a) ? a : []).slice(0, 12).map(p => p && typeof p === 'object' ? { s: sImg(p.s), k: p.k === 'in' ? 'in' : 'out', c: sStr(p.c, 80) } : null).filter(p => p && p.s);
+function cleanIsland(d) {
+  d = d && typeof d === 'object' ? d : {}; const u = newUser(); u.tiles = {}; u.items = []; u.roads = []; u.terrain = {};
+  u.collected = Math.max(0, sNum(d.collected)); u.lv = Math.min(LV.length, Math.max(1, Math.round(sNum(d.lv, 1)))); u.coins = Math.max(0, sNum(d.coins));
+  u.roadTypes = (Array.isArray(d.roadTypes) ? d.roadTypes : ['dirt']).filter(t => ROADS[t]);
+  u.owned = {}; Object.entries(d.owned || {}).forEach(([k, v]) => { if (PRESETS[k]) u.owned[k] = Math.max(0, Math.round(sNum(v))); });
+  Object.entries(d.terrain || {}).forEach(([k, v]) => { if (/^-?\d+,-?\d+$/.test(k)) u.terrain[k] = Math.max(0, Math.min(MAXH, sNum(v))); });
+  (Array.isArray(d.roads) ? d.roads : []).slice(0, 300).forEach(r => { if (r && ROADS[r.t] && Array.isArray(r.p) && r.p.length < 2000) u.roads.push({ t: r.t, w: Math.max(0.2, Math.min(1.4, sNum(r.w, 0.5))), p: r.p.filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map(q => [+q[0], +q[1]]) }); });
+  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), rot: ((Math.round(sNum(t.rot)) % 4) + 4) % 4, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
+  Object.entries(d.tiles || {}).forEach(([k, t]) => { if (/^-?\d+,-?\d+(#\d+)?$/.test(k) && t && META[t.preset]) u.tiles[k] = tileOf(t); });
+  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
+  if (d.player && typeof d.player === 'object') u.player = { color: sStr(d.player.color, 9), hat: sStr(d.player.hat, 12), x: sNum(d.player.x), z: sNum(d.player.z), follow: d.player.follow !== false };
+  return u;
+}
+async function loadVisit() {                                           // 공유된 섬 목록
+  const box = $('visitList');
+  try {
+    const { islands } = await api('/api/list'); const here = VIEW_ID, mineId = !viewMode && U().sync && U().sync.shareId;
+    box.innerHTML = islands.length ? islands.map(i => { const lv = LV[Math.min(LV.length, Math.max(1, i.lv)) - 1];
+      return `<button class="visitRow" data-id="${esc(i.id)}"><span>${lv.icon}</span><b>${esc(i.name)}${i.id === mineId ? ' (내 섬)' : ''}</b><small>Lv.${lv.lv} · 사진 ${i.photos}장</small></button>`; }).join('')
+      : '<div class="small">아직 공유된 섬이 없어요. "🔗 공유 링크 만들기"로 내 섬을 공유해 보세요.</div>';
+    box.querySelectorAll('.visitRow').forEach(b => b.onclick = () => { location.href = `${location.pathname}?view=${b.dataset.id}`; });
+  } catch (e) { box.innerHTML = `<div class="small">⚠️ 섬 목록을 못 불러왔어요 (${esc(e.message)})<br>저장 서버가 켜져 있는지 확인해 주세요.</div>`; }
+}
+$('visitRefresh').onclick = loadVisit;
+async function loadView() {                                           // ?view=공유번호 : 남의 섬을 구경해요 (수정·저장 불가)
+  document.body.classList.add('viewing'); $('chip').textContent = '🏝️ 섬을 불러오는 중…';
+  try {
+    const rec = await api('/api/shared?id=' + encodeURIComponent(VIEW_ID));
+    const vu = cleanIsland(rec.data), mine = load(), mp = mine.users[mine.current] && mine.users[mine.current].player;       // 놀러온 사람은 "내 캐릭터"로 서 있어요
+    vu.player = { color: (mp && mp.color) || '#ff9a3c', hat: (mp && mp.hat) || 'straw', x: null, z: null, follow: false };
+    db = { current: '__view', users: { '__view': vu } }; $('viewName').textContent = (rec.name || '친구') + '님';
+    document.title = `섬꾸 – ${rec.name || '친구'}님의 섬`; resetSel(); buildIsland(); rebuild(); refreshUI();
+  } catch (e) { $('chip').textContent = '😢 ' + e.message; $('viewName').textContent = '(열 수 없는)'; toast(`<b>섬을 열지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
+}
+async function makeCard() {                                            // 지금 화면의 섬을 꾸민 카드 한 장(PNG)으로 저장해요
+  renderer.render(scene, camera); const shot = new Image(); shot.src = renderer.domElement.toDataURL('image/png'); await shot.decode();
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#fff4df'; g.fillRect(0, 0, W, H);
+  const fx = 40, fy = 210, fw = W - 80, fh = 900, rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  g.save(); rr(fx, fy, fw, fh, 36); g.clip();
+  const gr = g.createLinearGradient(0, fy, 0, fy + fh); gr.addColorStop(0, skyCols[0]); gr.addColorStop(0.52, skyCols[1]); gr.addColorStop(1, skyCols[2]); g.fillStyle = gr; g.fillRect(fx, fy, fw, fh);
+  const k = Math.max(fw / shot.width, fh / shot.height), sw = shot.width * k, sh = shot.height * k; g.drawImage(shot, fx + (fw - sw) / 2, fy + (fh - sh) / 2, sw, sh); g.restore();
+  g.lineWidth = 8; g.strokeStyle = '#ffb347'; rr(fx, fy, fw, fh, 36); g.stroke();
+  const u = U(), lv = LV[u.lv - 1], photos = u.items.length, regions = [...new Set(Object.values(u.tiles).map(t => t.region).filter(Boolean))].slice(0, 4);
+  g.fillStyle = '#5a3d1f'; g.textAlign = 'center'; g.font = '800 64px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'; g.fillText(`🍊 ${viewMode ? $('viewName').textContent : db.current}의 제주 섬`, W / 2, 110);
+  g.font = '600 38px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'; g.fillStyle = '#8a6d4a'; g.fillText(`${lv.icon} Lv.${lv.lv} ${lv.name} · 사진 ${photos}장`, W / 2, 168);
+  g.font = '500 36px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'; g.fillStyle = '#6b5236'; g.fillText(regions.length ? '📍 ' + regions.join(' · ') : '📍 제주', W / 2, 1180);
+  g.font = '500 30px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'; g.fillStyle = '#a58a66'; g.fillText(`섬꾸 · 사진으로 짓는 나만의 제주 섬  ${new Date().toLocaleDateString('ko-KR')}`, W / 2, 1290);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `섬꾸_${db.current}.png`; a.click(); toast('<b>📸 섬 사진을 저장했어요</b><br><span class="small">다운로드 폴더를 확인해 보세요</span>');
+}
+$('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하지 못했어요</b><br><span class="small">${esc(e.message)}</span>`));
+
+renderUsers(); buildIsland(); rebuild(); refreshUI(); renderSync();
+if (viewMode) loadView(); else pushSync();
+loadVisit();
+gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
+window.app = { canPlace, cellOk, occ, NN, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>
 </body>
 </html>
