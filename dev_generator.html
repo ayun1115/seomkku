@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 – 건물 생성 프로토타입</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Malgun Gothic", sans-serif; display: flex; height: 100vh; background: #dff1f5; }
+  #panel { width: 340px; padding: 16px; background: #fff; overflow-y: auto; border-right: 1px solid #cde; }
+  #view { flex: 1; position: relative; }
+  canvas { display: block; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.sub { font-size: 12px; color: #666; margin: 0 0 12px; }
+  button { padding: 8px 10px; margin: 2px 2px 2px 0; border: 1px solid #9bc; background: #eef8fb; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #d6eef5; }
+  button.main { background: #2b8fb0; color: #fff; border-color: #2b8fb0; width: 100%; margin-top: 6px; padding: 10px; }
+  textarea { width: 100%; height: 280px; font-family: Consolas, monospace; font-size: 12px; padding: 8px; border: 1px solid #bcd; border-radius: 6px; }
+  #msg { font-size: 12px; margin-top: 6px; min-height: 16px; color: #c0392b; }
+  #label { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 18px; font-weight: bold; color: #245; text-shadow: 0 1px 0 #fff; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>섬꾸 건물 생성기</h1>
+  <p class="sub">AI가 사진에서 뽑은 특징값(JSON)으로 3D 아이템을 만듭니다.</p>
+  <div>
+    <button data-p="stoneHouse">돌담집</button>
+    <button data-p="photoCafe">사진 카페</button>
+    <button data-p="kiosk">사진 카페2</button>
+    <button data-p="cafe">카페</button>
+    <button data-p="lighthouse">등대</button>
+    <button data-p="oreum">오름</button>
+    <button data-p="tree">귤나무</button>
+  </div>
+  <textarea id="json" spellcheck="false"></textarea>
+  <button class="main" id="apply">이 값으로 만들기</button>
+  <div id="msg"></div>
+</div>
+<div id="view"><div id="label"></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { PRESETS, sanitize, BUILDERS, mat } from './buildings.js';
+
+/* ---------- 장면 ---------- */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#d6f1fb');
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camera.position.set(6, 5, 7);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0); controls.autoRotate = true; controls.autoRotateSpeed = 1.5; controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight('#ffffff', '#b8d8b0', 1.9));
+const sun = new THREE.DirectionalLight('#fff4d6', 2.0); sun.position.set(5, 8, 4); scene.add(sun);
+// 바다 위에 떠 있는 섬 (동물의 숲 느낌)
+const sea = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 0.2, 64), mat('#8fdcec')); sea.position.y = -0.62; sea.receiveShadow = true; scene.add(sea);
+const shallow = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.2, 64), mat('#b8eef0')); shallow.position.y = -0.5; scene.add(shallow);
+const sand = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.4, 64), mat('#f7e8b8')); sand.position.y = -0.3; sand.receiveShadow = true; scene.add(sand);
+const tile = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.95, 0.45, 64), mat('#a6e08a')); tile.position.y = -0.2; tile.receiveShadow = true; scene.add(tile);
+// 잔디 위 꽃 장식
+[[ -2.6, 1.6, '#ff9db5'], [2.7, 1.9, '#fff3a0'], [-1.9, -2.4, '#ffffff'], [2.2, -2.2, '#ff9db5'], [0.5, 3.0, '#fff3a0']].forEach(([x, z, c]) => {
+  const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), mat(c)); f.position.set(x, 0.03, z); scene.add(f);
+});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004;
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
+
+let current = null;
+function show(raw) {
+  const p = sanitize(raw);
+  if (current) scene.remove(current);
+  current = BUILDERS[p.type](p); scene.add(current);
+  current.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  document.getElementById('label').textContent = p.name;
+  // 아이템 크기에 맞춰 카메라를 자동으로 맞춘다
+  const size = new THREE.Box3().setFromObject(current).getSize(new THREE.Vector3());
+  const dist = Math.max(9, Math.max(size.y * 2.2, size.x * 2.2, size.z * 2.2));
+  controls.target.set(0, size.y / 2, 0);
+  camera.position.copy(controls.target).add(new THREE.Vector3(0.7, 0.55, 0.9).normalize().multiplyScalar(dist));
+}
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+/* ---------- UI ---------- */
+const ta = document.getElementById('json'), msg = document.getElementById('msg');
+function setPreset(k) { ta.value = JSON.stringify(PRESETS[k], null, 2); apply(); }
+function apply() {
+  try { show(JSON.parse(ta.value)); msg.textContent = ''; }
+  catch (e) { msg.textContent = 'JSON 형식이 올바르지 않아요: ' + e.message; }
+}
+document.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => setPreset(b.dataset.p));
+document.getElementById('apply').onclick = apply;
+window.app = { controls, camera };
+setPreset('photoCafe');
+</script>
+</body>
+</html>

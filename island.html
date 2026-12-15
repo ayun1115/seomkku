@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 – 나만의 제주 섬</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #fff8ee; --card: #ffffff; --ink: #34404a; --sub: #8d8a86; --line: #f1e6d3;
+    --orange: #ff9a3c; --orange-d: #f07f1a; --teal: #2fb5ab; --teal-l: #dff5f1;
+    --pink: #ff7a93; --pink-l: #ffe6ec; --yellow: #ffd66b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; color: var(--ink); background: var(--cream);
+         font-family: "Gowun Dodum", "Malgun Gothic", sans-serif; }
+  #panel { width: 350px; padding: 16px 14px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+           background: linear-gradient(180deg, #fff3df 0%, var(--cream) 140px); border-right: 2px dashed #f3dcb8; }
+  #view { flex: 1; position: relative; background: linear-gradient(180deg, #b8e8f0 0%, #dff6ee 52%, #fff1d9 100%); overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  .logo { font-family: "Jua", sans-serif; font-size: 30px; line-height: 1; color: var(--orange-d); }
+  .logo small { display: block; font-family: "Gowun Dodum", sans-serif; font-size: 12.5px; color: var(--sub); margin-top: 6px; }
+  .card { background: var(--card); border-radius: 20px; padding: 12px 14px; box-shadow: 0 6px 16px rgba(120, 80, 20, 0.08); border: 1px solid var(--line); }
+  .card h2 { font-family: "Jua", sans-serif; font-weight: normal; font-size: 15px; margin: 0 0 8px; }
+  select, input[type=text], textarea { width: 100%; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 14px; font-family: inherit; font-size: 13.5px; color: var(--ink); background: #fffdf9; outline: none; }
+  select:focus, input:focus, textarea:focus { border-color: var(--orange); }
+  textarea { height: 70px; resize: none; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  button { font-family: inherit; cursor: pointer; border: none; border-radius: 999px; font-size: 13px; padding: 8px 13px; color: var(--ink); background: #fff1da; transition: transform .08s, background .15s; }
+  button:hover { background: #ffe5bd; } button:active { transform: scale(0.96); }
+  button.main { background: var(--orange); color: #fff; box-shadow: 0 3px 0 var(--orange-d); } button.main:hover { background: #ffa853; }
+  button.teal { background: var(--teal-l); color: #1d8a82; } button.teal:hover { background: #c7efe9; }
+  button.pink { background: var(--pink-l); color: #d9506c; } button.pink:hover { background: #ffd3dc; }
+  button.ghost { background: transparent; color: var(--sub); text-decoration: underline; padding: 4px 6px; }
+  .lvhead { display: flex; align-items: center; gap: 10px; }
+  .lvbadge { font-family: "Jua", sans-serif; background: linear-gradient(135deg, var(--orange), var(--yellow)); color: #fff; border-radius: 14px; padding: 6px 11px; font-size: 16px; text-shadow: 0 1px 0 rgba(0,0,0,.12); }
+  .lvname { font-family: "Jua", sans-serif; font-size: 17px; }
+  .bar { height: 12px; background: #f6ead7; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--orange), var(--yellow)); border-radius: 99px; transition: width .5s; }
+  .small { font-size: 12px; color: var(--sub); line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button.on { background: var(--teal); color: #fff; }
+  #inv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .it { display: flex; align-items: center; gap: 8px; text-align: left; border-radius: 16px; padding: 8px 10px; background: #fffaf1; border: 1.5px solid var(--line); }
+  .it .ic { font-size: 22px; width: 34px; height: 34px; display: grid; place-items: center; background: #fff; border-radius: 12px; }
+  .it .nm { font-size: 12.5px; line-height: 1.2; flex: 1; }
+  .it .ct { font-family: "Jua", sans-serif; font-size: 13px; color: var(--orange-d); }
+  .it.on { border-color: var(--orange); background: #fff2dc; box-shadow: 0 0 0 3px #ffe2b8; }
+  .it.zero { opacity: .45; }
+  /* 건물 위 말풍선 (사진 + 설명 + 심즈식 메뉴) */
+  #chooser { position: absolute; display: none; z-index: 7; min-width: 170px; max-width: 240px; background: #fff; border: 2.5px solid var(--yellow); border-radius: 16px; padding: 6px; box-shadow: 0 12px 30px rgba(60, 40, 10, .25); }
+  #chooser .ch { font-size: 11.5px; color: #8a6d4a; padding: 2px 8px 5px; font-weight: 700; }
+  #chooser button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: #fff8ea; border-radius: 11px; padding: 7px 9px; margin-top: 4px; font: inherit; font-size: 13.5px; cursor: pointer; }
+  #chooser button:hover, #chooser button:focus-visible { background: #ffe3a8; outline: none; }
+  #chooser button small { color: #9a8160; font-size: 11px; margin-left: auto; }
+  #pop { position: absolute; display: none; width: 262px; z-index: 6; background: #fff; border-radius: 22px; border: 2.5px solid var(--yellow);
+         box-shadow: 0 14px 34px rgba(60, 40, 10, .22); transform: translate(-50%, -100%); margin-top: -10px; }
+  #pop::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 18px; height: 18px; background: #fff; border-right: 2.5px solid var(--yellow); border-bottom: 2.5px solid var(--yellow); transform: translateX(-50%) rotate(45deg); border-radius: 0 0 5px 0; }
+  #pop .ph { height: 140px; border-radius: 19px 19px 0 0; overflow: hidden; background: #fdf1de; display: grid; place-items: center; text-align: center; color: var(--sub); font-size: 12px; }
+  #pop .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #pop .ph .no { font-size: 30px; line-height: 1.3; }
+  #pop .pb { padding: 10px 14px 4px; }
+  #pop .pt { font-family: "Jua", sans-serif; font-size: 16px; }
+  .badge { display: inline-block; font-size: 11.5px; background: var(--teal-l); color: #1d8a82; border-radius: 99px; padding: 2px 9px; margin-left: 6px; font-family: "Gowun Dodum", sans-serif; }
+  #pop .pm { font-size: 13px; line-height: 1.55; margin-top: 6px; max-height: 84px; overflow-y: auto; white-space: pre-wrap; }
+  #pop .pm i { color: var(--sub); }
+  #pop .pd { font-size: 11px; color: var(--sub); margin-top: 6px; }
+  #pop .bar2 { display: flex; gap: 4px; padding: 8px 10px 10px; border-top: 1.5px dashed var(--line); margin-top: 8px; justify-content: space-between; }
+  #pop .bar2 button { flex: 1; padding: 7px 0; font-size: 16px; border-radius: 14px; background: #fff6e6; }
+  #pop .bar2 button small { display: block; font-size: 9.5px; color: var(--sub); margin-top: 1px; }
+  #pop .sw { display: flex; gap: 7px; padding: 0 14px 10px; align-items: center; flex-wrap: wrap; }
+  #pop .sw i { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px var(--line); }
+  #pop .sw i:hover { transform: scale(1.15); }
+  #pop .sw button { font-size: 11px; padding: 4px 9px; }
+  #pop .ed { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+  #toast { position: absolute; top: 18px; left: 50%; transform: translateX(-50%) translateY(-20px); opacity: 0; pointer-events: none; z-index: 8;
+           background: #fff; border-radius: 22px; padding: 12px 20px; box-shadow: 0 10px 28px rgba(0,0,0,.15); text-align: center; border: 2px solid var(--yellow); }
+  #toast.show { animation: pop 4.2s ease forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(.9); } 8% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.03); }
+                   14% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
+  #toast b { font-family: "Jua", sans-serif; font-size: 18px; color: var(--orange-d); }
+  #chip { position: absolute; left: 16px; top: 16px; background: rgba(255,255,255,.85); backdrop-filter: blur(6px); border-radius: 99px; padding: 8px 14px; font-family: "Jua", sans-serif; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  #hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(52,64,74,.82); color: #fff; border-radius: 99px; padding: 8px 16px; font-size: 13px; max-width: 90%; text-align: center; z-index: 3; }
+  a { color: #1d8a82; font-size: 12px; }
+  .makebtn { display: block; margin-top: 10px; text-align: center; text-decoration: none; background: var(--orange); color: #fff; box-shadow: 0 3px 0 var(--orange-d); border-radius: 999px; padding: 10px 14px; font-size: 14px; }
+  .makebtn:hover { background: #ffa853; }
+  .it.photo { grid-column: 1 / -1; }
+  .it .th { width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: #fff; display: grid; place-items: center; font-size: 22px; flex: none; }
+  .it .th img { width: 100%; height: 100%; object-fit: cover; }
+  .it.photo .nm small { color: var(--sub); }
+  .coin { font-family: "Jua", sans-serif; color: #c98a00; background: #fff0b8; border-radius: 99px; padding: 2px 10px; font-size: 13px; margin-left: 4px; }
+  #fpPad { position: absolute; left: 18px; bottom: 70px; display: none; grid-template-columns: 52px 52px 52px; grid-template-rows: 52px 52px; gap: 6px; z-index: 5; touch-action: none; user-select: none; }
+  #fpPad button { background: rgba(255,255,255,.82); box-shadow: 0 4px 12px rgba(0,0,0,.15); font-size: 18px; padding: 0; border-radius: 16px; }
+  #fpPad button[data-k=f] { grid-column: 2; grid-row: 1; } #fpPad button[data-k=l] { grid-column: 1; grid-row: 2; } #fpPad button[data-k=b] { grid-column: 2; grid-row: 2; } #fpPad button[data-k=r] { grid-column: 3; grid-row: 2; }
+  .sw2 { display: flex; gap: 9px; align-items: center; }
+  .sw2 i { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px var(--line); }
+  #phat button.on, #pact button.on { background: var(--teal); color: #fff; }
+  #pact button, #phat button { padding: 6px 10px; font-size: 12.5px; }
+  #undoBar { position: absolute; right: 16px; top: 16px; display: flex; gap: 6px; z-index: 5; }
+  #undoBar button { background: rgba(255,255,255,.9); box-shadow: 0 4px 12px rgba(0,0,0,.1); font-size: 13.5px; padding: 8px 14px; }
+  #undoBar button[disabled] { opacity: .4; cursor: default; }
+  #roadBox button, #terrBox button { display: flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 12.5px; }
+  #terrBox { display: flex; flex-wrap: wrap; gap: 6px; }
+  #roadBox button.on, #terrBox button.on { background: var(--teal); color: #fff; box-shadow: 0 0 0 3px var(--teal-l); }
+  .shopit { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .shopit:last-child { border-bottom: none; } .shopit .ic { font-size: 20px; } .shopit .nm { flex: 1; }
+  .shopit button { padding: 5px 11px; font-size: 12px; } .shopit button[disabled] { opacity: .45; cursor: default; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="logo">🍊 섬꾸<small>사진으로 짓는 나만의 제주 섬</small></div>
+
+  <div class="card">
+    <h2>🏝️ 내 계정</h2>
+    <select id="userSel"></select>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="newUser" placeholder="새 유저 이름">
+      <button id="addUser" class="teal" style="white-space:nowrap">추가</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lvhead"><span class="lvbadge" id="lvBadge">Lv.1</span><span class="lvname" id="lvName"></span></div>
+    <div class="bar"><i id="lvBar"></i></div>
+    <div class="small" id="lvText"></div>
+    <div class="small" id="lvReward" style="margin-top:4px"></div>
+    <a class="makebtn" href="index.html">📷 사진으로 아이템 만들기</a>
+    <div class="small" style="margin-top:6px">사진 한 장으로 아이템이 하나 만들어져요. 같은 사진은 다시 만들 수 없어요.</div>
+  </div>
+
+  <div class="card">
+    <h2>🛤️ 길 만들기</h2>
+    <div id="roadBox" class="row" style="flex-wrap:wrap"></div>
+    <div class="row" style="margin-top:8px"><span class="small" style="white-space:nowrap">길 폭</span><input type="range" id="roadW" min="0.2" max="1.4" step="0.05" value="0.5" style="flex:1"><span class="small" id="roadWv" style="width:34px;text-align:right">0.5</span></div>
+    <div class="small" id="roadHelp" style="margin-top:6px">길 종류를 고르고 섬 위를 끌면 그 모양대로 길이 나요. 그린 뒤 폭을 움직이면 방금 그린 길의 폭이 바뀌어요.</div>
+  </div>
+
+  <div class="card">
+    <h2>🌅 하늘과 시간</h2>
+    <div class="small" id="skyInfo"></div>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="skyAuto" checked> 실제 시간에 맞춰 하늘이 바뀌어요</label>
+    <input type="range" id="skyHour" min="0" max="24" step="0.05" value="12" disabled style="width:100%;margin-top:6px">
+    <div class="small">체크를 끄면 슬라이더로 원하는 시각의 하늘을 미리 볼 수 있어요.</div>
+  </div>
+
+  <div class="card">
+    <h2>🧑 내 캐릭터</h2>
+    <div class="sw2" id="pcol"></div>
+    <div class="row" id="phat" style="margin-top:8px;flex-wrap:wrap"></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap" id="pact"><button id="pfollow">📷 따라가기</button><button id="pwave">👋 인사하기</button><button id="phome">🏠 처음 자리로</button><button id="pfp">👁️ 1인칭 보기</button></div>
+    <div class="small" style="margin-top:6px">빈 땅을 누르면 그곳으로 걸어가요. W A S D 나 방향키로도 움직일 수 있어요.</div>
+  </div>
+
+  <div class="card">
+    <h2>⛰️ 땅 꾸미기</h2>
+    <div id="terrBox"></div>
+    <div class="row" style="margin-top:8px"><span class="small" style="white-space:nowrap">붓 크기</span><input type="range" id="brushR" min="0.8" max="3" step="0.1" value="1.6" style="flex:1"><span class="small" id="brushRv" style="width:30px;text-align:right">1.6</span></div>
+    <div class="small" style="margin-top:6px">도구를 고르고 섬 위를 누른 채 끌어 보세요. 언덕은 부드럽게 솟고, 위에 놓인 아이템과 길도 같이 올라가요. 큰 건물을 놓으면 그 자리는 평평하게 골라져요.</div>
+  </div>
+
+  <div class="card">
+    <h2>🪙 상점 <span class="coin" id="coins"></span></h2>
+    <div id="shop"></div>
+    <div class="small" style="margin-top:6px">레벨업할 때마다 코인을 받아요. (처음 시작은 🪙 60)</div>
+  </div>
+
+  <div class="card">
+    <h2>🎒 보관함</h2>
+    <div class="tabs"><button id="tabBuild" class="on">건축</button><button id="tabDecor">장식</button></div>
+    <div id="inv"></div>
+    <div class="small" style="margin-top:8px">아이템을 고르고 빈 칸을 누르면 놓여요. 작은 장식은 한 칸에 여러 개 놓을 수 있어요. 놓인 아이템은 눌러서 사진을 보고, <b>꾹 누르면</b> 나타나는 화살표로 옮기고 고리를 돌려 회전하고 손잡이로 크기를 바꿔요.</div>
+  </div>
+
+  <div class="row" style="justify-content: space-between">
+    <button class="ghost" id="reset">처음부터 다시(데모)</button>
+    <a href="index.html">건물 생성기 →</a>
+  </div>
+</div>
+
+<div id="view">
+  <div id="undoBar"><button id="undoBtn" title="되돌리기 (Ctrl+Z)">↩️ 되돌리기</button><button id="redoBtn" title="다시 하기 (Ctrl+Shift+Z)">↪️ 다시</button></div>
+  <div id="fpPad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
+  <div id="chip"></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+  <div id="pop"></div>
+  <div id="chooser"></div>
+  <input type="file" id="file" accept="image/*" capture="environment" style="display:none">
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PRESETS, sanitize, BUILDERS, META, mat, ANIMALS } from './buildings.js';
+
+/* ================= 게임 규칙 ================= */
+const STORE = 'seomkku_v2';
+const LV = [
+  { lv: 1, need: 0,  n: 6,  name: '돌멩이 섬', icon: '🪨' },
+  { lv: 2, need: 5,  n: 8,  name: '귤밭 섬',   icon: '🍊' },
+  { lv: 3, need: 12, n: 10, name: '오름 섬',   icon: '⛰️' },
+  { lv: 4, need: 22, n: 12, name: '한라 섬',   icon: '🏔️', jeju: true }       // 마지막 레벨: 섬이 제주도 모양이 돼요
+];
+const sizeText = l => l.jeju ? '제주도 모양' : `${l.n}x${l.n}칸`;
+const STARTER = { flower: 3, bush: 2, tree: 2 };
+const REWARD = { 2: { canola: 3, wall: 4, rock: 2 }, 3: { statue: 1, bench: 2, palm: 2 }, 4: { hallasan: 1, turbine: 1, flower: 5 } };
+// 길: 흙길은 기본으로 주어지고, 나머지는 레벨업 코인으로 상점에서 사요
+const ROADS = {
+  dirt:   { name: '흙길',        icon: '🟫', color: '#d8b98c', price: 0 },
+  sand:   { name: '모래길',      icon: '🏖️', color: '#f4e3b5', price: 20 },
+  stone:  { name: '현무암 돌길', icon: '🪨', color: '#8b9099', price: 40 },
+  plank:  { name: '나무 데크',   icon: '🪵', color: '#c99a64', price: 50 },
+  canola: { name: '유채 꽃길',   icon: '🌼', color: '#b9e07a', price: 70 }
+};
+const COIN_REWARD = { 2: 50, 3: 80, 4: 120 };
+const POOL = ['photoCafe', 'kiosk', 'stoneHouse', 'lighthouse', 'oreum'];
+const BUILD = ['oreum', 'hallasan'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
+const DECOR = ['tree', 'flower', 'canola', 'bush', 'rock', 'wall', 'statue', 'bench', 'palm', 'turbine', 'lamp', 'fence', 'mushroom', 'pony', 'stoneTower', 'crate', 'mailbox', 'parasol', 'pond', 'pampas', 'cat', 'dog', 'chicken'];
+// 상점에서 코인으로 사는 장식 (한 번에 count개)
+const DECOR_SHOP = { lamp: { price: 10, count: 1 }, fence: { price: 8, count: 4 }, mushroom: { price: 8, count: 2 }, mailbox: { price: 12, count: 1 }, crate: { price: 12, count: 1 },
+  pampas: { price: 15, count: 2 }, parasol: { price: 20, count: 1 }, stoneTower: { price: 20, count: 1 }, pond: { price: 25, count: 1 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 2 }, cat: { price: 18, count: 1 }, dog: { price: 22, count: 1 } };
+const ICON = { cat: '🐱', dog: '🐶', chicken: '🐔', lamp: '💡', fence: '🚧', mushroom: '🍄', pony: '🐴', stoneTower: '🗼', crate: '📦', mailbox: '📮', parasol: '⛱️', pond: '💧', pampas: '🌾', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️', tree: '🍊', flower: '🌺', canola: '🌼',
+               bush: '💠', rock: '🪨', wall: '🧱', statue: '🗿', bench: '🪑', palm: '🌴', turbine: '🌬️' };
+// 데모용 샘플 사진 (테스트사진 폴더의 사진). 실제 서비스에서는 사용자가 찍은 사진이 들어가요.
+const SAMPLE = {
+  photoCafe: { photo: encodeURI('테스트사진/제주 동쪽 카페.jpg'), memo: '(샘플) 하얀 벽에 타일 장식이 예뻤던 제주 동쪽 카페.' },
+  kiosk:     { photo: encodeURI('테스트사진/제주카페 2.jpg'),     memo: '(샘플) 청록색 문이 인상적이던 작은 노란 카페.' }
+};
+// 🎨 변경: 아이템 종류별로 바꿀 수 있는 색
+const VARIANT = {
+  house: ['roofColor', ['#3b8f5b', '#e0645a', '#4a86c5', '#f0b84a', '#9b7bd0', '#f4efe6']],
+  lighthouse: ['stripeColor', ['#d9453d', '#2f7fd1', '#2fb5ab', '#f08a24']],
+  oreum: ['color', ['#5a9e5c', '#7fb069', '#3f8f73', '#b5a642']],
+  hallasan: ['color', ['#62ad6e', '#4a8f78', '#8aa85a']],
+  tree: ['fruitColor', ['#ff9f1c', '#ffd23f', '#ff6b6b', '#f4f4f4']],
+  flower: ['color', ['#ff7a93', '#ffd23f', '#9b7bd0', '#ffffff', '#4a86c5']],
+  bush: ['color', ['#8bb8e8', '#d99be8', '#ff9fb5', '#ffffff']],
+  bench: ['color', ['#c08a5a', '#7fb9a8', '#e0645a', '#f0e6d2']],
+  cat: ['color', ['#e8a24c', '#f4efe6', '#3d3430', '#9a9a9a']], dog: ['color', ['#d9a066', '#f4efe6', '#3d3430', '#b5651d']], chicken: ['color', ['#ffffff', '#e8a24c', '#8a5a3a', '#3d3430']],
+  mushroom: ['color', ['#e0645a', '#9b7bd0', '#f0b84a', '#4a86c5']], mailbox: ['color', ['#e0645a', '#4a86c5', '#f0b84a', '#2fb5ab']],
+  parasol: ['color', ['#ff7a93', '#4a86c5', '#f0b84a', '#2fb5ab']], pony: ['color', ['#a9784f', '#f4efe6', '#3a2f2a', '#d9a066']], fence: ['color', ['#c08a5a', '#f4efe6', '#7fb9a8', '#e0645a']]
+};
+const today = () => new Date().toLocaleDateString('ko-KR');
+const mk = (preset, memo = '', region = '') => {
+  const s = SAMPLE[preset] || {};
+  return { preset, memo: memo || s.memo || '', region, date: today(), rot: 0, photo: s.photo || '', opts: {} };
+};
+function newUser() {
+  return { collected: 0, lv: 1, coins: 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {},
+    owned: { oreum: 1, tree: 2 + STARTER.tree, flower: STARTER.flower, bush: STARTER.bush },
+    tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
+             '-3,-3': mk('tree', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('tree', '기본으로 심어져 있던 귤나무.', '제주') } };
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE));
+    if (d && d.users && d.users[d.current]) {
+      Object.values(d.users).forEach(u => { u.coins = u.coins ?? 20; u.roadTypes = u.roadTypes || ['dirt']; if (!Array.isArray(u.roads)) u.roads = []; if (!u.terrain) u.terrain = {};
+        u.items = u.items || [];                                       // 사진 하나당 하나뿐인 아이템
+        const cnt = {}; Object.values(u.tiles || {}).forEach(t => { if (!t.itemId) cnt[t.preset] = (cnt[t.preset] || 0) + 1; });
+        ['photoCafe', 'kiosk', 'stoneHouse', 'lighthouse'].forEach(k => { u.owned[k] = cnt[k] || 0; });   // 예전 데모용 복사 아이템 정리
+      });   // 예전 저장본 보정
+      return d;
+    }
+  } catch (e) {}
+  return { current: '나', users: { '나': newUser() } };
+}
+let db = load();
+/* ---------- 되돌리기·다시 하기: 저장할 때마다 바뀐 점이 있으면 직전 상태를 쌓아 둬요 (배치·길·땅 기준) ---------- */
+const hist = {};
+const H = () => hist[db.current] || (hist[db.current] = { undo: [], redo: [], last: undefined });
+const snap = () => { const u = db.users[db.current]; return JSON.stringify({ tiles: u.tiles, roads: u.roads, terrain: u.terrain }); };
+let restoring = false;
+function save() {
+  if (!restoring) {
+    const h = H(), s = snap();
+    if (h.last === undefined) h.last = s; else if (s !== h.last) { h.undo.push(h.last); if (h.undo.length > 60) h.undo.shift(); h.redo = []; h.last = s; }
+    refreshUndo();
+  }
+  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { toast('<b>저장 공간이 부족해요</b><br><span class="small">사진을 줄이거나 지워 주세요</span>'); } }
+const U = () => db.users[db.current];
+const levelOf = c => LV.reduce((l, x) => (c >= x.need ? x : l), LV[0]);
+const NN = () => LV[U().lv - 1].n;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ================= 장면 ================= */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.insertBefore(renderer.domElement, view.firstChild);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: false, enablePan: true, screenSpacePanning: false, zoomToCursor: true, maxPolarAngle: Math.PI * 0.485, zoomSpeed: 1.2 });
+controls.target.set(0, 0.4, 0);   // 관성 없이 손가락·마우스를 바로 따라와요
+const hemi = new THREE.HemisphereLight('#fff7ea', '#bfe6d8', 1.9); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0cf', 2.0); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; scene.add(sun);
+const islandG = new THREE.Group(); scene.add(islandG);
+const itemsGroup = new THREE.Group(); scene.add(itemsGroup);
+const roadG = new THREE.Group(); scene.add(roadG);
+let tileMeshes = [], curR = 0;
+
+let landR = 8;
+/* ---------- 섬 모양: 낮은 레벨은 둥글고, 마지막 레벨은 제주도 해안선 모양이에요 ---------- */
+// 제주도 해안선 위의 지점들 [경도, 위도] (서쪽 한경 → 북쪽 해안 → 성산 → 남쪽 해안 → 다시 서쪽)
+const JEJU_LL = [[126.15, 33.30], [126.17, 33.35], [126.25, 33.41], [126.33, 33.47], [126.46, 33.51], [126.55, 33.52], [126.65, 33.54], [126.76, 33.555],
+  [126.86, 33.53], [126.91, 33.49], [126.945, 33.46], [126.92, 33.42], [126.83, 33.32], [126.72, 33.27], [126.56, 33.24], [126.42, 33.24], [126.31, 33.22], [126.22, 33.22], [126.16, 33.25]];
+let shape = null;                                                      // null 이면 둥근 섬, 아니면 제주도 모양
+function makeJeju(width) {
+  const raw = JEJU_LL.map(([lo, la]) => new THREE.Vector3((lo - 126.54) * 92.7, 0, -(la - 33.38) * 111));   // 동쪽 +x, 북쪽 -z (화면 위쪽)
+  let pts = new THREE.CatmullRomCurve3(raw, true, 'centripetal').getSpacedPoints(180).slice(0, -1).map(p => [p.x, p.z]);
+  const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), s = width / (x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  pts = pts.map(([x, z]) => [(x - cx) * s, (z - cz) * s]);
+  const bx0 = Math.min(...pts.map(p => p[0])), bx1 = Math.max(...pts.map(p => p[0])), bz0 = Math.min(...pts.map(p => p[1])), bz1 = Math.max(...pts.map(p => p[1]));
+  const n = pts.length;
+  const sd = (x, z) => {                                               // 해안선까지의 거리 (섬 안쪽이면 음수)
+    let d = 1e9, inside = false;
+    for (let k = 0, m = n - 1; k < n; m = k++) {
+      const [ax, az] = pts[m], [bx, bz] = pts[k], dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)) : 0;
+      d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
+      if ((az > z) !== (bz > z) && x < ax + (z - az) / (bz - az) * dx) inside = !inside;
+    }
+    return inside ? -d : d;
+  };
+  let area = 0; for (let k = 0, m = n - 1; k < n; m = k++) area += pts[m][0] * pts[k][1] - pts[k][0] * pts[m][1];
+  const normals = pts.map((p, k) => { const a = pts[(k + n - 1) % n], b = pts[(k + 1) % n]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; return area > 0 ? [-tz, tx] : [tz, -tx]; });
+  const out = (d) => pts.map((p, k) => [p[0] + normals[k][0] * d, p[1] + normals[k][1] * d]);    // 해안선을 d 만큼 바깥으로 넓힌 선
+  const normOut = (k) => { const p = pts[k], q = [p[0] + normals[k][0] * 0.5, p[1] + normals[k][1] * 0.5]; return sd(q[0], q[1]) > 0 ? normals[k] : [-normals[k][0], -normals[k][1]]; };
+  const flip = normOut(0)[0] !== normals[0][0] || normOut(0)[1] !== normals[0][1];
+  if (flip) normals.forEach(v => { v[0] = -v[0]; v[1] = -v[1]; });     // 법선이 늘 바깥쪽을 보게
+  // 칠하는 칸의 가장자리를 매끈하게 자르기 위한 거리 지도 (한 칸당 16픽셀)
+  const pad = 2.2, PX = 16, W = Math.ceil((bx1 - bx0 + 2 * pad) * PX), H = Math.ceil((bz1 - bz0 + 2 * pad) * PX), data = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = sd(bx0 - pad + (x + 0.5) / PX, bz0 - pad + (y + 0.5) / PX); data[y * W + x] = Math.max(0, Math.min(255, Math.round((v / 4 + 0.5) * 255))); }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  return { pts, sd, out, normals, tex, box: [bx0 - pad, bz0 - pad, W / PX, H / PX], halfW: (bx1 - bx0) / 2, halfH: (bz1 - bz0) / 2 };
+}
+const landSD = (x, z) => shape ? shape.sd(x, z) : Math.hypot(x, z) - landR;     // 섬 가장자리까지의 거리 (안쪽이면 음수)
+function toLand(x, z, margin) {                                        // 섬 밖의 점을 가운데 쪽으로 당겨서 섬 안(가장자리에서 margin 만큼 안쪽)으로
+  if (landSD(x, z) <= -margin) return [x, z];
+  let lo = 0, hi = 1; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (landSD(x * m, z * m) <= -margin) lo = m; else hi = m; }
+  return [x * lo, z * lo];
+}
+function clipShape(m, sh) {                                            // 제주도 모양 해안선 밖으로 삐죽 나온 부분을 잘라내요
+  m.onBeforeCompile = s => {
+    s.uniforms.uSdf = { value: sh.tex }; s.uniforms.uBox = { value: new THREE.Vector4(...sh.box) };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSdf; uniform vec4 uBox; varying vec3 vW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif ((texture2D(uSdf, (vW.xz - uBox.xy) / uBox.zw).r - 0.5) * 4.0 > -0.15) discard;');
+  };
+  m.customProgramCacheKey = () => 'clipShape'; m.needsUpdate = true;
+}
+function clipCircle(m, r) {                                            // 타일이 섬 둘레 밖으로 삐죽 나온 부분을 둥글게 잘라내요
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uR = { value: r };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uR; varying vec3 vW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vW.xz) > uR) discard;');
+  };
+  m.customProgramCacheKey = () => 'clipCircle'; m.needsUpdate = true;
+}
+/* ---------- 땅의 굴곡: 격자 꼭짓점마다 높이를 저장하고, 칸 안에서는 부드럽게 이어 줘요 ---------- */
+let tileByKey = new Map();
+const TN = 8, MAXH = 1.0, GREEN_HI = new THREE.Color('#d9f2a6');
+const vH = (vi, vj) => (U().terrain || {})[vi + ',' + vj] || 0;
+function heightAt(x, z) {
+  const i = Math.floor(x), j = Math.floor(z); let fx = x - i, fz = z - j; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+  return vH(i, j) * (1 - fx) * (1 - fz) + vH(i + 1, j) * fx * (1 - fz) + vH(i, j + 1) * (1 - fx) * fz + vH(i + 1, j + 1) * fx * fz;
+}
+const surfaceY = (x, z) => 0.06 + heightAt(x, z);
+function footH(px, pz, preset) {                                       // 건물이 놓인 칸 아래에서 가장 높은 곳 (작은 장식은 그 자리의 높이)
+  const s = META[preset].span; if (META[preset].cat !== 'build') return heightAt(px, pz);
+  let m = 0; for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) m = Math.max(m, heightAt(px - s / 2 + s * a / 4, pz - s / 2 + s * b / 4)); return m;
+}
+function tileGeo(i, j, base) {
+  const n = TN, w = n + 1, pos = [], nor = [], col = [], idx = [], c0 = new THREE.Color(base), e = 0.02, tmp = new THREE.Color();
+  for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) {
+    const x = i + a / n, z = j + b / n, h = heightAt(x, z);
+    const dx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), dz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz);
+    pos.push(a / n - 0.5, 0.06 + h, b / n - 0.5); nor.push(-dx / l, 1 / l, -dz / l);
+    tmp.copy(c0).lerp(GREEN_HI, Math.min(1, h / MAXH) * 0.55); col.push(tmp.r, tmp.g, tmp.b);
+  }
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const p = a * w + b; idx.push(p, p + 1, p + w, p + 1, p + w + 1, p + w); }
+  const edges = [[...Array(w).keys()].map(b => b), [...Array(w).keys()].map(b => n * w + b), [...Array(w).keys()].map(a => a * w), [...Array(w).keys()].map(a => a * w + n)];
+  edges.forEach(E => {                                                 // 칸 둘레에 땅 속으로 이어지는 벽 (언덕 아래가 비어 보이지 않게)
+    const o = pos.length / 3;
+    E.forEach(k => { pos.push(pos[k * 3], 0.0, pos[k * 3 + 2]); nor.push(0, 1, 0); col.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); });
+    for (let k = 0; k < E.length - 1; k++) idx.push(E[k], o + k, E[k + 1], E[k + 1], o + k, o + k + 1);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+}
+function refreshTiles(vi0, vi1, vj0, vj1) {                            // 꼭짓점이 바뀐 범위에 닿는 칸만 다시 만들어요
+  for (let i = vi0 - 1; i <= vi1; i++) for (let j = vj0 - 1; j <= vj1; j++) { const t = tileByKey.get(i + ',' + j); if (t) { t.geometry.dispose(); t.geometry = tileGeo(i, j, t.userData.base); } }
+}
+const cellOk = (i, j) => landSD(i + 0.5, j + 0.5) <= -0.3;              // 섬 둘레 안에 있는 칸인가
+function fitToLand() {                                                 // 섬 모양이 바뀌어 땅 밖에 남은 아이템은 가장 가까운 빈 땅으로 옮겨요
+  const t = U().tiles, bad = Object.entries(t).filter(([k, d]) => { const [i, j] = kpos(k); return !cellsOf(i, j, span(d.preset)).every(c => cellOk(...c.split(',').map(Number))); });
+  if (!bad.length) return;
+  const half = Math.ceil(landR) + 1, cand = []; for (let i = -half; i < half; i++) for (let j = -half; j < half; j++) cand.push([i, j]);
+  bad.forEach(([k, d]) => {
+    const [oi, oj] = kpos(k); delete t[k];
+    cand.sort((a, b) => Math.hypot(a[0] - oi, a[1] - oj) - Math.hypot(b[0] - oi, b[1] - oj));
+    const hit = cand.find(([i, j]) => canPlace(i, j, d.preset)); t[hit ? freeKey(hit[0], hit[1]) : k] = d;
+  });
+  save();
+}
+function buildIsland() {
+  islandG.clear(); tileMeshes = [];
+  const jeju = !!LV[U().lv - 1].jeju, N = NN(); shape = jeju ? (shape && shape.width === 28 ? shape : Object.assign(makeJeju(28), { width: 28 })) : null;
+  const R = jeju ? shape.halfW + 0.7 : (N / 2) * 1.4143 + 0.7, half = Math.ceil(R); landR = R;
+  fitToLand();
+  const cyl = (r, r2, h, c, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, h, 72), mat(c)); m.position.y = y; m.receiveShadow = true; islandG.add(m); };
+  const prism = (d, h, c, y) => {                                      // 제주도 모양 해안선을 d 만큼 넓힌 판
+    const sp = new THREE.Shape(shape.out(d).map(([x, z]) => new THREE.Vector2(x, -z))), m = new THREE.Mesh(new THREE.ExtrudeGeometry(sp, { depth: h, bevelEnabled: false, curveSegments: 1 }), mat(c));
+    m.rotation.x = -Math.PI / 2; m.position.y = y - h / 2; m.receiveShadow = true; islandG.add(m);
+  };
+  cyl(70, 70, 0.2, '#72d3d0', -0.62);
+  if (jeju) { prism(2.6, 0.2, '#9fe6dc', -0.5); prism(1.05, 0.4, '#f9e6c0', -0.3); prism(0.15, 0.45, '#a4dc84', -0.2); }
+  else { cyl(R + 2.6, R + 2.6, 0.2, '#9fe6dc', -0.5); cyl(R + 0.9, R + 1.2, 0.4, '#f9e6c0', -0.3); cyl(R, R + 0.3, 0.45, '#a4dc84', -0.2); }
+  for (let k = 0; k < Math.round(R * 3); k++) {
+    const a = k * 2.399, rr = R + 0.75 + (k % 3) * 0.22, s = 0.14 + (k % 4) * 0.05;
+    const r = new THREE.Mesh(new THREE.SphereGeometry(s, 12, 8), mat(k % 2 ? '#4a4a52' : '#5a5a62'));
+    r.scale.y = 0.65; r.castShadow = true;
+    if (jeju) { const q = Math.floor(((k * 0.618) % 1) * shape.pts.length), p = shape.pts[q], nv = shape.normals[q], dd = 0.75 + (k % 3) * 0.22; r.position.set(p[0] + nv[0] * dd, -0.06, p[1] + nv[1] * dd); }   // 바위는 해안선을 따라
+    else r.position.set(Math.cos(a) * rr, -0.06, Math.sin(a) * rr);
+    islandG.add(r);
+  }
+  tileByKey = new Map();
+  for (let i = -half; i < half; i++) for (let j = -half; j < half; j++) {
+    if (jeju ? landSD(i + 0.5, j + 0.5) > 0.6 : !cellOk(i, j)) continue;   // 섬 모양에 걸치는 칸만 (제주도는 해안선에 맞춰 잘라내요)
+    const base = (i + j) % 2 ? '#9fd980' : '#abe18c', t = new THREE.Mesh(tileGeo(i, j, base), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
+    if (jeju) clipShape(t.material, shape); else clipCircle(t.material, R - 0.15);
+    t.position.set(i + 0.5, 0, j + 0.5); t.receiveShadow = true; t.castShadow = !jeju || landSD(i + 0.5, j + 0.5) < -0.8;   // 해안선에 걸친 칸은 잘려 나간 부분의 그림자가 모래 위에 지지 않게 그림자를 만들지 않아요 t.userData = { tile: true, i, j, base }; islandG.add(t); tileMeshes.push(t); tileByKey.set(i + ',' + j, t);
+  }
+  paintRoads();
+  const e = R + 2; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: e * 4 });
+  sun.shadow.camera.updateProjectionMatrix(); sun.position.set(e * 0.7, e * 1.3, e * 0.55);
+  controls.minDistance = 1.6; controls.maxDistance = R * 5 + 6;
+  if (curR) camera.position.sub(controls.target).multiplyScalar(R / curR).add(controls.target);
+  else camera.position.set(R * 1.55, R * 1.75, R * 2.05);
+  curR = R;
+}
+/* ---------- 길: 끌어서 그리는 곡선 (폭 조절 가능) ---------- */
+const cream = new THREE.Color('#fff6e8');
+const roadMats = {};
+const rmat = c => roadMats[c] || (roadMats[c] = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(cream, 0.1), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+function ribbon(S, w, y, color) {                                      // S: 곡선 위의 점들 → 폭 w의 띠
+  const pos = [], idx = [];
+  S.forEach((p, k) => {
+    const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)];
+    let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    pos.push(p.x - tz * w / 2, y + heightAt(p.x - tz * w / 2, p.z + tx * w / 2), p.z + tx * w / 2, p.x + tz * w / 2, y + heightAt(p.x + tz * w / 2, p.z - tx * w / 2), p.z - tx * w / 2);
+    if (k) { const o = k * 2; idx.push(o - 2, o, o - 1, o - 1, o, o + 1); }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, rmat(color)); m.receiveShadow = true; roadG.add(m);
+}
+function paintRoads() {
+  roadG.clear(); const roads = U().roads || [];
+  roads.forEach((r, ri) => {
+    const R = ROADS[r.t]; if (!R) return; const w = r.w, P = r.p.map(([x, z]) => { const q = toLand(x, z, 0.3); return new THREE.Vector3(q[0], 0, q[1]); });   // 섬 모양이 바뀌어도 길이 바다 위로 나가지 않게
+    const dark = new THREE.Color(R.color).multiplyScalar(0.8).getStyle();
+    const cap = (p, rad, y, c) => { const m = new THREE.Mesh(new THREE.CircleGeometry(rad, 28), rmat(c)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y + heightAt(p.x, p.z), p.z); m.receiveShadow = true; roadG.add(m); };
+    let S;
+    if (P.length < 2) S = null;
+    else { const len = P.reduce((s, p, k) => s + (k ? p.distanceTo(P[k - 1]) : 0), 0); S = (P.length === 2 ? new THREE.LineCurve3(P[0], P[1]) : new THREE.CatmullRomCurve3(P, false, 'centripetal')).getSpacedPoints(Math.max(2, Math.ceil(len / 0.1))); }
+    const ends = S ? [S[0], S[S.length - 1]] : [P[0]];
+    if (S) { ribbon(S, w + 0.08, 0.066, dark); ribbon(S, w, 0.072, R.color); }
+    ends.forEach(p => { cap(p, w / 2 + 0.04, 0.066, dark); cap(p, w / 2, 0.072, R.color); });
+    // 무늬: 길 위에 놓이는 작은 장식들 (인스턴싱)
+    const pts = S || [P[0]], items = [], sd = n => { const v = Math.sin((ri * 97 + n) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    const step = r.t === 'plank' ? 3 : 1;
+    pts.forEach((p, k) => {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
+      if (r.t === 'plank') { if (k % step === 0) items.push({ x: p.x, z: p.z, ang: Math.atan2(tz, tx), sx: w * 0.96 }); return; }
+      const cnt = r.t === 'canola' ? 2 : r.t === 'stone' ? 2 : 1;
+      for (let c = 0; c < cnt; c++) { const o = (sd(k * 7 + c) - 0.5) * w * 0.86; items.push({ x: p.x + nx * o, z: p.z + nz * o, s: 0.6 + sd(k * 3 + c + 50) * 0.8, k: sd(k * 5 + c + 80) }); }
+    });
+    if (r.t === 'plank') {
+      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 0.03), rmat('#a07140'), items.length), m4 = new THREE.Matrix4();
+      items.forEach((it, n) => { m4.compose(new THREE.Vector3(it.x, 0.08 + heightAt(it.x, it.z), it.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -it.ang - Math.PI / 2), new THREE.Vector3(it.sx, 1, 1)); im.setMatrixAt(n, m4); });
+      roadG.add(im);
+    } else {
+      const base = r.t === 'stone' ? 0.065 : r.t === 'canola' ? 0.045 : 0.035, cols = r.t === 'stone' ? ['#7d828b', '#aeb3ba'] : r.t === 'canola' ? ['#ffd93b', '#fff3a8'] : r.t === 'sand' ? ['#e6d19b'] : ['#c4a273'];
+      cols.forEach((col, ci) => {
+        const sub = items.filter((it, n) => n % cols.length === ci); if (!sub.length) return;
+        const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), rmat(col), sub.length), m4 = new THREE.Matrix4();
+        sub.forEach((it, n) => { const s = base * it.s; m4.compose(new THREE.Vector3(it.x, 0.074 + heightAt(it.x, it.z), it.z), new THREE.Quaternion(), new THREE.Vector3(s, s * 0.4, s)); im.setMatrixAt(n, m4); });
+        roadG.add(im);
+      });
+    }
+  });
+}
+const clouds = [];
+for (let k = 0; k < 4; k++) {
+  const c = new THREE.Group();
+  [[0, 0, 0, 0.9], [1, -0.1, 0.2, 0.7], [-0.9, -0.15, 0, 0.65], [0.3, 0.3, -0.2, 0.6]].forEach(([x, y, z, r]) => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92 })); s.position.set(x, y, z); c.add(s);
+  });
+  c.position.set(-20 + k * 11, 12 + (k % 2) * 2.5, -14 - (k % 3) * 5); c.scale.setScalar(1.4 + (k % 2) * 0.5); scene.add(c); clouds.push(c);
+}
+
+/* ================= 아이템 ================= */
+const span = k => META[k].span;
+const kpos = k => k.split('#')[0].split(',').map(Number);               // 키는 "i,j" 또는 "i,j#2" (같은 칸에 여러 개)
+const isSmall = p => META[p].cat === 'decor' && META[p].span === 1;      // 작은 장식은 한 칸에 여러 개 놓을 수 있어요
+const itemXZ = (k, d) => { const [i, j] = kpos(k), s = span(d.preset); return [i + s / 2 + (d.ox || 0), j + s / 2 + (d.oz || 0)]; };
+function freeKey(i, j) { const t = U().tiles, b = `${i},${j}`; if (!t[b]) return b; let n = 2; while (t[`${b}#${n}`]) n++; return `${b}#${n}`; }
+function makeItem(key, rot, opts, scale) {
+  const raw = opts && opts._full ? { ...opts } : { ...PRESETS[key], ...(opts || {}) };   // 사진 아이템은 AI가 찾은 특징값만 사용
+  const g = BUILDERS[raw.type](sanitize(raw));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const bb = new THREE.Box3().setFromObject(g), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+  // 너비(fit)와 높이(hmax) 중 더 작은 쪽에 맞춰서, 건물 > 나무 > 벤치·꽃 순서로 현실적인 크기가 돼요
+  const s = Math.min(META[key].fit / Math.max(size.x, size.z), META[key].hmax ? META[key].hmax / size.y : Infinity);
+  g.scale.setScalar(s); g.position.set(-c.x * s, 0, -c.z * s);
+  const h = new THREE.Group(); h.add(g); h.rotation.y = -rot * Math.PI / 2;
+  // 꽃처럼 작은 아이템도 꾹 누르기 쉽게, 눈에 안 보이는 터치 영역을 칸 크기로 붙여요
+  const sp = span(key), hb = new THREE.Mesh(new THREE.BoxGeometry(sp * 0.9, 0.5, sp * 0.9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hb.position.y = 0.25; h.add(hb);
+  const sc = scale || 1; h.scale.setScalar(sc); h.userData.h = size.y * s * sc; return h;
+}
+let spinners = [];
+function rebuild() {
+  itemsGroup.clear(); spinners = [];
+  for (const [key, d] of Object.entries(U().tiles)) {
+    const [px, pz] = itemXZ(key, d);
+    const it = makeItem(d.preset, d.rot || 0, d.opts, d.scale); it.position.set(px, 0.08 + footH(px, pz, d.preset), pz); it.userData.key = key; itemsGroup.add(it);
+  }
+  itemsGroup.traverse(o => { if (o.userData.spin) spinners.push(o); });
+  updateRing(); initLife();
+}
+function repositionItems() {                                           // 땅을 만질 때는 아이템을 새로 만들지 않고 높이만 맞춰요
+  itemsGroup.children.forEach(h => { const d = U().tiles[h.userData.key]; if (!d || (drag && drag.key === h.userData.key)) return; const [px, pz] = itemXZ(h.userData.key, d); h.position.y = 0.08 + footH(px, pz, d.preset); });
+  updateRing(); if (editKey) showGizmo();
+}
+function flattenUnder(i, j, s) {                                       // 큰 건물을 놓으면 그 자리는 평평하게 골라요
+  const t = U().terrain; let sum = 0, n = 0; for (let a = 0; a <= s; a++) for (let b = 0; b <= s; b++) { sum += vH(i + a, j + b); n++; }
+  const avg = sum / n; if (!n) return;
+  for (let a = 0; a <= s; a++) for (let b = 0; b <= s; b++) { const k = (i + a) + ',' + (j + b); if (avg < 0.004) delete t[k]; else t[k] = Math.round(avg * 1000) / 1000; }
+  refreshTiles(i, i + s, j, j + s); paintRoads();
+}
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 48), new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+function updateRing() {
+  const key = openKey, d = key && U().tiles[key];
+  if (!d || drag) { ring.visible = false; return; }
+  const [px, pz] = itemXZ(key, d), s = span(d.preset);
+  ring.position.set(px, 0.1 + footH(px, pz, d.preset), pz); ring.scale.setScalar(isSmall(d.preset) ? 0.5 * (d.scale || 1) + 0.2 : s * 1.15); ring.visible = true;
+}
+
+/* ================= 칸 계산 ================= */
+const cellsOf = (i, j, s) => { const a = []; for (let x = 0; x < s; x++) for (let y = 0; y < s; y++) a.push(`${i + x},${j + y}`); return a; };
+function occ(exclude) {
+  const m = {};
+  for (const [k, d] of Object.entries(U().tiles)) { if (k === exclude || isSmall(d.preset)) continue; const [i, j] = kpos(k); cellsOf(i, j, span(d.preset)).forEach(c => m[c] = k); }
+  return m;
+}
+function canPlace(i, j, preset, exclude) {
+  const s = span(preset); if (!cellsOf(i, j, s).every(c => cellOk(...c.split(',').map(Number)))) return false;
+  if (isSmall(preset)) return true;
+  const o = occ(exclude); return cellsOf(i, j, s).every(c => !o[c]);
+}
+const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.itemId).length;
+const avail = k => (U().owned[k] || 0) - placed(k);
+
+/* ================= UI 상태 ================= */
+const $ = id => document.getElementById(id);
+let selectedItem = null;
+const selName = () => { const it = selectedItem && U().items.find(i => i.id === selectedItem); return it ? it.name : PRESETS[selected].name; };
+function newTile() {                                                   // 보관함에서 꺼내 놓는 새 타일
+  const it = selectedItem && U().items.find(i => i.id === selectedItem);
+  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, rot: 0, photo: it.photo, opts: JSON.parse(JSON.stringify(it.opts)) };
+  return mk(selected);
+}
+let selected = null, openKey = null, moving = null, tab = 'build', editing = false, showSw = false, draft = null, drag = null, press = null;
+
+function renderUsers() { $('userSel').innerHTML = Object.keys(db.users).map(n => `<option ${n === db.current ? 'selected' : ''}>${esc(n)}</option>`).join(''); }
+function renderLevel() {
+  const u = U(), cur = LV[u.lv - 1], nxt = LV[u.lv];
+  $('lvBadge').textContent = 'Lv.' + cur.lv; $('lvName').textContent = cur.icon + ' ' + cur.name;
+  $('chip').textContent = `${cur.icon} Lv.${cur.lv} ${cur.name} · ${sizeText(cur)}`;
+  if (nxt) {
+    $('lvBar').style.width = Math.min(100, (u.collected - cur.need) / (nxt.need - cur.need) * 100) + '%';
+    $('lvText').textContent = `사진 아이템 ${u.collected}개 · Lv.${nxt.lv}까지 ${nxt.need - u.collected}개 남았어요 (${nxt.jeju ? '섬이 제주도 모양으로 바뀌어요' : `섬이 ${sizeText(nxt)}으로 넓어져요`})`;
+    $('lvReward').textContent = '🎁 다음 보상: ' + Object.entries(REWARD[nxt.lv]).map(([k, n]) => `${PRESETS[k].name} ${n}개`).join(', ') + ` · 🪙 ${COIN_REWARD[nxt.lv]}`;
+  } else { $('lvBar').style.width = '100%'; $('lvText').textContent = `사진 아이템 ${u.collected}개 · 최고 레벨이에요! 🎉`; $('lvReward').textContent = ''; }
+}
+function renderInv() {
+  $('tabBuild').className = tab === 'build' ? 'on' : ''; $('tabDecor').className = tab === 'decor' ? 'on' : '';
+  const list = (tab === 'build' ? BUILD : DECOR).filter(k => (U().owned[k] || 0) > 0), items = tab === 'build' ? U().items : [];
+  $('inv').innerHTML = (list.length || items.length) ? '' : '<div class="small">아직 없어요. 사진으로 아이템을 만들어 보세요!</div>';
+  items.slice().reverse().forEach(it => {                              // 📷 사진 아이템: 사진 한 장에 딱 하나
+    const on = Object.values(U().tiles).some(t => t.itemId === it.id), b = document.createElement('button');
+    b.className = 'it photo' + (selectedItem === it.id ? ' on' : '') + (on ? ' zero' : '');
+    b.innerHTML = `<span class="th">${it.photo ? `<img src="${it.photo}" alt="">` : ICON[it.preset] || '📷'}</span><span class="nm"><b>${esc(it.name)}</b><br><small>${esc(it.region || '장소 미정')} · ${on ? '섬에 설치됨' : '설치 가능'}</small></span>`;
+    b.onclick = () => {
+      if (on) { setHint('이미 섬에 놓여 있어요. 섬에서 눌러 보거나 📦 보관하면 다시 꺼낼 수 있어요.'); return; }
+      selected = selectedItem === it.id ? null : it.preset; selectedItem = selected ? it.id : null; roadTool = terrainTool = null; exitEdit(); closeItem(); refreshUI();
+    };
+    $('inv').appendChild(b);
+  });
+  list.forEach(k => {
+    const a = avail(k), b = document.createElement('button');
+    b.className = 'it' + (k === selected && !selectedItem ? ' on' : '') + (a <= 0 ? ' zero' : '');
+    b.innerHTML = `<span class="ic">${ICON[k]}</span><span class="nm">${PRESETS[k].name}${span(k) > 1 ? ' <small>(2x2)</small>' : ''}</span><span class="ct">x${a}</span>`;
+    b.onclick = () => { if (a <= 0) { setHint('남은 아이템이 없어요. 섬에서 보관하거나 더 모아 보세요.'); return; } selected = selected === k && !selectedItem ? null : k; selectedItem = null; roadTool = terrainTool = null; moving = null; exitEdit(); closeItem(); refreshUI(); };
+    $('inv').appendChild(b);
+  });
+}
+const setHint = t => { $('hint').textContent = t; };
+function renderHint() {
+  if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 (Esc 나 V 로 나가기)');
+  else if (terrainTool) setHint({ raise: '⛰️ 땅 위를 누른 채 끌면 솟아올라요', lower: '🕳️ 땅 위를 누른 채 끌면 낮아져요', smooth: '〰️ 땅 위를 누른 채 끌면 울퉁불퉁한 곳이 고르게 돼요' }[terrainTool] + ' (Esc로 끝내기)');
+  else if (roadTool) setHint(roadTool === 'erase' ? '🧽 지울 길을 누르거나 끌어 주세요 (Esc로 끝내기)' : `${ROADS[roadTool].icon} ${ROADS[roadTool].name}을(를) 깔 칸을 누르거나 끌어 주세요 (Esc로 끝내기)`);
+  else if (editKey) setHint('✥ 화살표나 건물을 끌면 이동 · 고리를 잡고 돌리면 회전 · 🟠 손잡이를 끌면 크기 · 빈 곳을 누르면 끝');
+  else if (selected) setHint(`"${selName()}" ${span(selected) > 1 ? '(2x2칸) ' : ''}놓을 빈 칸을 눌러 주세요 (Esc로 취소)`);
+  else setHint('건물을 누르면 사진과 설명 · 꾹 누르면 화살표가 나타나요 · 빈 땅을 누르면 내 캐릭터가 걸어가요');
+}
+/* ---------- 길 도구와 상점 ---------- */
+let roadTool = null, painting = false, paintDirty = false;
+function renderRoads() {
+  const u = U(); $('coins').textContent = '🪙 ' + u.coins;
+  $('roadBox').innerHTML = '';
+  u.roadTypes.forEach(id => {
+    const b = document.createElement('button'); b.className = roadTool === id ? 'on' : ''; b.innerHTML = `${ROADS[id].icon} ${ROADS[id].name}`;
+    b.onclick = () => setRoadTool(roadTool === id ? null : id); $('roadBox').appendChild(b);
+  });
+  const er = document.createElement('button'); er.className = 'pink' + (roadTool === 'erase' ? ' on' : ''); er.textContent = '🧽 지우개';
+  er.onclick = () => setRoadTool(roadTool === 'erase' ? null : 'erase'); $('roadBox').appendChild(er);
+  const shop = Object.entries(ROADS).filter(([id]) => !u.roadTypes.includes(id));
+  $('shop').innerHTML = shop.length ? '' : '<div class="small">모든 길을 샀어요! 🎉</div>';
+  shop.forEach(([id, r]) => {
+    const row = document.createElement('div'); row.className = 'shopit';
+    row.innerHTML = `<span class="ic">${r.icon}</span><span class="nm">${r.name}</span>`;
+    const b = document.createElement('button'); b.className = 'main'; b.textContent = `🪙 ${r.price}`; b.disabled = u.coins < r.price;
+    b.onclick = () => buyRoad(id); row.appendChild(b); $('shop').appendChild(row);
+  });
+  const head = document.createElement('div'); head.className = 'small'; head.style.margin = '8px 0 2px'; head.textContent = '🌳 장식 (사면 보관함 > 장식에 들어와요)'; $('shop').appendChild(head);
+  Object.entries(DECOR_SHOP).forEach(([k, s]) => {
+    const row = document.createElement('div'); row.className = 'shopit';
+    row.innerHTML = `<span class="ic">${ICON[k]}</span><span class="nm">${PRESETS[k].name}${s.count > 1 ? ` <small>x${s.count}</small>` : ''}</span>`;
+    const b = document.createElement('button'); b.className = 'main'; b.textContent = `🪙 ${s.price}`; b.disabled = u.coins < s.price; b.onclick = () => buyDecor(k); row.appendChild(b); $('shop').appendChild(row);
+  });
+}
+function buyDecor(k) {
+  const u = U(), s = DECOR_SHOP[k]; if (u.coins < s.price) return;
+  u.coins -= s.price; u.owned[k] = (u.owned[k] || 0) + s.count; tab = 'decor'; save();
+  toast(`<b>🛍️ ${PRESETS[k].name} ${s.count > 1 ? s.count + '개를 ' : ''}샀어요!</b><br><span class="small">보관함 > 장식에서 꺼내 놓아요</span>`); refreshUI();
+}
+$('roadW').oninput = e => {
+  roadW = +e.target.value; $('roadWv').textContent = roadW.toFixed(2).replace(/0$/, '');
+  if (curStroke && U().roads.includes(curStroke)) { curStroke.w = roadW; paintRoads(); save(); }   // 방금 그린 길의 폭도 같이 바뀌어요
+};
+function setRoadTool(t) { roadTool = t; if (t) { terrainTool = null; selected = null; exitEdit(); closeItem(); } refreshUI(); }
+function buyRoad(id) {
+  const u = U(), r = ROADS[id]; if (u.roadTypes.includes(id) || u.coins < r.price) return;
+  u.coins -= r.price; u.roadTypes.push(id); save(); toast(`<b>🛍️ ${r.name}을(를) 샀어요!</b><br><span class="small">길 만들기에서 골라 쓸 수 있어요</span>`); refreshUI();
+}
+let roadW = 0.5, curStroke = null;
+const distSeg = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l)) : 0; return Math.hypot(px - a[0] - t * dx, pz - a[1] - t * dz); };
+function paintAt(e, first) {
+  const gp = groundPt(e); if (!gp) return; const gq = toLand(gp.x, gp.z, 0.3);
+  const x = Math.round(gq[0] * 100) / 100, z = Math.round(gq[1] * 100) / 100, roads = U().roads;
+  if (roadTool === 'erase') {                                          // 지우개: 닿은 길 한 줄을 통째로 지워요
+    const n = roads.findIndex(r => r.p.some((p, k) => distSeg(x, z, p, r.p[Math.min(k + 1, r.p.length - 1)]) < r.w / 2 + 0.12));
+    if (n >= 0) { roads.splice(n, 1); curStroke = null; paintDirty = true; paintRoads(); }
+    return;
+  }
+  if (first) { curStroke = { t: roadTool, w: roadW, p: [[x, z]] }; roads.push(curStroke); paintDirty = true; paintRoads(); return; }
+  const last = curStroke && curStroke.p[curStroke.p.length - 1];
+  if (last && Math.hypot(x - last[0], z - last[1]) > 0.22) { curStroke.p.push([x, z]); paintDirty = true; paintRoads(); }
+}
+function refreshUI() { renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
+
+/* ---------- 땅 꾸미기: 올리기 / 낮추기 / 고르게 ---------- */
+let terrainTool = null, sculpting = false, sculptPt = null, sculptTimer = null, sculptDirty = false, brush = 1.6;
+const brushRing = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 56), new THREE.MeshBasicMaterial({ color: '#2fb5ab', transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+brushRing.rotation.x = -Math.PI / 2; brushRing.visible = false; brushRing.renderOrder = 998; scene.add(brushRing);
+function renderTerrain() {
+  const b = $('terrBox'); b.innerHTML = '';
+  [['raise', '⛰️ 올리기'], ['lower', '🕳️ 낮추기'], ['smooth', '〰️ 고르게']].forEach(([id, label]) => {
+    const x = document.createElement('button'); x.className = terrainTool === id ? 'on' : ''; x.textContent = label; x.onclick = () => setTerrainTool(terrainTool === id ? null : id); b.appendChild(x);
+  });
+  const f = document.createElement('button'); f.className = 'pink'; f.textContent = '🧹 모두 평평하게'; f.onclick = flattenAll; b.appendChild(f);
+}
+function setTerrainTool(t) { terrainTool = t; if (t) { selected = selectedItem = moving = roadTool = null; exitEdit(); closeItem(); } else brushRing.visible = false; refreshUI(); }
+function flattenAll() {
+  if (!Object.keys(U().terrain).length) { toast('<b>이미 평평해요</b>'); return; }
+  U().terrain = {}; save(); buildIsland(); rebuild(); refreshUI(); toast('<b>🧹 땅을 모두 평평하게 했어요</b><br><span class="small">↩️ 되돌리기로 다시 돌릴 수 있어요</span>');
+}
+function sculptAt(p) {
+  const t = U().terrain, R = brush; let any = false;
+  const vi0 = Math.floor(p.x - R), vi1 = Math.ceil(p.x + R), vj0 = Math.floor(p.z - R), vj1 = Math.ceil(p.z + R);
+  for (let vi = vi0; vi <= vi1; vi++) for (let vj = vj0; vj <= vj1; vj++) {
+    const d = Math.hypot(vi - p.x, vj - p.z); if (d > R || landSD(vi, vj) > -0.4) continue;
+    const w = 0.5 * (1 + Math.cos(Math.PI * d / R)), cur = vH(vi, vj); let nv = cur;
+    if (terrainTool === 'raise') nv = Math.min(MAXH, cur + 0.04 * w);
+    else if (terrainTool === 'lower') nv = Math.max(0, cur - 0.04 * w);
+    else { const av = (vH(vi + 1, vj) + vH(vi - 1, vj) + vH(vi, vj + 1) + vH(vi, vj - 1)) / 4; nv = cur + (av - cur) * 0.3 * w; }
+    if (Math.abs(nv - cur) < 1e-4) continue;
+    const k = vi + ',' + vj; if (nv < 0.004) delete t[k]; else t[k] = Math.round(nv * 1000) / 1000; any = true;
+  }
+  if (any) { sculptDirty = true; refreshTiles(vi0, vi1, vj0, vj1); repositionItems(); }
+}
+function moveBrush(p) { if (!p || !terrainTool) { brushRing.visible = false; return; } brushRing.visible = true; brushRing.position.set(p.x, surfaceY(p.x, p.z) + 0.04, p.z); brushRing.scale.setScalar(brush); }
+$('brushR').oninput = e => { brush = +e.target.value; $('brushRv').textContent = brush.toFixed(1); };
+
+/* ---------- 되돌리기 / 다시 하기 ---------- */
+function refreshUndo() { const h = H(); $('undoBtn').disabled = !h.undo.length; $('redoBtn').disabled = !h.redo.length; }
+function applySnap(str) {
+  const s = JSON.parse(str), u = U(); u.tiles = s.tiles; u.roads = s.roads; u.terrain = s.terrain || {};
+  restoring = true; save(); restoring = false; H().last = str;
+  resetSel(); buildIsland(); rebuild(); refreshUI(); refreshUndo();
+}
+function undo() { const h = H(); if (!h.undo.length) return; h.redo.push(snap()); applySnap(h.undo.pop()); toast('<b>↩️ 되돌렸어요</b>'); }
+function redo() { const h = H(); if (!h.redo.length) return; h.undo.push(snap()); applySnap(h.redo.pop()); toast('<b>↪️ 다시 했어요</b>'); }
+$('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
+
+/* ---------- 건물 위 말풍선 ---------- */
+function renderPop() {
+  const pop = $('pop'), d = U().tiles[openKey];
+  if (!d) { pop.style.display = 'none'; return; }
+  const key = d.preset, V = META[key].cat === 'build' ? null : VARIANT[PRESETS[key].type];     // 건물은 색을 바꿀 수 없으니 색 바꾸기 버튼을 보여 주지 않아요 (장식만)
+  const photo = d.photo ? `<img src="${d.photo}" alt="">` : `<div><div class="no">📷</div>아직 사진이 없어요</div>`;
+  let body;
+  if (editing) {
+    const r = draft ? draft.region : d.region, t = draft ? draft.text : d.memo;
+    body = `<div class="ed"><input type="text" id="eRegion" placeholder="지역명 (예: 구좌읍)" value="${esc(r)}">
+      <textarea id="eText" placeholder="이 장소의 추억을 적어 보세요">${esc(t)}</textarea>
+      <div class="row"><button class="teal" data-act="photo">📷 사진 ${d.photo ? '바꾸기' : '추가'}</button></div>
+      <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">취소</button></div></div>`;
+  } else {
+    body = `<div class="pb"><div class="pt">${ICON[key]} ${esc(d.name || PRESETS[key].name)}${d.region ? `<span class="badge">${esc(d.region)}</span>` : ''}</div>
+      <div class="pm">${d.memo ? esc(d.memo) : '<i>아직 설명이 없어요. ✏️를 눌러 추억을 적어 보세요</i>'}</div><div class="pd">${esc(d.date)} 기록</div></div>
+      <div class="bar2">
+        ${V ? `<button data-act="palette" title="색 바꾸기">🎨<small>변경</small></button>` : ''}
+        <button data-act="edit" title="사진·설명 편집">✏️<small>편집</small></button>
+        <button data-act="store" title="보관함에 넣기">📦<small>보관</small></button>
+      </div>
+      ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
+  }
+  pop.innerHTML = `<div class="ph">${photo}</div>${body}`;
+}
+function openItem(key) {
+  exitEdit(); openKey = key; selected = null; moving = null; editing = false; showSw = false; draft = null;
+  renderPop(); refreshUI();
+}
+function closeItem() { openKey = null; editing = false; draft = null; $('pop').style.display = 'none'; updateRing(); }
+function updatePop() {
+  const pop = $('pop');
+  if (!openKey || drag) { pop.style.display = 'none'; return; }
+  const holder = itemsGroup.children.find(c => c.userData.key === openKey);
+  if (!holder) { pop.style.display = 'none'; return; }
+  const v = holder.position.clone(); v.y += (holder.userData.h || 0.6) + 0.1; v.project(camera);
+  if (v.z > 1) { pop.style.display = 'none'; return; }
+  pop.style.display = 'block';
+  const W = view.clientWidth, H = view.clientHeight;
+  let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
+  x = Math.min(W - 140, Math.max(140, x)); y = Math.max(pop.offsetHeight + 12, Math.min(H - 20, y));
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function readPhoto(file) {
+  return new Promise(res => {
+    const fr = new FileReader();
+    fr.onload = () => { const img = new Image(); img.onload = () => {
+      const s = Math.min(1, 520 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.72)); }; img.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const d = U().tiles[openKey]; if (!d) return;
+  d.photo = await readPhoto(f); save(); renderPop(); e.target.value = '';
+};
+const rotate = dir => { const d = U().tiles[editKey || openKey]; if (!d) return; d.rot = ((d.rot || 0) + dir + 4) % 4; save(); rebuild(); };
+$('pop').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, d = U().tiles[openKey]; if (!d) return;
+  if (act === 'palette') { if (META[d.preset].cat !== 'build') { showSw = !showSw; renderPop(); } }
+  else if (act === 'sw') { d.opts = d.opts || {}; d.opts[VARIANT[PRESETS[d.preset].type][0]] = b.dataset.c; save(); rebuild(); }
+  else if (act === 'swreset') { d.opts = {}; save(); rebuild(); }
+  else if (act === 'store') {
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, opts: d.opts }); }   // 고친 메모·색을 아이템에 돌려놔요
+    delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(d.name || PRESETS[d.preset].name)}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
+  else if (act === 'edit') { editing = true; draft = null; renderPop(); }
+  else if (act === 'photo') { draft = { region: $('eRegion').value, text: $('eText').value }; $('file').click(); }
+  else if (act === 'cancel') { editing = false; draft = null; renderPop(); }
+  else if (act === 'save') { d.region = $('eRegion').value.trim(); d.memo = $('eText').value; editing = false; draft = null; save(); renderPop(); toast('<b>💾 저장했어요</b>'); }
+});
+
+/* ---------- 모으기와 레벨업 ---------- */
+function gain(keys) {
+  const u = U(); keys.forEach(k => { u.owned[k] = (u.owned[k] || 0) + 1; u.collected++; });
+  const newLv = levelOf(u.collected).lv, oldLv = u.lv, got = {};
+  let coinGot = 0;
+  for (let l = oldLv + 1; l <= newLv; l++) { coinGot += COIN_REWARD[l] || 0; for (const [k, n] of Object.entries(REWARD[l] || {})) { u.owned[k] = (u.owned[k] || 0) + n; got[k] = (got[k] || 0) + n; } }
+  u.coins += coinGot;
+  u.lv = newLv; save();
+  if (newLv > oldLv) {
+    buildIsland(); rebuild();
+    toast(`<b>🎉 Lv.${newLv} ${LV[newLv - 1].icon} ${LV[newLv - 1].name}!</b><br>${LV[newLv - 1].jeju ? '섬이 제주도 모양으로 바뀌었어요' : `섬이 ${sizeText(LV[newLv - 1])}으로 넓어졌어요`}<br><span class="small">🎁 ${Object.entries(got).map(([k, n]) => `${PRESETS[k].name} ${n}개`).join(', ')}<br>🪙 코인 +${coinGot} · 상점에서 새 길을 사 보세요</span>`);
+    if (Object.keys(got).some(k => DECOR.includes(k))) tab = 'decor';
+  } else if (keys.length) toast(`<b>📷 ${keys.map(k => PRESETS[k].name).slice(0, 2).join(', ')}${keys.length > 2 ? ' 외' : ''}</b><br><span class="small">${keys.length}개를 모았어요</span>`);
+  refreshUI();
+}
+function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+const randPool = n => Array.from({ length: n }, () => POOL[Math.floor(Math.random() * POOL.length)]);
+const resetSel = () => { selected = selectedItem = moving = roadTool = terrainTool = null; exitEdit(); closeItem(); };
+$('userSel').onchange = e => { db.current = e.target.value; save(); resetSel(); buildIsland(); rebuild(); refreshUI(); };
+$('addUser').onclick = () => {
+  const n = $('newUser').value.trim(); if (!n) return;
+  if (!db.users[n]) db.users[n] = newUser();
+  db.current = n; $('newUser').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI();
+};
+$('tabBuild').onclick = () => { tab = 'build'; renderInv(); }; $('tabDecor').onclick = () => { tab = 'decor'; renderInv(); };
+$('reset').onclick = () => { db.users[db.current] = newUser(); save(); resetSel(); buildIsland(); rebuild(); refreshUI(); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
+  if (!e.ctrlKey && !e.metaKey && (e.key === 'v' || e.key === 'V')) { if (fp.on) exitFP(); else enterFP(); return; }
+  if (e.key === 'Escape' && fp.on) { exitFP(); return; }
+  const mkey = !e.ctrlKey && !e.metaKey && moveKey(e.key); if (mkey) { keys.add(mkey); e.preventDefault(); return; }
+  if (e.key === 'Escape') { hideChooser(); if (drag) cancelDrag(); resetSel(); refreshUI(); }
+  if ((openKey || editKey) && !editing && (e.key === 'q' || e.key === 'Q')) rotate(-1);
+  if ((openKey || editKey) && !editing && (e.key === 'e' || e.key === 'E')) rotate(1);
+});
+
+/* ================= 포인터: 클릭 / 꾹 눌러 끌기 ================= */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), cv = renderer.domElement;
+function pick(e, objs) {
+  const r = cv.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(objs, true)[0]; if (!hit) return null;
+  let o = hit.object; while (o && o.userData.key === undefined && o.userData.tile === undefined && o.userData.gizmo === undefined) o = o.parent;
+  return o ? o.userData : null;
+}
+/* ---------- 겹쳐진 아이템 고르기: 누른 자리에 여러 개가 겹쳐 있으면 목록에서 골라요 ---------- */
+function candidates(e) {
+  const r = cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top, list = [], seen = new Set();
+  ptr.set((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+  ray.intersectObjects(itemsGroup.children, true).forEach(h => {       // 1) 광선이 지나가는 모든 아이템 (앞 → 뒤 순서, 건물 뒤에 가려진 것도 포함)
+    let o = h.object; while (o && o.userData.key === undefined) o = o.parent;
+    if (o && !seen.has(o.userData.key)) { seen.add(o.userData.key); list.push({ key: o.userData.key, dist: 0 }); }
+  });
+  const v = new THREE.Vector3(), near = [];                            // 2) 누른 곳 가까이(약 26픽셀)에 있는 작은 아이템도 같이 (작아서 놓치기 쉬워요)
+  itemsGroup.children.forEach(h => {
+    const key = h.userData.key, d = U().tiles[key]; if (key === undefined || !d || seen.has(key)) return;
+    const [px, pz] = itemXZ(key, d); v.set(px, footH(px, pz, d.preset) + 0.25, pz).project(camera);
+    const dd = Math.hypot((v.x * 0.5 + 0.5) * r.width - cx, (-v.y * 0.5 + 0.5) * r.height - cy); if (v.z < 1 && dd < 26) near.push({ key, dist: dd });
+  });
+  return list.concat(near.sort((a, b) => a.dist - b.dist));
+}
+const chooser = $('chooser');
+function hideChooser() { chooser.style.display = 'none'; chooser.innerHTML = ''; if (!openKey) ring.visible = false; }
+function showChooser(e, cands) {
+  const t = U().tiles, r = view.getBoundingClientRect();
+  chooser.innerHTML = `<div class="ch">여기에 ${cands.length}개가 겹쳐 있어요. 하나를 골라 주세요</div>` + cands.map(c => { const d = t[c.key]; return `<button data-k="${esc(c.key)}"><span>${ICON[d.preset] || '📷'}</span><span>${esc(d.name || PRESETS[d.preset].name)}</span>${d.region ? `<small>${esc(d.region)}</small>` : ''}</button>`; }).join('');
+  chooser.style.display = 'block';
+  const w = chooser.offsetWidth, h = chooser.offsetHeight; chooser.style.left = Math.max(6, Math.min(view.clientWidth - w - 6, e.clientX - r.left + 8)) + 'px'; chooser.style.top = Math.max(6, Math.min(view.clientHeight - h - 6, e.clientY - r.top + 8)) + 'px';
+  chooser.querySelectorAll('button').forEach(b => {
+    const k = b.dataset.k, mark = () => { const d = t[k]; if (!d) return; const [px, pz] = itemXZ(k, d), s = span(d.preset); ring.position.set(px, 0.1 + footH(px, pz, d.preset), pz); ring.scale.setScalar(isSmall(d.preset) ? 0.5 * (d.scale || 1) + 0.2 : s * 1.15); ring.visible = true; };   // 고르기 전에 어느 것인지 링으로 보여 줘요
+    b.onmouseenter = b.onfocus = mark; b.onclick = ev => { ev.stopPropagation(); hideChooser(); openItem(k); };
+  });
+}
+addEventListener('pointerdown', e => { if (chooser.style.display === 'block' && !chooser.contains(e.target)) hideChooser(); }, true);
+const clearHL = () => tileMeshes.forEach(t => t.material.emissive.set(0x000000));
+function highlight(i, j, preset, ok) {
+  clearHL(); const set = new Set(cellsOf(i, j, span(preset)));
+  tileMeshes.forEach(t => { if (set.has(`${t.userData.i},${t.userData.j}`)) t.material.emissive.set(ok ? 0x3fc38a : 0xff6b6b); });
+}
+/* ---------- 조작기: 꾹 누르면 화살표(이동)와 고리(회전)가 생겨요 ---------- */
+let editKey = null, rotating = null;
+const gizmo = new THREE.Group(); gizmo.visible = false; scene.add(gizmo);
+let scaling = null;
+const gmat = () => new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, opacity: 0.97 });
+const hitMat = () => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false });
+function showGizmo() {
+  gizmo.clear(); const d = editKey && U().tiles[editKey];
+  if (!d) { gizmo.visible = false; return; }
+  const [gx, gz] = itemXZ(editKey, d);
+  gizmo.position.set(gx, 0.12 + footH(gx, gz, d.preset), gz);
+  const half = Math.max(0.28, META[d.preset].fit * (d.scale || 1) / 2);   // 아이템 실제 크기에 딱 맞게
+  for (let k = 0; k < 4; k++) {                                       // 이동 화살표 4개 (작은 흰색)
+    const grp = new THREE.Group(); grp.rotation.y = k * Math.PI / 2; grp.userData.gizmo = 'arrow';
+    const d0 = half + 0.04;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), gmat()); head.rotation.x = Math.PI / 2; head.position.set(0, 0, d0 + 0.24);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.2), gmat()); shaft.position.set(0, 0, d0 + 0.04);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.8), hitMat()); hit.position.set(0, 0, d0 + 0.18);
+    grp.add(head, shaft, hit); gizmo.add(grp);
+  }
+  const R = half + 0.7, ringG = new THREE.Group(); ringG.userData.gizmo = 'ring';   // 회전 고리
+  const vis = new THREE.Mesh(new THREE.TorusGeometry(R, 0.03, 10, 80), gmat()); vis.rotation.x = Math.PI / 2;
+  const hit = new THREE.Mesh(new THREE.TorusGeometry(R, 0.22, 8, 48), hitMat()); hit.rotation.x = Math.PI / 2;
+  ringG.add(vis, hit);
+  [0.8, 0.8 + Math.PI].forEach(a => {
+    const h = new THREE.Group(); h.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); h.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), gmat()); cone.rotation.x = Math.PI / 2; h.add(cone); ringG.add(h);
+  });
+  gizmo.add(ringG);
+  const knob = new THREE.Group(); knob.userData.gizmo = 'scale';       // 크기 조절 손잡이: 바깥으로 끌면 커지고 안으로 끌면 작아져요
+  const ka = 2.37, kr = R + 0.32; knob.position.set(Math.cos(ka) * kr, 0, Math.sin(ka) * kr);
+  const kv = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), gmat()); kv.rotation.x = -Math.PI / 2;
+  const kd = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: '#ff9a3c', depthTest: false, transparent: true })); kd.rotation.x = -Math.PI / 2; kd.position.y = 0.01;
+  const kh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), hitMat());
+  knob.add(kv, kd, kh); gizmo.add(knob); gizmo.traverse(o => { if (o.isMesh) o.renderOrder = 999; }); gizmo.visible = true;
+}
+function exitEdit() { editKey = null; rotating = null; scaling = null; gizmo.visible = false; renderHint(); }
+
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.12);
+function groundAngle(e, cx, cz) {
+  const r = cv.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(groundPlane, p)) return null;
+  return Math.atan2(p.z - cz, p.x - cx);
+}
+function groundDist(e, cx, cz) {
+  const r = cv.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(groundPlane, p)) return null;
+  return Math.hypot(p.x - cx, p.z - cz);
+}
+function startScale(e) {                                               // 손잡이를 끌어서 크기 조절
+  const d = U().tiles[editKey], holder = itemsGroup.children.find(c => c.userData.key === editKey); if (!d || !holder) return;
+  const [cx, cz] = itemXZ(editKey, d), d0 = groundDist(e, cx, cz); if (!d0) return;
+  scaling = { key: editKey, holder, cx, cz, d0, base: d.scale || 1, cur: d.scale || 1 };
+  controls.enabled = false; down = null; cv.style.cursor = 'nwse-resize'; setHint('↔ 바깥으로 끌면 커지고, 안으로 끌면 작아져요');
+}
+function updateScale(e) {
+  const dd = groundDist(e, scaling.cx, scaling.cz); if (!dd) return;
+  scaling.cur = Math.min(2.5, Math.max(0.5, scaling.base * dd / scaling.d0));
+  scaling.holder.scale.setScalar(scaling.cur);
+}
+function endScale() {
+  const sc = scaling; scaling = null; controls.enabled = true; cv.style.cursor = '';
+  U().tiles[sc.key].scale = Math.round(sc.cur * 20) / 20; save(); rebuild(); showGizmo(); renderHint();
+}
+function startRotate(e) {                                              // 고리를 잡고 돌리면 회전
+  const d = U().tiles[editKey], holder = itemsGroup.children.find(c => c.userData.key === editKey); if (!d || !holder) return;
+  const [cx, cz] = itemXZ(editKey, d), a0 = groundAngle(e, cx, cz); if (a0 === null) return;
+  rotating = { key: editKey, holder, cx, cz, last: a0, total: 0, base: d.rot || 0 };
+  controls.enabled = false; down = null; cv.style.cursor = 'grabbing'; setHint('🔄 돌려서 방향을 정하세요. 손을 떼면 90도 단위로 맞춰져요');
+}
+function updateRotate(e) {
+  const a = groundAngle(e, rotating.cx, rotating.cz); if (a === null) return;
+  let da = a - rotating.last; da = Math.atan2(Math.sin(da), Math.cos(da)); rotating.last = a; rotating.total += da;
+  rotating.holder.rotation.y = -(rotating.base * Math.PI / 2) - rotating.total;          // 손가락을 따라 자유롭게
+}
+function endRotate() {
+  const r = rotating; rotating = null; controls.enabled = true; cv.style.cursor = '';
+  const d = U().tiles[r.key]; d.rot = (((r.base + Math.round(r.total / (Math.PI / 2))) % 4) + 4) % 4; save(); rebuild(); showGizmo(); renderHint();
+}
+
+const LONG_PRESS = 380;
+let down = null;
+cv.addEventListener('pointerdown', e => {
+  if (fp.on) { fp.drag = { x: e.clientX, y: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요
+  down = [e.clientX, e.clientY];
+  if (roadTool) { painting = true; paintDirty = false; controls.enabled = false; down = null; paintAt(e, true); return; }
+  if (terrainTool) {                                                   // 땅 꾸미기: 누르고 있는 동안 계속 올라가거나 내려가요
+    sculpting = true; sculptDirty = false; controls.enabled = false; down = null; sculptPt = groundPt(e); if (sculptPt) { sculptAt(sculptPt); moveBrush(sculptPt); }
+    clearInterval(sculptTimer); sculptTimer = setInterval(() => { if (sculptPt) sculptAt(sculptPt); }, 45); return;
+  }
+  if (selected) return;
+  const g = editKey ? pick(e, gizmo.children) : null;                  // 조작기가 건물보다 먼저 잡혀요
+  const u = g || pick(e, itemsGroup.children); if (!u) return;
+  if (u.gizmo === 'ring') { startRotate(e); return; }
+  if (u.gizmo === 'scale') { startScale(e); return; }
+  if (u.gizmo === 'arrow' || (u.key !== undefined && u.key === editKey)) { press = { key: editKey, x: e.clientX, y: e.clientY, immediate: true }; return; }
+  if (u.key !== undefined) press = { key: u.key, x: e.clientX, y: e.clientY, t: setTimeout(() => longPress(u.key), LONG_PRESS) };
+});
+function longPress(key) {                                              // 꾹 누르면 조작기가 나타나요
+  press = null; down = null; closeItem(); selected = null; editKey = key; showGizmo(); startDrag(key);
+}
+function startDrag(key) {
+  const d = U().tiles[key], holder = itemsGroup.children.find(c => c.userData.key === key); if (!d || !holder) return;
+  press = null; down = null;
+  drag = { key, holder, preset: d.preset, ai: null, aj: null, ok: false, small: isSmall(d.preset), ox: d.ox || 0, oz: d.oz || 0 };
+  controls.enabled = false; cv.style.cursor = 'grabbing'; holder.position.y += 0.35;
+  $('pop').style.display = 'none'; ring.visible = false; setHint('✋ 놓고 싶은 칸에서 손을 떼세요 (Esc로 취소)');
+}
+function groundPt(e) {
+  const r = cv.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(tileMeshes, false)[0]; if (hit) return hit.point.clone();   // 언덕 위에서도 누른 자리 그대로
+  const p = new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane, p) ? p : null;
+}
+function smallSpot(p) {                                                // 땅 위의 점 → 칸 + 칸 안의 위치
+  const i = Math.floor(p.x), j = Math.floor(p.z), cl = v => Math.max(-0.42, Math.min(0.42, Math.round(v * 20) / 20));
+  return { i, j, ox: cl(p.x - i - 0.5), oz: cl(p.z - j - 0.5), ok: landSD(p.x, p.z) <= -0.35 };
+}
+function updateDrag(e) {
+  if (drag.small) {                                                    // 작은 장식은 칸 안에서도 자유롭게
+    const p = groundPt(e); if (!p) return; const sp = smallSpot(p);
+    drag.ai = sp.i; drag.aj = sp.j; drag.ok = sp.ok; drag.ox = sp.ox; drag.oz = sp.oz;
+    const x = sp.i + 0.5 + sp.ox, z = sp.j + 0.5 + sp.oz, hh = heightAt(x, z); drag.holder.position.set(x, 0.41 + hh, z); gizmo.position.set(x, 0.12 + hh, z); highlight(sp.i, sp.j, drag.preset, sp.ok); return;
+  }
+  const u = pick(e, tileMeshes); if (!u || !u.tile) return;
+  const s = span(drag.preset), ai = u.i - Math.floor((s - 1) / 2), aj = u.j - Math.floor((s - 1) / 2);
+  drag.ai = ai; drag.aj = aj; drag.ok = canPlace(ai, aj, drag.preset, drag.key);
+  const hh = footH(ai + s / 2, aj + s / 2, drag.preset); drag.holder.position.set(ai + s / 2, 0.41 + hh, aj + s / 2); gizmo.position.set(ai + s / 2, 0.12 + hh, aj + s / 2); highlight(ai, aj, drag.preset, drag.ok);
+}
+function endDrag() {
+  const { key, ai, aj, ok, small, ox, oz } = drag; drag = null; controls.enabled = true; cv.style.cursor = ''; clearHL();
+  const tiles = U().tiles; let k = key;
+  if (ai !== null && ok && small) {
+    const d = tiles[key], [oi, oj] = kpos(key); d.ox = ox; d.oz = oz;
+    if (oi !== ai || oj !== aj) { delete tiles[key]; k = freeKey(ai, aj); tiles[k] = d; }
+    save();
+  }
+  else if (ai !== null && ok && `${ai},${aj}` !== key) { const d = tiles[key]; delete tiles[key]; k = freeKey(ai, aj); tiles[k] = d; if (META[d.preset].cat === 'build') flattenUnder(ai, aj, span(d.preset)); save(); }
+  else if (ai !== null && !ok) toast('<b>거기에는 놓을 수 없어요</b><br><span class="small">원래 자리로 돌아갔어요</span>');
+  editKey = k; rebuild(); showGizmo(); renderHint();
+}
+function cancelDrag() { drag = null; controls.enabled = true; cv.style.cursor = ''; clearHL(); rebuild(); showGizmo(); renderHint(); }
+
+addEventListener('pointermove', e => {
+  if (fp.drag) { fp.yaw += (e.clientX - fp.drag.x) * 0.006; fp.pitch = Math.max(-1.2, Math.min(1.2, fp.pitch - (e.clientY - fp.drag.y) * 0.004)); fp.drag.x = e.clientX; fp.drag.y = e.clientY; return; }
+  if (press) {
+    const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.immediate ? 6 : 7);
+    if (far && press.immediate) { startDrag(press.key); }
+    else if (far) { clearTimeout(press.t); press = null; }
+  }
+  if (painting) { paintAt(e, false); return; }
+  if (sculpting) { const p = groundPt(e); if (p) { sculptPt = p; moveBrush(p); } return; }
+  if (terrainTool && e.target === cv) { moveBrush(groundPt(e)); return; }
+  if (rotating) { updateRotate(e); return; }
+  if (scaling) { updateScale(e); return; }
+  if (drag) { updateDrag(e); return; }
+  if (e.target !== cv) return;
+  if (editKey) {                                                       // 조작기 위에서 커서 모양 바꾸기
+    const u = pick(e, gizmo.children) || pick(e, itemsGroup.children);
+    cv.style.cursor = u && u.gizmo === 'ring' ? 'grab' : u && u.gizmo === 'scale' ? 'nwse-resize' : (u && (u.gizmo === 'arrow' || u.key === editKey)) ? 'move' : '';
+  }
+  if (!selected) { clearHL(); return; }
+  const u = pick(e, tileMeshes); if (!u) { clearHL(); return; }
+  highlight(u.i, u.j, selected, canPlace(u.i, u.j, selected));
+});
+addEventListener('pointerup', e => {
+  if (fp.drag) { fp.drag = null; cv.style.cursor = 'grab'; return; }
+  if (press) { clearTimeout(press.t); press = null; }
+  if (painting) { painting = false; controls.enabled = true; if (paintDirty) save(); paintDirty = false; return; }
+  if (sculpting) { sculpting = false; clearInterval(sculptTimer); controls.enabled = true; if (sculptDirty) { save(); paintRoads(); } sculptDirty = false; return; }
+  if (rotating) { endRotate(); return; }
+  if (scaling) { endScale(); return; }
+  if (drag) { endDrag(); return; }
+  if (e.target !== cv || !down) { down = null; return; }
+  const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null; if (moved > 5) return;
+  const gh = editKey ? pick(e, gizmo.children) : null;
+  if (gh) return;                                                      // 조작기를 그냥 눌렀을 땐 아무 일도 없어요
+  if (selected && isSmall(selected)) {                                 // 작은 장식: 누른 자리 그대로, 연속으로 여러 개
+    const p = groundPt(e), sp = p && smallSpot(p); if (!sp || !sp.ok) return;
+    const nd = newTile(); nd.ox = sp.ox; nd.oz = sp.oz; U().tiles[freeKey(sp.i, sp.j)] = nd;
+    if (selectedItem || avail(selected) <= 0) selected = selectedItem = null; save(); rebuild(); refreshUI(); return;
+  }
+  if (!editKey && !selected) { const c = candidates(e); if (c.length > 1) { closeItem(); showChooser(e, c); return; } }      // 겹쳐 있으면 목록에서 고르기
+  const u = pick(e, [...itemsGroup.children, ...tileMeshes]); const tiles = U().tiles;
+  if (editKey) { const keep = u && u.key !== undefined; exitEdit(); if (!keep) { refreshUI(); return; } }
+  if (!u) { if (!selected) { closeItem(); refreshUI(); } return; }
+  if (u.key !== undefined) { openItem(u.key); return; }
+  const hit = occ()[`${u.i},${u.j}`]; if (hit) { openItem(hit); return; }
+  if (selected) {
+    if (!canPlace(u.i, u.j, selected)) { setHint(span(selected) > 1 ? '2x2칸이 모두 비어 있어야 놓을 수 있어요.' : '거기에는 놓을 수 없어요.'); return; }
+    const k = freeKey(u.i, u.j), pk = selected; tiles[k] = newTile(); if (META[pk].cat === 'build') flattenUnder(u.i, u.j, span(pk)); if (selectedItem || avail(pk) <= 0) selected = selectedItem = null; save(); rebuild(); clearHL(); openItem(k);
+  } else { closeItem(); refreshUI(); if (u.tile) walkTo(groundPt(e)); }          // 빈 땅을 누르면 내 캐릭터가 걸어가요
+});
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+/* ================= 살아 움직이는 섬: 동물과 내 캐릭터 ================= */
+let occCache = {};
+const walkable = (x, z) => landSD(x, z) <= -0.7 && !occCache[`${Math.floor(x)},${Math.floor(z)}`];
+const wild = new Map();
+const swing = (legs, t, moving) => legs.forEach(l => { l.rotation.z = moving ? Math.sin(t * 10 + l.userData.leg * Math.PI) * 0.6 : l.rotation.z * 0.8; });
+function initLife() {                                                   // 아이템을 다시 만들 때마다 동물들을 제자리에서 다시 풀어 줘요
+  occCache = occ(); wild.clear();
+  itemsGroup.children.forEach(h => {
+    const d = U().tiles[h.userData.key]; if (!d || !ANIMALS.has(d.preset)) return;
+    const [hx, hz] = itemXZ(h.userData.key, d), legs = [], tail = [];
+    h.traverse(o => { if (o.userData.leg !== undefined) legs.push(o); if (o.userData.tail) tail.push(o); });
+    wild.set(h.userData.key, { h, x: hx, z: hz, hx, hz, tx: hx, tz: hz, wait: 0.4 + Math.random() * 2, dir: h.rotation.y, speed: { chicken: 0.35, pony: 0.55, cat: 0.6 }[d.preset] || 0.7, legs, tail, moving: false, ph: Math.random() * 6 });
+  });
+  lamps = []; let nl = 0;                                               // 가로등: 밤에 켜지도록 불빛을 달아 둬요 (최대 6개)
+  itemsGroup.children.forEach(h => { const d = U().tiles[h.userData.key]; if (!d || d.preset !== 'lamp') return;
+    h.traverse(o => { if (o.userData.bulb) { let L = null; if (nl < 6) { L = new THREE.PointLight('#ffd66b', 0, 3.2, 1.6); o.add(L); nl++; } lamps.push({ bulb: o, light: L }); } }); });
+  placePlayer(); skyNow();
+}
+function pickTarget(a) {
+  for (let k = 0; k < 8; k++) {
+    const ang = Math.random() * 6.283, r = 0.4 + Math.random() * 1.3, x = a.hx + Math.cos(ang) * r, z = a.hz + Math.sin(ang) * r; let ok = true;
+    for (let s = 1; s <= 6; s++) if (!walkable(a.x + (x - a.x) * s / 6, a.z + (z - a.z) * s / 6)) { ok = false; break; }
+    if (ok) { a.tx = x; a.tz = z; return; }
+  }
+  a.wait = 1.5;
+}
+function faceTo(cur, want, k) { let da = want - cur; da = Math.atan2(Math.sin(da), Math.cos(da)); return cur + da * Math.min(1, k); }
+function updateAnimals(dt, t) {
+  wild.forEach((a, key) => {
+    const h = a.h; if (!h.parent) return;
+    if (key === openKey || key === editKey || (drag && drag.key === key)) {            // 눌러 보거나 옮기는 동안엔 가만히 서 있어요
+      if (!(drag && drag.key === key)) { a.x = a.tx = a.hx; a.z = a.tz = a.hz; h.position.set(a.hx, 0.08 + heightAt(a.hx, a.hz), a.hz); }
+      a.moving = false; swing(a.legs, t, false); return;
+    }
+    if (a.wait > 0) { a.wait -= dt; a.moving = false; if (a.wait <= 0) pickTarget(a); }
+    else {
+      const dx = a.tx - a.x, dz = a.tz - a.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.05) { a.wait = 1 + Math.random() * 3; a.moving = false; }
+      else {
+        const st = Math.min(dist, a.speed * dt), nx = a.x + dx / dist * st, nz = a.z + dz / dist * st;
+        if (!walkable(nx, nz)) { a.wait = 0.4; a.moving = false; a.tx = a.x; a.tz = a.z; }
+        else { a.x = nx; a.z = nz; a.moving = true; a.dir = faceTo(a.dir, Math.atan2(-dz, dx), dt * 8); }
+      }
+    }
+    h.position.set(a.x, 0.08 + heightAt(a.x, a.z) + (a.moving ? Math.abs(Math.sin((t + a.ph) * 10)) * 0.02 : 0), a.z); h.rotation.y = a.dir;
+    swing(a.legs, t + a.ph, a.moving); a.tail.forEach(tl => { tl.rotation.y = Math.sin((t + a.ph) * (a.moving ? 10 : 3)) * 0.4; });
+  });
+}
+/* ---------- 내 캐릭터 ---------- */
+const PCOL = ['#ff9a3c', '#ff7a93', '#4a86c5', '#2fb5ab', '#9b7bd0', '#f4efe6'], HATS = [['straw', '👒 밀짚모자'], ['tangerine', '🍊 귤모자'], ['none', '맨머리']];
+const player = { g: null, x: 0.5, z: 0.5, tx: null, tz: null, dir: 0, moving: false, legs: [], arms: [], emote: 0, was: false, key: '' };
+const keys = new Set();
+/* ---------- 1인칭 보기: 캐릭터의 눈높이에서 섬을 걸어 다녀요 ---------- */
+const fp = { on: false, yaw: 0, pitch: -0.12, drag: null, saved: null };
+const EYE = 0.42;
+function enterFP() {
+  if (fp.on || !player.g) return;
+  resetSel(); fp.saved = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov };
+  fp.on = true; fp.yaw = -player.dir; fp.pitch = -0.12; player.g.visible = false; goal.visible = false; brushRing.visible = false;
+  controls.enabled = false; camera.fov = 66; camera.near = 0.03; camera.updateProjectionMatrix();
+  $('fpPad').style.display = 'grid'; $('pfp').textContent = '👁️ 1인칭 끄기'; $('pfp').className = 'on'; cv.style.cursor = 'grab';
+  setHint('👁️ 끌어서 둘러보고, W A S D 나 아래 화살표로 걸어요 (Esc나 V로 나가기)'); refreshUI();
+}
+function exitFP() {
+  if (!fp.on) return; fp.on = false; fp.drag = null; keys.clear(); player.g.visible = true;
+  camera.position.copy(fp.saved.pos); controls.target.copy(fp.saved.target); camera.fov = fp.saved.fov; camera.near = 0.1; camera.updateProjectionMatrix();
+  controls.enabled = true; controls.update(); $('fpPad').style.display = 'none'; $('pfp').textContent = '👁️ 1인칭 보기'; $('pfp').className = ''; cv.style.cursor = ''; renderHint();
+}
+function updateFP() {
+  const p = player, y = 0.08 + heightAt(p.x, p.z) + EYE, cp = Math.cos(fp.pitch);
+  camera.position.set(p.x, y, p.z); camera.lookAt(p.x + Math.cos(fp.yaw) * cp, y + Math.sin(fp.pitch), p.z + Math.sin(fp.yaw) * cp);
+}
+const playerData = () => { const u = U(); if (!u.player) u.player = { color: '#ff9a3c', hat: 'straw', x: null, z: null, follow: false }; return u.player; };
+const goal = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 24), new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+goal.rotation.x = -Math.PI / 2; goal.visible = false; goal.renderOrder = 997; scene.add(goal);
+function makePlayer(color, hat) {
+  const g = new THREE.Group(), skin = '#ffe0c4', pant = '#46506e', mesh = (geo, c) => new THREE.Mesh(geo, mat(c));
+  const body = mesh(new THREE.CapsuleGeometry(0.15, 0.2, 6, 14), color); body.position.y = 0.5; g.add(body);
+  const head = mesh(new THREE.SphereGeometry(0.21, 22, 16), skin); head.position.y = 0.88; g.add(head);
+  [0.075, -0.075].forEach(z => { const e = mesh(new THREE.SphereGeometry(0.026, 10, 8), '#2b2b2b'); e.position.set(0.185, 0.9, z); g.add(e); const c = mesh(new THREE.SphereGeometry(0.03, 10, 8), '#ffb3b3'); c.position.set(0.17, 0.84, z * 1.6); c.scale.set(0.5, 0.8, 1); g.add(c); });
+  const hair = mesh(new THREE.SphereGeometry(0.225, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), '#5b3a29'); hair.position.y = 0.9; hair.rotation.z = 0.3; g.add(hair);
+  if (hat === 'straw') { const br = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 26), '#f0d28a'); br.position.y = 1.03; const dm = mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.14, 20), '#f0d28a'); dm.position.y = 1.1; const bd = mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.04, 20), '#e0645a'); bd.position.y = 1.06; g.add(br, dm, bd); }
+  if (hat === 'tangerine') { const o = mesh(new THREE.SphereGeometry(0.15, 18, 12), '#ff9f1c'); o.position.y = 1.09; o.scale.y = 0.8; const lf = mesh(new THREE.ConeGeometry(0.05, 0.1, 6), '#58b368'); lf.position.set(0, 1.23, 0); lf.rotation.z = 0.5; g.add(o, lf); }
+  const legs = [], arms = [];
+  [[0.07, 0], [-0.07, 1]].forEach(([z, ph]) => { const p = new THREE.Group(); p.position.set(0, 0.3, z); p.userData.leg = ph; const l = mesh(new THREE.CapsuleGeometry(0.055, 0.14, 4, 8), pant); l.position.y = -0.1; p.add(l); const f = mesh(new THREE.SphereGeometry(0.07, 10, 8), '#f4efe6'); f.position.set(0.03, -0.22, 0); f.scale.set(1.3, 0.7, 1); p.add(f); g.add(p); legs.push(p); });
+  [[0.2, 1], [-0.2, 0]].forEach(([z, ph]) => { const p = new THREE.Group(); p.position.set(0, 0.62, z); p.userData.leg = ph; const a = mesh(new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), color); a.position.y = -0.1; p.add(a); const h2 = mesh(new THREE.SphereGeometry(0.05, 10, 8), skin); h2.position.y = -0.22; p.add(h2); g.add(p); arms.push(p); });
+  g.scale.setScalar(0.42); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.userData = { legs, arms }; return g;
+}
+function nearestWalkable(x, z) {
+  if (walkable(x, z)) return [x, z];
+  for (let r = 0.5; r < landR; r += 0.5) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (walkable(px, pz)) return [px, pz]; }
+  return [0, 0];
+}
+function placePlayer() {
+  const pd = playerData(), sig = `${db.current}|${pd.color}|${pd.hat}`, sameUser = !!player.g && player.key.startsWith(db.current + '|');
+  const from = sameUser ? [player.x, player.z] : [pd.x ?? 0.5, pd.z ?? 1.5];                    // 같은 섬에서 다시 그릴 땐 지금 서 있는 자리를 지켜요
+  if (!player.g || player.key !== sig) { if (player.g) scene.remove(player.g); player.g = makePlayer(pd.color, pd.hat); player.legs = player.g.userData.legs; player.arms = player.g.userData.arms; player.key = sig; scene.add(player.g); }
+  player.g.visible = !fp.on;
+  const [x, z] = nearestWalkable(from[0], from[1]); if (!sameUser) player.tx = null; if (x !== player.x || z !== player.z) player.tx = null; player.x = x; player.z = z; if (player.tx === null) goal.visible = false;
+  player.g.position.set(x, 0.08 + heightAt(x, z), z);
+}
+function walkTo(p) {
+  if (!p) return; const [x, z] = walkable(p.x, p.z) ? [p.x, p.z] : [NaN, NaN]; if (isNaN(x)) { setHint('거기는 걸어갈 수 없어요 (건물 칸이거나 섬 밖이에요)'); return; }
+  player.tx = x; player.tz = z; goal.position.set(x, surfaceY(x, z) + 0.03, z); goal.visible = true;
+}
+function updatePlayer(dt, t) {
+  const p = player; if (!p.g) return; const pd = playerData();
+  let vx = 0, vz = 0;
+  if (keys.size) {
+    const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize(); const r = new THREE.Vector3(-f.z, 0, f.x);
+    const fw = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0), rt = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
+    vx = f.x * fw + r.x * rt; vz = f.z * fw + r.z * rt; const l = Math.hypot(vx, vz); if (l > 0) { vx /= l; vz /= l; p.tx = null; goal.visible = false; }
+  }
+  if (!vx && !vz && p.tx !== null) { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 0.06) { p.tx = null; goal.visible = false; } else { vx = dx / d; vz = dz / d; } }
+  let moving = false;
+  if (vx || vz) {
+    const st = 1.5 * dt, nx = p.x + vx * st, nz = p.z + vz * st;
+    if (walkable(nx, nz)) { p.x = nx; p.z = nz; moving = true; } else if (walkable(nx, p.z)) { p.x = nx; moving = true; } else if (walkable(p.x, nz)) { p.z = nz; moving = true; } else { p.tx = null; goal.visible = false; }
+    if (moving && !fp.on) p.dir = faceTo(p.dir, Math.atan2(-vz, vx), dt * 12);
+  }
+  if (fp.on) p.dir = -fp.yaw;                                          // 1인칭에서는 보는 방향이 곧 몸의 방향
+  if (p.emote > 0) p.emote -= dt;
+  const y = 0.08 + heightAt(p.x, p.z) + (moving ? Math.abs(Math.sin(t * 12)) * 0.02 : 0) + (p.emote > 0 ? Math.abs(Math.sin(t * 8)) * 0.06 : 0);
+  p.g.position.set(p.x, y, p.z); p.g.rotation.y = p.dir;
+  swing(p.legs, t, moving);
+  p.arms.forEach((a, i) => { if (p.emote > 0 && i === 0) a.rotation.z = 2.6 + Math.sin(t * 14) * 0.35; else a.rotation.z = moving ? Math.sin(t * 10 + a.userData.leg * Math.PI) * 0.6 : a.rotation.z * 0.8; });
+  if (p.was && !moving) { pd.x = Math.round(p.x * 100) / 100; pd.z = Math.round(p.z * 100) / 100; save(); }   // 멈추면 위치를 저장해요
+  p.was = moving;
+  if (pd.follow) { const T = controls.target, k = Math.min(1, dt * 3), dx = (p.x - T.x) * k, dz = (p.z - T.z) * k; T.x += dx; T.z += dz; camera.position.x += dx; camera.position.z += dz; }
+}
+const moveKey = k => ({ w: 'f', W: 'f', ArrowUp: 'f', s: 'b', S: 'b', ArrowDown: 'b', a: 'l', A: 'l', ArrowLeft: 'l', d: 'r', D: 'r', ArrowRight: 'r' })[k];
+addEventListener('keyup', e => { const m = moveKey(e.key); if (m) keys.delete(m); });
+addEventListener('blur', () => keys.clear());
+function renderPlayerCard() {
+  const pd = playerData();
+  $('pcol').innerHTML = PCOL.map(c => `<i data-c="${c}" style="background:${c};${pd.color === c ? 'box-shadow:0 0 0 3px #ffe2b8,0 0 0 4.5px var(--orange)' : ''}"></i>`).join('');
+  $('phat').innerHTML = HATS.map(([id, nm]) => `<button class="${pd.hat === id ? 'on' : ''}" data-h="${id}">${nm}</button>`).join('');
+  $('pfollow').className = pd.follow ? 'on' : ''; $('pfollow').textContent = pd.follow ? '📷 따라가는 중' : '📷 따라가기';
+}
+$('pcol').onclick = e => { const c = e.target.dataset && e.target.dataset.c; if (!c) return; playerData().color = c; save(); placePlayer(); renderPlayerCard(); };
+$('phat').onclick = e => { const h = e.target.dataset && e.target.dataset.h; if (!h) return; playerData().hat = h; save(); placePlayer(); renderPlayerCard(); };
+$('pfollow').onclick = () => { const pd = playerData(); pd.follow = !pd.follow; save(); renderPlayerCard(); };
+$('pwave').onclick = () => { player.emote = 2.2; };
+$('pfp').onclick = () => { if (fp.on) exitFP(); else enterFP(); };
+$('fpPad').querySelectorAll('button').forEach(b => {                    // 화면 화살표: 휴대폰에서도 걸을 수 있어요
+  const k = b.dataset.k, on = e => { e.preventDefault(); keys.add(k); }, off = () => keys.delete(k);
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+});
+$('phome').onclick = () => { const pd = playerData(); pd.x = pd.z = null; player.key = ''; placePlayer(); save(); };
+
+/* ================= 하늘: 실제 시간에 맞춰 밝아지고, 노을이 지고, 어두워져요 ================= */
+// [시각, 하늘 위, 하늘 가운데, 하늘 아래, 햇빛(밤엔 달빛) 색, 햇빛 세기, 조명 위쪽색, 조명 아래색, 조명 세기, 밤 정도(0~1)]
+const SKY = [
+  [0,    '#0b1530', '#18264f', '#2d3a66', '#9fb4ff', 0.6, '#6f86c9', '#2c3a5e', 0.8, 1],
+  [5,    '#1d2a5a', '#4b4f86', '#c47fa0', '#ffb084', 0.5, '#8a8fc9', '#4a4a6e', 0.85, 0.7],
+  [6.5,  '#7fa6e0', '#ffc5a1', '#ffd8a8', '#ffb97a', 1.2, '#ffd9c0', '#9ac9b0', 1.4, 0.15],
+  [8,    '#9fdcf0', '#c9efee', '#fff1d9', '#fff0cf', 1.8, '#fff7ea', '#bfe6d8', 1.8, 0],
+  [12,   '#87d3ee', '#c2f0ef', '#fff6e0', '#fff6dc', 2.0, '#fff7ea', '#bfe6d8', 1.9, 0],
+  [16.5, '#8fd0ea', '#ffe9c0', '#ffe2b0', '#ffe2a8', 1.8, '#fff1dc', '#c8dcc0', 1.75, 0],
+  [18.3, '#6d86c8', '#ff9f7a', '#ffcf8a', '#ff9a5a', 1.3, '#ffc7a0', '#8a7aa0', 1.2, 0.15],
+  [19.5, '#2a2f6b', '#8a4f8c', '#f08a7a', '#c97aa0', 0.7, '#8a7fc0', '#3a3a62', 0.9, 0.7],
+  [21,   '#0b1530', '#18264f', '#2d3a66', '#9fb4ff', 0.6, '#6f86c9', '#2c3a5e', 0.8, 1],
+  [24,   '#0b1530', '#18264f', '#2d3a66', '#9fb4ff', 0.6, '#6f86c9', '#2c3a5e', 0.8, 1]
+];
+function skyAt(h) {
+  let i = 0; while (i < SKY.length - 2 && h >= SKY[i + 1][0]) i++;
+  const a = SKY[i], b = SKY[i + 1], t = Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0])));
+  const C = k => new THREE.Color(a[k]).lerp(new THREE.Color(b[k]), t), N = k => a[k] + (b[k] - a[k]) * t;
+  return { top: C(1), mid: C(2), low: C(3), sun: C(4), sunI: N(5), hs: C(6), hg: C(7), hI: N(8), night: N(9) };
+}
+let lamps = [], skyAuto = true, skyManual = 12, skyAcc = 99;
+const hex = c => '#' + c.getHexString();
+const periodName = h => h < 5 ? '밤' : h < 6.5 ? '새벽' : h < 8 ? '아침' : h < 16.5 ? '낮' : h < 17.8 ? '오후' : h < 19.5 ? '노을' : h < 21 ? '저녁' : '밤';
+const nowHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+/* 별·해·달은 화면에 붙은 그림이 아니라 하늘 위의 진짜 위치에 있어요: 카메라를 돌리면 같이 돌아가요 (카메라를 따라다니는 아주 큰 하늘 돔) */
+camera.far = 600; camera.updateProjectionMatrix();
+const skyG = new THREE.Group(); scene.add(skyG);
+const SKYR = 300;
+const glowTex = (inner, mid) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, inner); gr.addColorStop(0.3, inner); gr.addColorStop(0.42, mid); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
+const sunSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('#fffbe0', 'rgba(255,214,120,.55)'), transparent: true, depthWrite: false, fog: false })), moonSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('#fffbe8', 'rgba(255,248,210,.35)'), transparent: true, depthWrite: false, fog: false }));
+sunSp.scale.setScalar(18); moonSp.scale.setScalar(13); sunSp.renderOrder = moonSp.renderOrder = -5; skyG.add(sunSp, moonSp);
+const starsPts = (() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, pos = [];
+  for (let i = 0; i < 420; i++) { const a = r() * 6.283, y = 0.04 + r() * 0.96, rr = Math.sqrt(1 - y * y); pos.push(Math.cos(a) * rr * SKYR, y * SKYR, Math.sin(a) * rr * SKYR); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); p.renderOrder = -6; p.frustumCulled = false; return p; })();
+skyG.add(starsPts);
+function applySky(h) {
+  const s = skyAt(h), night = Math.min(1, Math.max(0, (s.night - 0.3) / 0.7));
+  view.style.background = `linear-gradient(180deg, ${hex(s.top)} 0%, ${hex(s.mid)} 52%, ${hex(s.low)} 100%)`;
+  hemi.color.copy(s.hs); hemi.groundColor.copy(s.hg); hemi.intensity = s.hI; sun.color.copy(s.sun); sun.intensity = s.sunI;
+  const isDay = h >= 6 && h < 19, f = Math.min(1, Math.max(0, isDay ? (h - 6) / 13 : ((h - 19 + 24) % 24) / 11)), e = landR + 2;     // 해(낮)와 달(밤)이 동쪽에서 서쪽으로 지나가요
+  sun.position.set(-Math.cos(Math.PI * f) * e * 1.1, Math.max(0.2, Math.sin(Math.PI * f)) * e * 1.5, e * 0.5);
+  const cc = new THREE.Color('#ffffff').lerp(s.mid, 0.3 + night * 0.35); clouds.forEach(c => c.children.forEach(m => m.material.color.copy(cc)));
+  starsPts.material.opacity = Math.max(0, (s.night - 0.5) / 0.5);
+  const az = Math.atan2(sun.position.z, sun.position.x), el = (3 + 13 * Math.sin(Math.PI * f)) * Math.PI / 180;   // 해·달이 보이는 높이는 낮게 잡아서 카메라를 조금만 기울여도 보이게 해요
+  const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(SKYR * 0.9);
+  sunSp.position.copy(dir); moonSp.position.copy(dir);
+  sunSp.material.opacity = isDay ? Math.min(1, Math.sin(Math.PI * f) * 4) : 0; moonSp.material.opacity = isDay ? 0 : Math.min(1, Math.sin(Math.PI * f) * 4);
+  sunSp.material.color.copy(s.sun).lerp(new THREE.Color('#ffffff'), 0.5);
+  lamps.forEach(l => { l.bulb.material.emissiveIntensity = 0.15 + 1.7 * night; if (l.light) l.light.intensity = 1.6 * night; });   // 밤이 되면 가로등이 켜져요
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  $('skyInfo').textContent = `🕒 ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${periodName(h)}${skyAuto ? ' (지금 시각)' : ' (미리보기)'}`;
+}
+const skyNow = () => applySky(skyAuto ? nowHour() : skyManual);
+$('skyAuto').onchange = e => { skyAuto = e.target.checked; $('skyHour').disabled = skyAuto; if (!skyAuto) { skyManual = nowHour(); $('skyHour').value = skyManual; } skyNow(); };
+$('skyHour').oninput = e => { skyManual = +e.target.value; skyNow(); };
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), tt = clock.elapsedTime;
+  if ((skyAcc += dt) > 1) { skyAcc = 0; skyNow(); }
+  updateAnimals(dt, tt); updatePlayer(dt, tt);
+  spinners.forEach(s => s.rotation.z -= dt * 1.4);
+  clouds.forEach((c, k) => { c.position.x += dt * (0.5 + k * 0.12); if (c.position.x > 30) c.position.x = -30; });
+  if (fp.on) updateFP();
+  else {
+    controls.update();
+    const T = controls.target, px = T.x, py = T.y, pz = T.z, tl = toLand(T.x, T.z, 1);   // 보는 지점이 섬 밖으로 나가지 않게
+    T.x = tl[0]; T.z = tl[1];
+    T.y = 0.4; camera.position.add(new THREE.Vector3(T.x - px, T.y - py, T.z - pz));
+  }
+  skyG.position.copy(camera.position);                                 // 하늘 돔은 카메라를 따라다녀서 별·해·달이 늘 아주 멀리 있어요
+  renderer.render(scene, camera); updatePop();
+});
+
+renderUsers(); buildIsland(); rebuild(); refreshUI();
+gain([]);                                                              // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
+window.app = { sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
+</script>
+</body>
+</html>
