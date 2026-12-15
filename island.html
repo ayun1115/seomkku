@@ -55,6 +55,7 @@
   .visitRow:hover { background: #fff1d6; } .visitRow b { flex: 1; } .visitRow small { color: #a58a66; }
   body.viewing #undoBar, body.viewing #pop .bar2, body.viewing #pop .sw { display: none !important; }
   #syncCard input[type=text] { font-size: 12px; }
+  #dismount { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 7; display: none; background: #fff; border: 2px solid var(--yellow); border-radius: 999px; padding: 9px 18px; font-size: 14px; box-shadow: 0 4px 14px rgba(120,80,20,.25); }
   #chooser { position: absolute; display: none; z-index: 7; min-width: 170px; max-width: 240px; background: #fff; border: 2.5px solid var(--yellow); border-radius: 16px; padding: 6px; box-shadow: 0 12px 30px rgba(60, 40, 10, .25); }
   #chooser .ch { font-size: 11.5px; color: #8a6d4a; padding: 2px 8px 5px; font-weight: 700; }
   #chooser button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: #fff8ea; border-radius: 11px; padding: 7px 9px; margin-top: 4px; font: inherit; font-size: 13.5px; cursor: pointer; }
@@ -168,6 +169,7 @@
     <div class="bar"><i id="lvBar"></i></div>
     <div class="small" id="lvText"></div>
     <div class="small" id="lvReward" style="margin-top:4px"></div>
+    <div class="small" id="lvStreak" style="margin-top:4px"></div>
     <a class="makebtn" href="index.html">📷 사진으로 아이템 만들기</a>
     <div class="small" style="margin-top:6px">사진 한 장으로 아이템이 하나 만들어져요. 같은 사진은 다시 만들 수 없어요.</div>
   </div>
@@ -205,7 +207,7 @@
   <div class="card">
     <h2>🪙 상점 <span class="coin" id="coins"></span></h2>
     <div id="shop"></div>
-    <div class="small" style="margin-top:6px">레벨업할 때마다 코인을 받아요. (처음 시작은 🪙 60)</div>
+    <div class="small" style="margin-top:6px"><b>코인 버는 법</b> · 사진 아이템 만들기 🪙10 · 처음 기록하는 지역 +10 · 메모를 길게 +5 · 내관 사진 +5 · 연속 기록 보너스 · 레벨업 · 내 섬 처음 공유 +20 · 다른 섬에 놀러가기 +5 (처음 시작은 🪙 60)</div>
   </div>
 
   <div class="card">
@@ -229,6 +231,7 @@
   <div id="hint"></div>
   <div id="pop"></div>
   <div id="chooser"></div>
+  <button id="dismount">🐴 말에서 내리기</button>
   <input type="file" id="file" accept="image/*" capture="environment" style="display:none">
 </div>
 
@@ -247,9 +250,10 @@ import { PRESETS, sanitize, BUILDERS, META, mat, ANIMALS } from './buildings.js'
 const STORE = 'seomkku_v2';
 const LV = [
   { lv: 1, need: 0,  n: 6,  name: '돌멩이 섬', icon: '🪨' },
-  { lv: 2, need: 5,  n: 8,  name: '귤밭 섬',   icon: '🍊' },
-  { lv: 3, need: 12, n: 10, name: '오름 섬',   icon: '⛰️' },
-  { lv: 4, need: 22, n: 12, name: '한라 섬',   icon: '🏔️', jeju: true }       // 마지막 레벨: 섬이 제주도 모양이 돼요
+  // 한 달(30일) 살기 기준: 하루 한 장을 꾸준히 찍으면 한 달 안에 마지막 레벨, 며칠 쉬어도 닿을 수 있게 잡았어요
+  { lv: 2, need: 6,  n: 8,  name: '귤밭 섬',   icon: '🍊' },                   // 첫 주 안에 (약 1주)
+  { lv: 3, need: 14, n: 10, name: '오름 섬',   icon: '⛰️' },                   // 보름 무렵 (약 2주)
+  { lv: 4, need: 24, n: 12, name: '한라 섬',   icon: '🏔️', jeju: true }       // 한 달 무렵 (약 3.5주) · 마지막 레벨: 섬이 제주도 모양이 돼요
 ];
 const sizeText = l => l.jeju ? '제주도 모양' : `${l.n}x${l.n}칸`;
 const STARTER = { flower: 3, bush: 2, tree: 2 };
@@ -666,7 +670,7 @@ function renderInv() {
 }
 const setHint = t => { $('hint').textContent = t; };
 function renderHint() {
-  if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 (Esc 나 V 로 나가기)');
+  if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 · 건물을 누르면 정보가 나와요 (Esc 나 V 로 나가기)');
   else if (terrainTool) setHint({ raise: '⛰️ 땅 위를 누른 채 끌면 솟아올라요', lower: '🕳️ 땅 위를 누른 채 끌면 낮아져요', smooth: '〰️ 땅 위를 누른 채 끌면 울퉁불퉁한 곳이 고르게 돼요' }[terrainTool] + ' (Esc로 끝내기)');
   else if (roadTool) setHint(roadTool === 'erase' ? '🧽 지울 길을 누르거나 끌어 주세요 (Esc로 끝내기)' : `${ROADS[roadTool].icon} ${ROADS[roadTool].name}을(를) 깔 칸을 누르거나 끌어 주세요 (Esc로 끝내기)`);
   else if (editKey) setHint('✥ 화살표나 건물을 끌면 이동 · 고리를 잡고 돌리면 회전 · 🟠 손잡이를 끌면 크기 · 빈 곳을 누르면 끝');
@@ -728,7 +732,12 @@ function paintAt(e, first) {
   const last = curStroke && curStroke.p[curStroke.p.length - 1];
   if (last && Math.hypot(x - last[0], z - last[1]) > 0.22) { curStroke.p.push([x, z]); paintDirty = true; paintRoads(); }
 }
-function refreshUI() { if (typeof renderSync === 'function' && !viewMode) renderSync(); renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
+function renderStreak() {
+  const s = U().streak, el = $('lvStreak'); if (!s || !s.n) { el.textContent = '🔥 오늘 사진을 찍으면 연속 기록이 시작돼요'; return; }
+  const gap = Math.round((Date.parse(new Date().toLocaleDateString('sv') + 'T00:00:00Z') - Date.parse(s.last + 'T00:00:00Z')) / 864e5);
+  el.textContent = gap <= 2 ? `🔥 ${s.n}일 연속 기록 중${gap === 0 ? ' (오늘 기록 완료)' : gap === 1 ? ' · 오늘 기록하면 이어져요' : ' · 오늘 기록해야 이어져요'}` : '🔥 연속 기록이 끊겼어요 · 오늘 다시 시작해 보세요';
+}
+function refreshUI() { if (typeof renderSync === 'function' && !viewMode) renderSync(); if (!viewMode) renderStreak(); renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
 
 /* ---------- 땅 꾸미기: 올리기 / 낮추기 / 고르게 ---------- */
 let terrainTool = null, sculpting = false, sculptPt = null, sculptTimer = null, sculptDirty = false, brush = 1.6;
@@ -794,6 +803,7 @@ function renderPop() {
     body = `<div class="pb"><div class="pt">${ICON[key]} ${esc(d.name || PRESETS[key].name)}${d.region ? `<span class="badge">${esc(d.region)}</span>` : ''}</div>
       <div class="pm">${d.memo ? esc(d.memo) : '<i>' + (viewMode ? '아직 설명이 없어요' : '아직 설명이 없어요. ✏️를 눌러 추억을 적어 보세요') + '</i>'}</div><div class="pd">${esc(d.date)} 기록</div></div>
       <div class="bar2">
+        ${d.preset === 'pony' && !viewMode ? `<button data-act="ride" title="말 타기">🐴<small>타기</small></button>` : ''}
         ${V ? `<button data-act="palette" title="색 바꾸기">🎨<small>변경</small></button>` : ''}
         <button data-act="edit" title="사진·설명 편집">✏️<small>편집</small></button>
         <button data-act="store" title="보관함에 넣기">📦<small>보관</small></button>
@@ -855,6 +865,7 @@ $('pop').addEventListener('click', e => {
   else if (act === 'store') {
     if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts }); }   // 고친 메모·색을 아이템에 돌려놔요
     delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(d.name || PRESETS[d.preset].name)}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
+  else if (act === 'ride') mount(openKey);
   else if (act === 'gal') { galIdx = +b.dataset.i; renderPop(); }
   else if (act === 'edit') { editing = true; draft = { region: d.region, text: d.memo, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
   else if (act === 'padd') { syncDraft(); addKind = b.dataset.k; $('file').click(); }
@@ -898,6 +909,7 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
   if (!e.ctrlKey && !e.metaKey && (e.key === 'v' || e.key === 'V')) { if (fp.on) exitFP(); else enterFP(); return; }
   if (e.key === 'Escape' && fp.on) { exitFP(); return; }
+  if (e.key === 'Escape' && ride && !openKey && !selected && !editKey && !roadTool && !terrainTool) { dismount(); return; }
   const mkey = !e.ctrlKey && !e.metaKey && moveKey(e.key); if (mkey) { keys.add(mkey); e.preventDefault(); return; }
   if (e.key === 'Escape') { hideChooser(); if (drag) cancelDrag(); resetSel(); refreshUI(); }
   if ((openKey || editKey) && !editing && (e.key === 'q' || e.key === 'Q')) rotate(-1);
@@ -1031,7 +1043,7 @@ function endRotate() {
 const LONG_PRESS = 380;
 let down = null;
 cv.addEventListener('pointerdown', e => {
-  if (fp.on) { fp.drag = { x: e.clientX, y: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요
+  if (fp.on) { fp.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요
   down = [e.clientX, e.clientY];
   if (roadTool) { painting = true; paintDirty = false; controls.enabled = false; down = null; paintAt(e, true); return; }
   if (terrainTool) {                                                   // 땅 꾸미기: 누르고 있는 동안 계속 올라가거나 내려가요
@@ -1114,7 +1126,14 @@ addEventListener('pointermove', e => {
   highlight(u.i, u.j, selected, canPlace(u.i, u.j, selected));
 });
 addEventListener('pointerup', e => {
-  if (fp.drag) { fp.drag = null; cv.style.cursor = 'grab'; return; }
+  if (fp.drag) {
+    const d = fp.drag; fp.drag = null; cv.style.cursor = 'grab';
+    if (e.target === cv && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= 5) {                    // 1인칭에서도 건물을 그냥 누르면 정보가 나와요
+      const u = pick(e, itemsGroup.children);
+      if (u && u.key !== undefined) openItem(u.key); else if (openKey) { closeItem(); refreshUI(); }
+    }
+    return;
+  }
   if (press) { clearTimeout(press.t); press = null; }
   if (painting) { painting = false; controls.enabled = true; if (paintDirty) save(); paintDirty = false; return; }
   if (sculpting) { sculpting = false; clearInterval(sculptTimer); controls.enabled = true; if (sculptDirty) { save(); paintRoads(); } sculptDirty = false; return; }
@@ -1157,6 +1176,7 @@ function initLife() {                                                   // 아�
     h.traverse(o => { if (o.userData.leg !== undefined) legs.push(o); if (o.userData.tail) tail.push(o); });
     wild.set(h.userData.key, { h, x: hx, z: hz, hx, hz, tx: hx, tz: hz, wait: 0.4 + Math.random() * 2, dir: h.rotation.y, speed: { chicken: 0.35, pony: 0.55, cat: 0.6 }[d.preset] || 0.7, legs, tail, moving: false, ph: Math.random() * 6 });
   });
+  if (ride) { const a = wild.get(ride.key); if (a) ride.a = a; else { ride = null; $('dismount').style.display = 'none'; } }      // 다시 그려도 말을 탄 채로 있어요
   lamps = []; let nl = 0;                                               // 가로등: 밤에 켜지도록 불빛을 달아 둬요 (최대 6개)
   itemsGroup.children.forEach(h => { const d = U().tiles[h.userData.key]; if (!d || d.preset !== 'lamp') return;
     h.traverse(o => { if (o.userData.bulb) { let L = null; if (nl < 6) { L = new THREE.PointLight('#ffd66b', 0, 3.2, 1.6); o.add(L); nl++; } lamps.push({ bulb: o, light: L }); } }); });
@@ -1171,9 +1191,30 @@ function pickTarget(a) {
   a.wait = 1.5;
 }
 function faceTo(cur, want, k) { let da = want - cur; da = Math.atan2(Math.sin(da), Math.cos(da)); return cur + da * Math.min(1, k); }
+/* ---------- 말 타기: 조랑말을 타면 내 캐릭터가 말 위에 앉아 더 빨리 달려요 ---------- */
+const RIDE_H = 0.24, RIDE_SPEED = 2.6;
+let ride = null;
+function mount(key) {
+  const a = wild.get(key); if (!a || viewMode) return;
+  resetSel(); ride = { key, a }; player.x = a.x; player.z = a.z; player.dir = a.dir; player.tx = null; goal.visible = false;
+  $('dismount').style.display = 'block'; renderHint(); toast('<b>🐴 말을 탔어요!</b><br><span class="small">W A S D 나 빈 땅을 눌러 달려 보세요 · 내리려면 아래 버튼이나 Esc</span>');
+}
+function dismount() {
+  if (!ride) return; const key = ride.key; ride = null; $('dismount').style.display = 'none';
+  const d = U().tiles[key];
+  if (d && isSmall(d.preset)) {                                         // 말은 내린 자리에 그대로 서 있어요
+    const x = player.x, z = player.z, i = Math.floor(x), j = Math.floor(z), cl = v => Math.max(-0.42, Math.min(0.42, Math.round(v * 20) / 20));
+    d.ox = cl(x - i - 0.5); d.oz = cl(z - j - 0.5);
+    if (`${i},${j}` !== kpos(key).join(',')) { delete U().tiles[key]; U().tiles[freeKey(i, j)] = d; }
+    save(); rebuild();
+  }
+  renderHint(); toast('<b>🐴 말에서 내렸어요</b>');
+}
+$('dismount').onclick = dismount;
 function updateAnimals(dt, t) {
   wild.forEach((a, key) => {
     const h = a.h; if (!h.parent) return;
+    if (ride && ride.key === key) return;                                // 타고 있는 말은 내 캐릭터가 움직여요
     if (key === openKey || key === editKey || (drag && drag.key === key)) {            // 눌러 보거나 옮기는 동안엔 가만히 서 있어요
       if (!(drag && drag.key === key)) { a.x = a.tx = a.hx; a.z = a.tz = a.hz; h.position.set(a.hx, 0.08 + heightAt(a.hx, a.hz), a.hz); }
       a.moving = false; swing(a.legs, t, false); return;
@@ -1213,7 +1254,7 @@ function exitFP() {
   controls.enabled = true; controls.update(); $('fpPad').style.display = 'none'; $('pfp').textContent = '👁️ 1인칭 보기'; $('pfp').className = ''; cv.style.cursor = ''; renderHint();
 }
 function updateFP() {
-  const p = player, y = 0.08 + heightAt(p.x, p.z) + EYE, cp = Math.cos(fp.pitch);
+  const p = player, y = 0.08 + heightAt(p.x, p.z) + EYE + (ride ? RIDE_H : 0), cp = Math.cos(fp.pitch);
   camera.position.set(p.x, y, p.z); camera.lookAt(p.x + Math.cos(fp.yaw) * cp, y + Math.sin(fp.pitch), p.z + Math.sin(fp.yaw) * cp);
 }
 const playerData = () => { const u = U(); if (!u.player) u.player = { color: '#ff9a3c', hat: 'straw', x: null, z: null, follow: false }; return u.player; };
@@ -1260,16 +1301,21 @@ function updatePlayer(dt, t) {
   if (!vx && !vz && p.tx !== null) { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 0.06) { p.tx = null; goal.visible = false; } else { vx = dx / d; vz = dz / d; } }
   let moving = false;
   if (vx || vz) {
-    const st = 1.5 * dt, nx = p.x + vx * st, nz = p.z + vz * st;
+    const st = (ride ? RIDE_SPEED : 1.5) * dt, nx = p.x + vx * st, nz = p.z + vz * st;
     if (walkable(nx, nz)) { p.x = nx; p.z = nz; moving = true; } else if (walkable(nx, p.z)) { p.x = nx; moving = true; } else if (walkable(p.x, nz)) { p.z = nz; moving = true; } else { p.tx = null; goal.visible = false; }
     if (moving && !fp.on) p.dir = faceTo(p.dir, Math.atan2(-vz, vx), dt * 12);
   }
   if (fp.on) p.dir = -fp.yaw;                                          // 1인칭에서는 보는 방향이 곧 몸의 방향
   if (p.emote > 0) p.emote -= dt;
-  const y = 0.08 + heightAt(p.x, p.z) + (moving ? Math.abs(Math.sin(t * 12)) * 0.02 : 0) + (p.emote > 0 ? Math.abs(Math.sin(t * 8)) * 0.06 : 0);
+  const bob = ride ? (moving ? Math.abs(Math.sin(t * 12)) * 0.03 : 0) : (moving ? Math.abs(Math.sin(t * 12)) * 0.02 : 0);
+  const y = 0.08 + heightAt(p.x, p.z) + bob + (ride ? RIDE_H : 0) + (p.emote > 0 ? Math.abs(Math.sin(t * 8)) * 0.06 : 0);
   p.g.position.set(p.x, y, p.z); p.g.rotation.y = p.dir;
-  swing(p.legs, t, moving);
-  p.arms.forEach((a, i) => { if (p.emote > 0 && i === 0) a.rotation.z = 2.6 + Math.sin(t * 14) * 0.35; else a.rotation.z = moving ? Math.sin(t * 10 + a.userData.leg * Math.PI) * 0.6 : a.rotation.z * 0.8; });
+  if (ride && ride.a.h.parent) {                                       // 말도 같이 움직여요
+    const a = ride.a; a.x = p.x; a.z = p.z; a.dir = p.dir; a.moving = moving;
+    a.h.position.set(p.x, 0.08 + heightAt(p.x, p.z) + bob, p.z); a.h.rotation.y = p.dir; swing(a.legs, t * 1.6, moving);
+  }
+  swing(p.legs, t, ride ? false : moving);
+  p.arms.forEach((a, i) => { if (p.emote > 0 && i === 0) a.rotation.z = 2.6 + Math.sin(t * 14) * 0.35; else a.rotation.z = (moving && !ride) ? Math.sin(t * 10 + a.userData.leg * Math.PI) * 0.6 : a.rotation.z * 0.8; });
   if (p.was && !moving) { pd.x = Math.round(p.x * 100) / 100; pd.z = Math.round(p.z * 100) / 100; save(); }   // 멈추면 위치를 저장해요
   p.was = moving;
   if (pd.follow) { const T = controls.target, k = Math.min(1, dt * 3), dx = (p.x - T.x) * k, dz = (p.z - T.z) * k; T.x += dx; T.z += dz; camera.position.x += dx; camera.position.z += dz; }
@@ -1400,7 +1446,9 @@ async function api(path, body) { const r = await fetch(API + path, body ? { meth
 $('syncAuto').onchange = e => { const sy = ensureKey(); sy.auto = e.target.checked; save(); if (sy.auto) pushSync(); renderSync(); };
 $('shareBtn').onclick = async () => {
   const sy = ensureKey();
-  try { if (!(await pushSync(true))) throw new Error('저장 서버가 꺼져 있어요'); const j = await api('/api/share', { key: sy.key }); sy.shareId = j.id; save(); renderSync(); $('shareLink').select(); }
+  try { if (!(await pushSync(true))) throw new Error('저장 서버가 꺼져 있어요'); const j = await api('/api/share', { key: sy.key }); sy.shareId = j.id;
+    if (!sy.shareRewarded) { sy.shareRewarded = true; U().coins += 20; toast('<b>🔗 처음으로 섬을 공유했어요!</b><br><span class="small">🪙 +20 코인</span>'); }
+    save(); refreshUI(); $('shareLink').select(); }
   catch (e) { toast(`<b>공유 링크를 만들지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
 };
 $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText($('shareLink').value); toast('<b>🔗 링크를 복사했어요</b>'); } catch (e) { $('shareLink').select(); toast('<b>링크를 선택했어요</b><br><span class="small">Ctrl+C 로 복사해 주세요</span>'); } };
@@ -1454,6 +1502,12 @@ async function loadView() {                                           // ?view=�
     vu.player = { color: (mp && mp.color) || '#ff9a3c', hat: (mp && mp.hat) || 'straw', x: null, z: null, follow: false };
     db = { current: '__view', users: { '__view': vu } }; $('viewName').textContent = (rec.name || '친구') + '님';
     document.title = `섬꾸 – ${rec.name || '친구'}님의 섬`; resetSel(); buildIsland(); rebuild(); refreshUI();
+    if (mine.users[mine.current]) {                                     // 다른 섬에 처음 놀러오면 내 계정에 코인 (섬마다 한 번, 최대 10곳)
+      const me = mine.users[mine.current]; me.visited = me.visited || [];
+      if (!(me.sync && me.sync.shareId === VIEW_ID) && !me.visited.includes(VIEW_ID) && me.visited.length < 10) {
+        me.visited.push(VIEW_ID); me.coins = (me.coins || 0) + 5; try { localStorage.setItem(STORE, JSON.stringify(mine)); toast(`<b>🚤 ${esc(rec.name || '친구')}님의 섬에 놀러왔어요!</b><br><span class="small">🪙 +5 코인 (내 섬으로 돌아가면 받은 코인을 쓸 수 있어요)</span>`); } catch (e) {}
+      }
+    }
   } catch (e) { $('chip').textContent = '😢 ' + e.message; $('viewName').textContent = '(열 수 없는)'; toast(`<b>섬을 열지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
 }
 async function makeCard() {                                            // 지금 화면의 섬을 꾸민 카드 한 장(PNG)으로 저장해요
