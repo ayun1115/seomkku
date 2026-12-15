@@ -19,6 +19,59 @@
            background: linear-gradient(180deg, #fff3df 0%, var(--cream) 140px); border-right: 2px dashed #f3dcb8; }
   #view { flex: 1; position: relative; background: linear-gradient(180deg, #b8e8f0 0%, #dff6ee 52%, #fff1d9 100%); overflow: hidden; }
   canvas { display: block; touch-action: none; }
+  /* 기록이 먼저: 패널의 카드 순서 (기록 → 진행 → 미션 → 나머지) */
+  #panel > * { order: 20; } #panel > .logo { order: 0; } #guideCard { order: 1; } #heroCard { order: 2; } #lvCard { order: 3; } #invCard { order: 4; } #missionCard { order: 5; }
+  #viewCard { order: 1 !important; } #accCard { order: 8; } #visitCard { order: 9; } #syncCard { order: 10; }
+  .heroBtn { display: block; text-align: center; text-decoration: none; background: linear-gradient(180deg, #ffad5c, var(--orange-d)); color: #fff; font-family: "Jua", sans-serif; font-size: 20px; padding: 14px 10px; border-radius: 16px; box-shadow: 0 4px 0 #c96a0f; }
+  .heroBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c96a0f; }
+  #heroInfo { margin-top: 8px; line-height: 1.6; }
+  #tlModal { display: none; position: absolute; inset: 0; z-index: 40; background: rgba(255, 248, 236, .96); overflow-y: auto; }
+  .tlBox { max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; } .tlHead { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-family: "Jua", sans-serif; }
+  .tlSub { color: var(--sub); font-size: 13px; margin: 4px 0 10px; }
+  .chipRow2 { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .chipRow2 button { padding: 5px 11px; font-size: 13px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; } .chipRow2 button.on { background: #ffe9c7; border-color: var(--orange); font-weight: bold; }
+  .tlDay { margin: 16px 0 6px; font-family: "Jua", sans-serif; color: var(--orange-d); font-size: 16px; border-bottom: 2px dashed #f3dcb8; padding-bottom: 3px; }
+  .tlItem { display: flex; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 8px; margin: 6px 0; cursor: pointer; } .tlItem:hover { border-color: var(--orange); }
+  .tlItem img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; flex: none; background: #fdf1de; } .tlLine { font-weight: bold; margin-top: 2px; } .tlMemo { font-size: 13px; color: var(--sub); margin-top: 3px; line-height: 1.5; }
+  /* ===== 심즈 건축 모드 같은 화면: 위 도구바 + 아래 카탈로그 독 ===== */
+  #topbar { position: absolute; top: 10px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 130px); z-index: 12; display: flex; align-items: center; gap: 4px; padding: 5px 8px;
+            background: rgba(255,250,240,.92); backdrop-filter: blur(8px); border: 2px solid var(--yellow); border-radius: 18px; box-shadow: 0 6px 18px rgba(120,80,20,.2); overflow-x: auto; }
+  #topbar::-webkit-scrollbar { display: none; }
+  #topbar .tool, #topbar #tlBtn2, #topbar #recBtn, #topbar #undoSlot button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 52px; height: 48px; padding: 2px 8px; border-radius: 12px; font-size: 11px; background: transparent; color: var(--ink); text-decoration: none; white-space: nowrap; box-shadow: none; }
+  #topbar i { font-style: normal; font-size: 21px; line-height: 1.15; }
+  #topbar .tool:hover, #topbar #tlBtn2:hover, #topbar #undoSlot button:hover { background: #ffecc9; }
+  #topbar .tool.on { background: var(--teal); color: #fff; box-shadow: 0 0 0 3px var(--teal-l); }
+  #topbar #recBtn { background: linear-gradient(180deg, #ffad5c, var(--orange-d)); color: #fff; box-shadow: 0 3px 0 #c96a0f; min-width: 66px; font-weight: bold; }
+  #topbar .sep { width: 1.5px; height: 30px; background: #f0dcb8; margin: 0 3px; flex: none; }
+  #undoSlot { display: flex; } #undoSlot button { min-width: 40px !important; font-size: 17px !important; } #undoSlot button[disabled] { opacity: .35; }
+  #panelBtn { left: auto; right: 10px; top: 12px; width: 46px; height: 46px; }
+  body.pclosed #panelBtn, body:not(.pclosed) #panelBtn { position: absolute; }
+  #undoBar { display: none !important; }
+  #chip { top: 70px !important; left: 12px !important; font-size: 13px; padding: 6px 12px; }
+  #dock { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 11; background: rgba(255,250,240,.95); backdrop-filter: blur(8px); border: 2px solid var(--yellow); border-radius: 20px; box-shadow: 0 -4px 20px rgba(120,80,20,.18); display: none; flex-direction: column; max-height: 232px; }
+  body.dockOpen #dock { display: flex; }
+  body.dockOpen #hint { bottom: 250px; }
+  #dockHead { display: flex; align-items: center; gap: 10px; padding: 8px 14px 4px; } #dockTitle { font-family: "Jua", sans-serif; font-size: 16px; color: var(--orange-d); } #dockSub { display: flex; gap: 6px; flex: 1; align-items: center; }
+  #dockSearch { width: 150px; font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; }
+  #dockCoins .coin { font-family: "Jua", sans-serif; background: #fff3d1; border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  #dockClose { padding: 3px 11px; background: #fff1da; }
+  #dockBody { padding: 2px 12px 12px; overflow: hidden; min-height: 0; }
+  #dockBody > .card { display: none; background: none; border: 0; box-shadow: none; padding: 0; }
+  #dockBody > .card.dockOn { display: block; }
+  #dockBody > .card > h2, #dockBody > .card > div.small:not(#skyInfo), #dockBody > .card > #roadHelp { display: none; }
+  #dockBody .tabs { display: none; margin: 0; }
+  #dockSub .tabs { display: flex; margin: 0; } #dockSub .tabs button { padding: 4px 12px; }
+  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; }
+  #dockBody #inv .it { flex: none; width: 104px; flex-direction: column; text-align: center; gap: 4px; padding: 8px 6px; border-radius: 14px; align-items: center; }
+  #dockBody #inv .it.photo { grid-column: auto; }
+  #dockBody #inv .it .ic, #dockBody #inv .it .th { width: 66px; height: 66px; font-size: 32px; border-radius: 12px; }
+  #dockBody #inv .it .nm { flex: none; font-size: 12px; max-width: 92px; overflow: hidden; } #dockBody #inv .it .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dockBody #inv .it.photo .nm small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dockBody .shopit { flex: none; width: 104px; flex-direction: column; text-align: center; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 6px; background: #fffaf1; gap: 4px; }
+  #dockBody .shopit .ic { font-size: 30px; } #dockBody #shop > .small { display: none; }
+  #dockBody #roadBox button, #dockBody #terrBox button { flex: none; flex-direction: column; min-width: 78px; height: 70px; justify-content: center; border-radius: 14px; background: #fffaf1; border: 1.5px solid var(--line); font-size: 12px; }
+  #dockBody #roadBox button.on, #dockBody #terrBox button.on { background: var(--teal); color: #fff; }
+  #dockBody .dockRow { display: flex; gap: 8px; align-items: center; margin-top: 2px; font-size: 12.5px; } #dockBody .dockRow input[type=range] { flex: 1; max-width: 260px; }
+  #dockBody #skyCard { padding: 4px 6px !important; } #dockBody #skyInfo { font-size: 14px; } #dockBody #skyCard input[type=range] { max-width: 420px; }
   /* 패널 접기 · 카드 접기 · 폰 화면 */
   #panelBtn { position: absolute; left: 10px; top: 10px; z-index: 12; width: 40px; height: 40px; padding: 0; border-radius: 12px; font-size: 20px; background: #fff; border: 2px solid var(--yellow); box-shadow: 0 3px 10px rgba(120,80,20,.2); }
   body.pclosed #panel { display: none; }
@@ -30,8 +83,13 @@
     #panel { position: fixed; left: 0; top: 0; bottom: 0; width: min(88vw, 360px); z-index: 30; box-shadow: 6px 0 24px rgba(0,0,0,.25); }
     #panelBtn { z-index: 31; }
     body:not(.pclosed) #panelBtn { left: auto; right: 10px; top: 10px; position: fixed; }
-    #undoBar { top: 58px !important; }
-    #chip { left: 58px !important; top: 10px !important; font-size: 12px; }
+    #topbar { left: 6px; right: auto; margin: 0; max-width: calc(100% - 64px); top: 8px; }
+    #topbar .tool, #topbar #tlBtn2, #topbar #recBtn { min-width: 46px; padding: 2px 5px; }
+    #panelBtn { top: 9px !important; left: auto !important; right: 8px !important; width: 44px; height: 44px; }
+    #topbar #recBtn { order: -1; } #topbar .sep { display: none; }
+    #dock { left: 6px; right: 6px; bottom: 6px; max-height: 210px; } body.dockOpen #hint { bottom: 224px; }
+    #dockSearch { width: 100px; }
+    #chip { top: 66px !important; left: 8px !important; font-size: 12px; }
     #pop { width: min(262px, 80vw); }
     #fpPad { bottom: 90px; }
     #hint { font-size: 12px; max-width: 92vw; }
@@ -65,7 +123,7 @@
   .it.on { border-color: var(--orange); background: #fff2dc; box-shadow: 0 0 0 3px #ffe2b8; }
   .it.zero { opacity: .45; }
   /* 건물 위 말풍선 (사진 + 설명 + 심즈식 메뉴) */
-  body.viewing #guideCard { display: none !important; }
+  body.viewing #guideCard, body.viewing #topbar, body.viewing #dock { display: none !important; }
   body.viewing #panel > *:not(.logo):not(#viewCard):not(#visitCard):not(#skyCard):not(#charCard) { display: none !important; }       /* 놀러가기 모드: 편집 카드는 숨겨요 */
   body.viewing #viewCard { display: block !important; }
   body.viewing #pcol, body.viewing #phat { display: none !important; }
@@ -84,7 +142,7 @@
   #pop::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 18px; height: 18px; background: #fff; border-right: 2.5px solid var(--yellow); border-bottom: 2.5px solid var(--yellow); transform: translateX(-50%) rotate(45deg); border-radius: 0 0 5px 0; }
   #pop .ph { height: 140px; border-radius: 19px 19px 0 0; overflow: hidden; background: #fdf1de; display: grid; place-items: center; text-align: center; color: var(--sub); font-size: 12px; }
   #pop .ph { position: relative; }
-  #pop .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #pop .ph img { width: 100%; height: 100%; object-fit: contain; display: block; }   /* 사진이 잘리지 않고 통째로 보여요 */
   #pop .pk { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); background: rgba(40,30,10,.68); color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 10px; text-align: left; line-height: 1.35; }
   #pop .gal { display: flex; gap: 5px; padding: 6px 10px 0; overflow-x: auto; }
   #pop .gal img { width: 38px; height: 38px; flex: none; border-radius: 8px; object-fit: cover; cursor: pointer; opacity: .6; border: 2px solid transparent; }
@@ -145,13 +203,20 @@
 <div id="panel">
   <div class="logo">🍊 섬꾸<small>사진으로 짓는 나만의 제주 섬</small></div>
 
+  <div class="card" id="heroCard">
+    <a class="heroBtn" href="index.html">📷 오늘의 추억 기록하기</a>
+    <div id="heroInfo" class="small"></div>
+    <div id="backupNote" class="small" style="display:none;margin-top:8px;background:#fff3d6;border-radius:12px;padding:8px 10px;line-height:1.6"></div>
+    <div class="row" style="margin-top:8px"><button id="tlBtn" class="teal">📖 추억 모아 보기</button><button id="albumBtn2">📥 앨범 저장</button></div>
+  </div>
+
   <div class="card" id="guideCard" style="display:none;background:#fff8e1;border-color:var(--yellow)">
     <h2>👋 처음이세요?</h2>
     <div class="small" style="line-height:1.7">① <b>📷 사진으로 아이템 만들기</b>로 오늘 다녀온 곳을 찍어요<br>② 3D 미니어처가 보관함에 쌓여요 → 섬 위를 눌러 <b>꾸며요</b><br>③ 건물을 누르면 사진과 메모가 나와요<br>④ <b>🗓️ 한 달 미션</b>을 채우고, <b>저장과 공유</b>로 친구에게 섬을 보여 주세요</div>
     <button id="guideOk" class="teal" style="margin-top:8px">알겠어요</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="accCard">
     <h2>🏝️ 내 계정</h2>
     <select id="userSel"></select>
     <div class="row" style="margin-top:8px">
@@ -190,13 +255,12 @@
     <div class="row" style="margin-top:8px"><input type="text" id="loadKey" placeholder="열쇠로 섬 불러오기"><button id="loadBtn" style="white-space:nowrap">불러오기</button></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="lvCard">
     <div class="lvhead"><span class="lvbadge" id="lvBadge">Lv.1</span><span class="lvname" id="lvName"></span></div>
     <div class="bar"><i id="lvBar"></i></div>
     <div class="small" id="lvText"></div>
     <div class="small" id="lvReward" style="margin-top:4px"></div>
     <div class="small" id="lvStreak" style="margin-top:4px"></div>
-    <a class="makebtn" href="index.html">📷 사진으로 아이템 만들기</a>
     <div class="small" style="margin-top:6px">사진 한 장으로 아이템이 하나 만들어져요. 같은 사진은 다시 만들 수 없어요.</div>
   </div>
 
@@ -208,7 +272,7 @@
     <div class="small" style="margin-top:4px">사진과 메모를 한 장의 앨범 파일(.html)로 모아 줘요. 한 달이 끝나면 꺼내 보세요.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="roadCard">
     <h2>🛤️ 길 만들기</h2>
     <div id="roadBox" class="row" style="flex-wrap:wrap"></div>
     <div class="row" style="margin-top:8px"><span class="small" style="white-space:nowrap">길 폭</span><input type="range" id="roadW" min="0.2" max="1.4" step="0.05" value="0.5" style="flex:1"><span class="small" id="roadWv" style="width:34px;text-align:right">0.5</span></div>
@@ -231,20 +295,20 @@
     <div class="small" style="margin-top:6px">빈 땅을 누르면 그곳으로 걸어가요. W A S D 나 방향키로도 움직일 수 있어요.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="terrCard">
     <h2>⛰️ 땅 꾸미기</h2>
     <div id="terrBox"></div>
     <div class="row" style="margin-top:8px"><span class="small" style="white-space:nowrap">붓 크기</span><input type="range" id="brushR" min="0.8" max="3" step="0.1" value="1.6" style="flex:1"><span class="small" id="brushRv" style="width:30px;text-align:right">1.6</span></div>
     <div class="small" style="margin-top:6px">도구를 고르고 섬 위를 누른 채 끌어 보세요. 언덕은 부드럽게 솟고, 위에 놓인 아이템과 길도 같이 올라가요. 큰 건물을 놓으면 그 자리는 평평하게 골라져요.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="shopCard">
     <h2>🪙 상점 <span class="coin" id="coins"></span></h2>
     <div id="shop"></div>
     <div class="small" style="margin-top:6px"><b>코인 버는 법</b> · 사진 아이템 만들기 🪙10 · 처음 기록하는 지역 +10 · 메모를 길게 +5 · 내관 사진 +5 · 연속 기록 보너스 · 레벨업 · 내 섬 처음 공유 +20 · 다른 섬에 놀러가기 +5 (처음 시작은 🪙 60)</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="invCard">
     <h2>🎒 보관함</h2>
     <div class="tabs"><button id="tabBuild" class="on">건축</button><button id="tabDecor">장식</button></div>
     <div id="inv"></div>
@@ -258,9 +322,26 @@
 </div>
 
 <div id="view">
+  <div id="topbar">
+    <button class="tool" data-dock="inv" title="보관함 — 아이템 놓기"><i>🎒</i><span>보관함</span></button>
+    <button class="tool" data-dock="road" title="길 만들기"><i>🛤️</i><span>길</span></button>
+    <button class="tool" data-dock="terr" title="땅 꾸미기"><i>⛰️</i><span>땅</span></button>
+    <button class="tool" data-dock="shop" title="상점"><i>🛍️</i><span>상점</span></button>
+    <button class="tool" data-dock="sky" title="하늘과 시간"><i>🌅</i><span>하늘</span></button>
+    <b class="sep"></b>
+    <span id="undoSlot"></span>
+    <b class="sep"></b>
+    <button id="tlBtn2" title="추억 모아 보기"><i>📖</i><span>추억</span></button>
+    <a id="recBtn" href="index.html" title="오늘의 추억 기록하기"><i>📷</i><span>기록하기</span></a>
+  </div>
   <button id="panelBtn" title="메뉴 열기/접기">☰</button>
+  <div id="dock">
+    <div id="dockHead"><b id="dockTitle"></b><span id="dockSub"></span><input type="search" id="dockSearch" placeholder="🔍 검색" autocomplete="off"><span id="dockCoins"></span><button id="dockClose" title="닫기">▾</button></div>
+    <div id="dockBody"></div>
+  </div>
   <div id="undoBar"><button id="undoBtn" title="되돌리기 (Ctrl+Z)">↩️ 되돌리기</button><button id="redoBtn" title="다시 하기 (Ctrl+Shift+Z)">↪️ 다시</button></div>
   <div id="fpPad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
+  <div id="tlModal"></div>
   <div id="chip"></div>
   <div id="toast"></div>
   <div id="hint"></div>
@@ -291,8 +372,9 @@ const LV = [
   { lv: 4, need: 24, n: 12, name: '한라 섬',   icon: '🏔️', jeju: true }       // 한 달 무렵 (약 3.5주) · 마지막 레벨: 섬이 제주도 모양이 돼요
 ];
 const sizeText = l => l.jeju ? '제주도 모양' : `${l.n}x${l.n}칸`;
-const STARTER = { flower: 3, bush: 2, tree: 2 };
-const REWARD = { 2: { canola: 3, wall: 4, rock: 2 }, 3: { statue: 1, bench: 2, palm: 2 }, 4: { hallasan: 1, turbine: 1, flower: 5 } };
+const STARTER = { flower: 8, bush: 6, tree: 6, rock: 3, lamp: 2, fence: 8, bench: 2, mushroom: 2 };        // 처음부터 넉넉히 — 꾸미기는 기록을 돕는 보조라서 장식이 모자라 막히지 않게 해요
+const GIFT_V2 = { flower: 5, bush: 4, tree: 4, rock: 3, lamp: 2, fence: 8, bench: 2, mushroom: 2 };       // 이미 시작한 섬에는 늘어난 만큼 한 번 선물해요
+const REWARD = { 2: { canola: 6, wall: 8, rock: 4, lamp: 2, fence: 6, pampas: 2 }, 3: { statue: 2, bench: 4, palm: 4, parasol: 2, mailbox: 1, stoneTower: 1, pond: 1 }, 4: { hallasan: 1, turbine: 2, flower: 10, tree: 6, mushroom: 4, crate: 2 } };
 // 길: 흙길은 기본으로 주어지고, 나머지는 레벨업 코인으로 상점에서 사요
 const ROADS = {
   dirt:   { name: '흙길',        icon: '🟫', color: '#d8b98c', price: 0 },
@@ -306,8 +388,8 @@ const POOL = ['photoCafe', 'kiosk', 'stoneHouse', 'lighthouse', 'oreum'];
 const BUILD = ['oreum', 'hallasan'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
 const DECOR = ['tree', 'flower', 'canola', 'bush', 'rock', 'wall', 'statue', 'bench', 'palm', 'turbine', 'lamp', 'fence', 'mushroom', 'pony', 'stoneTower', 'crate', 'mailbox', 'parasol', 'pond', 'pampas', 'cat', 'dog', 'chicken'];
 // 상점에서 코인으로 사는 장식 (한 번에 count개)
-const DECOR_SHOP = { lamp: { price: 10, count: 1 }, fence: { price: 8, count: 4 }, mushroom: { price: 8, count: 2 }, mailbox: { price: 12, count: 1 }, crate: { price: 12, count: 1 },
-  pampas: { price: 15, count: 2 }, parasol: { price: 20, count: 1 }, stoneTower: { price: 20, count: 1 }, pond: { price: 25, count: 1 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 2 }, cat: { price: 18, count: 1 }, dog: { price: 22, count: 1 } };
+const DECOR_SHOP = { lamp: { price: 10, count: 3 }, fence: { price: 8, count: 8 }, mushroom: { price: 8, count: 4 }, mailbox: { price: 12, count: 2 }, crate: { price: 12, count: 3 },
+  pampas: { price: 15, count: 4 }, parasol: { price: 20, count: 2 }, stoneTower: { price: 20, count: 2 }, pond: { price: 25, count: 2 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 3 }, cat: { price: 18, count: 2 }, dog: { price: 22, count: 2 } };
 const ICON = { cat: '🐱', dog: '🐶', chicken: '🐔', lamp: '💡', fence: '🚧', mushroom: '🍄', pony: '🐴', stoneTower: '🗼', crate: '📦', mailbox: '📮', parasol: '⛱️', pond: '💧', pampas: '🌾', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️', tree: '🍊', flower: '🌺', canola: '🌼',
                bush: '💠', rock: '🪨', wall: '🧱', statue: '🗿', bench: '🪑', palm: '🌴', turbine: '🌬️' };
 // 데모용 샘플 사진 (테스트사진 폴더의 사진). 실제 서비스에서는 사용자가 찍은 사진이 들어가요.
@@ -336,7 +418,7 @@ const mk = (preset, memo = '', region = '') => {
 };
 function newUser() {
   return { collected: 0, lv: 1, coins: 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {},
-    owned: { oreum: 1, tree: 2 + STARTER.tree, flower: STARTER.flower, bush: STARTER.bush },
+    owned: { oreum: 1, ...STARTER, tree: 2 + STARTER.tree }, gift2: true,
     tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
              '-3,-3': mk('tree', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('tree', '기본으로 심어져 있던 귤나무.', '제주') } };
 }
@@ -348,6 +430,8 @@ function load() {
         u.items = u.items || [];                                       // 사진 하나당 하나뿐인 아이템
         const cnt = {}; Object.values(u.tiles || {}).forEach(t => { if (!t.itemId) cnt[t.preset] = (cnt[t.preset] || 0) + 1; });
         ['photoCafe', 'kiosk', 'stoneHouse', 'lighthouse'].forEach(k => { u.owned[k] = cnt[k] || 0; });   // 예전 데모용 복사 아이템 정리
+        Object.values(u.tiles || {}).forEach(t => { if (!t.r8) { t.rot = ((t.rot || 0) * 2) % 8; t.r8 = true; } });   // 예전 90도 단위 방향을 45도 단위로 바꿔요
+        if (!u.gift2) { u.gift2 = true; u.owned = u.owned || {}; for (const [k, n] of Object.entries(GIFT_V2)) u.owned[k] = (u.owned[k] || 0) + n; window.__gift = true; }   // 장식 선물 (한 번만)
       });   // 예전 저장본 보정
       return d;
     }
@@ -609,7 +693,7 @@ function makeItem(key, rot, opts, scale) {
   // 너비(fit)와 높이(hmax) 중 더 작은 쪽에 맞춰서, 건물 > 나무 > 벤치·꽃 순서로 현실적인 크기가 돼요
   const s = Math.min(META[key].fit / Math.max(size.x, size.z), META[key].hmax ? META[key].hmax / size.y : Infinity);
   g.scale.setScalar(s); g.position.set(-c.x * s, 0, -c.z * s);
-  const h = new THREE.Group(); h.add(g); h.rotation.y = -rot * Math.PI / 2;
+  const h = new THREE.Group(); h.add(g); h.rotation.y = -rot * Math.PI / 4;                                       // 방향은 45도 단위 (대각선도 가능)
   // 꽃처럼 작은 아이템도 꾹 누르기 쉽게, 눈에 안 보이는 터치 영역을 칸 크기로 붙여요
   const sp = span(key), hb = new THREE.Mesh(new THREE.BoxGeometry(sp * 0.9, 0.5, sp * 0.9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   hb.position.y = 0.25; h.add(hb);
@@ -665,7 +749,7 @@ let selectedItem = null;
 const selName = () => { const it = selectedItem && U().items.find(i => i.id === selectedItem); return it ? it.name : PRESETS[selected].name; };
 function newTile() {                                                   // 보관함에서 꺼내 놓는 새 타일
   const it = selectedItem && U().items.find(i => i.id === selectedItem);
-  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, rot: 0, photo: it.photo, photos: it.photos ? JSON.parse(JSON.stringify(it.photos)) : undefined, opts: JSON.parse(JSON.stringify(it.opts)) };
+  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, ts: it.ts, day: it.day, line: it.line || '', mood: it.mood || '', weather: it.weather || '', who: it.who || '', rot: 0, photo: it.photo, photos: it.photos ? JSON.parse(JSON.stringify(it.photos)) : undefined, opts: JSON.parse(JSON.stringify(it.opts)) };
   return mk(selected);
 }
 let selected = null, openKey = null, moving = null, tab = 'build', editing = false, showSw = false, draft = null, drag = null, press = null;
@@ -681,9 +765,10 @@ function renderLevel() {
     $('lvReward').textContent = '🎁 다음 보상: ' + Object.entries(REWARD[nxt.lv]).map(([k, n]) => `${PRESETS[k].name} ${n}개`).join(', ') + ` · 🪙 ${COIN_REWARD[nxt.lv]}`;
   } else { $('lvBar').style.width = '100%'; $('lvText').textContent = `사진 아이템 ${u.collected}개 · 최고 레벨이에요! 🎉`; $('lvReward').textContent = ''; }
 }
+let invQ = '';
 function renderInv() {
   $('tabBuild').className = tab === 'build' ? 'on' : ''; $('tabDecor').className = tab === 'decor' ? 'on' : '';
-  const list = (tab === 'build' ? BUILD : DECOR).filter(k => (U().owned[k] || 0) > 0), items = tab === 'build' ? U().items : [];
+  const list = (tab === 'build' ? BUILD : DECOR).filter(k => (U().owned[k] || 0) > 0 && (!invQ || PRESETS[k].name.toLowerCase().includes(invQ))), items = (tab === 'build' ? U().items : []).filter(it => !invQ || (it.name + ' ' + (it.region || '') + ' ' + (it.line || '')).toLowerCase().includes(invQ));
   $('inv').innerHTML = (list.length || items.length) ? '' : '<div class="small">아직 없어요. 사진으로 아이템을 만들어 보세요!</div>';
   items.slice().reverse().forEach(it => {                              // 📷 사진 아이템: 사진 한 장에 딱 하나
     const on = Object.values(U().tiles).some(t => t.itemId === it.id), b = document.createElement('button');
@@ -790,12 +875,62 @@ function renderMissions() {
   $('missions').innerHTML = MISSIONS.map(m => { const n = Math.min(m.goal, m.now(u)), done = !!u.missions[m.id];
     return `<div class="small" style="margin:3px 0;${done ? 'color:#2f9e8f' : ''}">${done ? '✅' : '⬜'} ${m.t} <b>${n}/${m.goal}</b> <span style="opacity:.7">🪙${m.coin}</span></div>`; }).join('');
 }
+/* ---- 기록 중심 화면: 오늘 현황 + 추억 타임라인 ---- */
+const ymd = d => d.toLocaleDateString('sv');
+const dayOf = it => it.day || (it.ts ? ymd(new Date(it.ts)) : (() => { const m = String(it.date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : ''; })());
+const dnum = s => Date.parse(s + 'T00:00:00Z') / 864e5;
+function renderHero() {
+  const u = U(), el = $('heroInfo'); if (!el) return; const t = ymd(new Date()), items = u.items.filter(i => dayOf(i));
+  const todayN = items.filter(i => dayOf(i) === t).length, s = u.streak, parts = [];
+  parts.push(todayN ? `✅ 오늘 <b>${todayN}곳</b> 기록했어요` : '오늘 다녀온 곳을 남겨 볼까요?');
+  if (items.length) { const first = items.map(dayOf).sort()[0], day = Math.round(dnum(t) - dnum(first)) + 1; parts.push(`📅 한 달살기 <b>${day}일째</b> · 지금까지 <b>${u.items.length}곳</b> 기록`); }
+  if (s && s.n > 1) parts.push(`🔥 ${s.n}일 연속`);
+  const old = items.map(i => ({ i, d: Math.round(dnum(t) - dnum(dayOf(i))) })).filter(x => x.d >= 7).sort((a, b) => Math.abs(a.d - 14) - Math.abs(b.d - 14))[0];
+  if (old) parts.push(`🕰️ ${old.d}일 전 오늘은… <b>${esc(old.i.name)}</b>${old.i.line ? ' — ' + esc(old.i.line) : ''}`);
+  el.innerHTML = parts.join('<br>');
+  /* 추억 지킴이: 기록이 사라지지 않게 서버 저장 상태와 열쇠 백업을 알려요 */
+  const sy = u.sync || {}, bn = $('backupNote'); let msg = '';
+  if (!u.items.length) msg = '';
+  else if (sy.auto === false) msg = '⚠️ 자동 서버 저장이 꺼져 있어요. 이 기기를 바꾸거나 브라우저 데이터를 지우면 추억이 사라질 수 있어요.';
+  else if (typeof syncOk !== 'undefined' && syncOk === false) msg = '⚠️ 지금은 서버에 저장되지 않았어요. 이 기기에만 있어요. 서버가 켜지면 자동으로 저장돼요.';
+  else if (!sy.keySeen) msg = '🔑 <b>추억 열쇠</b>를 적어 두면 기기를 바꿔도 섬을 되살릴 수 있어요. <button id="keyCopy" class="teal" style="margin-top:4px">열쇠 복사해 두기</button>';
+  bn.style.display = msg ? 'block' : 'none'; bn.innerHTML = msg;
+  const kc = $('keyCopy'); if (kc) kc.onclick = async () => { const s = ensureKey(); try { await navigator.clipboard.writeText(s.key); } catch (e) { $('keyBox').style.display = 'block'; $('keyText').value = s.key; $('keyText').select(); }
+    s.keySeen = true; save(); toast('<b>🔑 열쇠를 복사했어요</b><br><span class="small">메모장이나 나에게 보내는 메시지에 붙여 넣어 보관하세요</span>'); renderHero(); };
+}
+let tlRegion = '';
+function openTimeline() {
+  const u = U(), items = u.items.filter(i => dayOf(i) || true).slice().sort((a, b) => (dayOf(a) || '').localeCompare(dayOf(b) || '') || (a.ts || 0) - (b.ts || 0));
+  const first = items.map(dayOf).filter(Boolean).sort()[0], regs = [...new Set(items.map(i => normRegion(i.region)).filter(Boolean))];
+  const shown = items.filter(i => !tlRegion || normRegion(i.region) === tlRegion);
+  let html = `<div class="tlHead"><b>📖 추억 모아 보기</b><button id="tlClose" class="ghost">✕ 닫기</button></div>
+    <div class="tlSub">기록 ${items.length}곳 · 지역 ${regs.length}곳${first ? ' · ' + first + ' 시작' : ''}</div>
+    <div class="chipRow2"><button data-r="" class="${tlRegion ? '' : 'on'}">전체</button>${regs.map(r => `<button data-r="${esc(r)}" class="${tlRegion === r ? 'on' : ''}">📍${esc(r)}</button>`).join('')}</div>`;
+  if (!shown.length) html += '<div class="small" style="padding:20px 4px">아직 기록이 없어요. 오늘 다녀온 곳을 찍어 보세요!</div>';
+  let lastDay = null;
+  for (const it of shown) {
+    const dy = dayOf(it) || '날짜 없음';
+    if (dy !== lastDay) { lastDay = dy; const n = first && dayOf(it) ? Math.round(dnum(dy) - dnum(first)) + 1 : ''; html += `<div class="tlDay">${n ? 'Day ' + n + ' · ' : ''}${esc(dy)}</div>`; }
+    const placed = Object.entries(u.tiles).find(([k, t]) => t.itemId === it.id), feel = [it.mood, it.weather].filter(Boolean).join(' ');
+    html += `<div class="tlItem" data-id="${esc(it.id)}"><img src="${esc(it.photo || mainPhoto(photosOf(it)))}" alt=""><div><b>${esc(it.name)}</b>${it.region ? ` <span class="badge">${esc(it.region)}</span>` : ''}
+      ${it.line ? `<div class="tlLine">✨ ${esc(it.line)}</div>` : ''}<div class="small">${[feel, it.who ? '👥 ' + esc(it.who) : '', placed ? '🏝️ 섬에 있어요' : '🎒 보관함에 있어요'].filter(Boolean).join(' · ')}</div>
+      ${it.memo ? `<div class="tlMemo">${esc(it.memo.slice(0, 90))}${it.memo.length > 90 ? '…' : ''}</div>` : ''}</div></div>`;
+  }
+  const m = $('tlModal'); m.innerHTML = `<div class="tlBox">${html}</div>`; m.style.display = 'block';
+  $('tlClose').onclick = () => { m.style.display = 'none'; };
+  m.querySelectorAll('.chipRow2 button').forEach(b => b.onclick = () => { tlRegion = b.dataset.r; openTimeline(); });
+  m.querySelectorAll('.tlItem').forEach(c => c.onclick = () => {
+    const it = u.items.find(i => i.id === c.dataset.id), pl = it && Object.entries(u.tiles).find(([k, t]) => t.itemId === it.id);
+    if (pl && !viewMode) { m.style.display = 'none'; openItem(pl[0]); } else toast('<b>🎒 아직 섬에 놓지 않은 기록이에요</b><br><span class="small">보관함에서 꺼내 놓으면 섬에서도 볼 수 있어요</span>');
+  });
+}
+$('tlBtn').onclick = openTimeline;
 /* 한 달 추억 앨범: 사진·메모를 한 파일(.html)로 모아서 내려받아요 (이 기기에서만 만들어져요) */
 function makeAlbum() {
   const u = U(), items = [...u.items].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   if (!items.length) { toast('<b>아직 기록이 없어요</b><br><span class="small">사진으로 아이템을 만든 뒤에 앨범을 만들 수 있어요</span>'); return; }
   const regs = new Set(items.map(i => normRegion(i.region)).filter(Boolean));
-  const body = items.map(it => `<section><h2>${esc(it.name || '이름 없는 곳')}</h2><div class="m">${esc(it.date || '')}${it.region ? ' · 📍 ' + esc(it.region) : ''}</div>
+  const body = items.map(it => `<section><h2>${esc(it.name || '이름 없는 곳')}</h2><div class="m">${esc(it.date || '')}${it.region ? ' · 📍 ' + esc(it.region) : ''}${it.mood || it.weather ? ' · ' + esc((it.mood || '') + (it.weather || '')) : ''}${it.who ? ' · 👥 ' + esc(it.who) : ''}</div>${it.line ? `<div style="font-weight:bold;margin-top:4px">✨ ${esc(it.line)}</div>` : ''}
     <div class="ph">${photosOf(it).map(p => `<figure><img src="${esc(p.s)}"><figcaption>${p.k === 'in' ? '🛋️ ' : ''}${esc(p.c || '')}</figcaption></figure>`).join('')}</div>
     ${it.memo ? `<p>${esc(it.memo).replace(/\n/g, '<br>')}</p>` : ''}</section>`).join('');
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(db.current)}의 제주 한 달 추억</title>
@@ -804,7 +939,7 @@ function makeAlbum() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `섬꾸_${db.current}_한달추억.html`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('<b>📖 추억 앨범을 저장했어요</b><br><span class="small">내려받은 파일을 열면 사진과 메모를 볼 수 있어요</span>');
 }
-function refreshUI() { if (typeof renderSync === 'function' && !viewMode) renderSync(); if (!viewMode) { renderStreak(); renderMissions(); } renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
+function refreshUI() { if (typeof renderSync === 'function' && !viewMode) renderSync(); if (!viewMode) { renderStreak(); renderMissions(); renderHero(); } renderLevel(); renderInv(); renderRoads(); renderTerrain(); renderPlayerCard(); renderHint(); updateRing(); if (!terrainTool) brushRing.visible = false; }
 
 /* ---------- 땅 꾸미기: 올리기 / 낮추기 / 고르게 ---------- */
 let terrainTool = null, sculpting = false, sculptPt = null, sculptTimer = null, sculptDirty = false, brush = 1.6;
@@ -861,13 +996,19 @@ function renderPop() {
   let body;
   if (editing) {
     const r = draft ? draft.region : d.region, t = draft ? draft.text : d.memo;
+    const dr = draft || d, MO = ['', '😍', '😊', '😌', '😮‍💨', '🥲'], WX = ['', '☀️', '⛅', '🌧️', '💨', '🌫️'];
     body = `<div class="ed"><input type="text" id="eRegion" placeholder="지역명 (예: 구좌읍)" value="${esc(r)}">
+      <input type="text" id="eName" maxlength="20" placeholder="건물 이름" value="${esc(dr.name !== undefined ? dr.name : d.name || '')}">
+      <input type="text" id="eLine" maxlength="40" placeholder="오늘의 한 줄" value="${esc(dr.line || '')}">
+      <div class="row"><select id="eMood">${MO.map(m => `<option value="${m}" ${(dr.mood || '') === m ? 'selected' : ''}>${m || '기분'}</option>`).join('')}</select><select id="eWx">${WX.map(m => `<option value="${m}" ${(dr.weather || '') === m ? 'selected' : ''}>${m || '날씨'}</option>`).join('')}</select><input type="text" id="eWho" maxlength="30" placeholder="함께한 사람" value="${esc(dr.who || '')}" style="min-width:0"></div>
       <textarea id="eText" placeholder="이 장소의 추억을 적어 보세요">${esc(t)}</textarea>
       ${ps.map((p, i) => `<div class="prow"><img src="${p.s}" alt=""><select data-pk="${i}"><option value="out" ${p.k !== 'in' ? 'selected' : ''}>외관</option><option value="in" ${p.k === 'in' ? 'selected' : ''}>내관</option></select><input type="text" data-pc="${i}" maxlength="80" placeholder="사진 설명" value="${esc(p.c)}"><button data-act="pdel" data-i="${i}" title="사진 빼기">✕</button></div>`).join('')}
       <div class="row"><button class="teal" data-act="padd" data-k="out" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 외관 사진</button><button class="teal" data-act="padd" data-k="in" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 내관 사진</button></div>
       <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">취소</button></div></div>`;
   } else {
+    const feel = [d.mood, d.weather].filter(Boolean).join(' '), sub = [feel, d.who ? '👥 ' + esc(d.who) : ''].filter(Boolean).join(' · ');
     body = `<div class="pb"><div class="pt">${ICON[key]} ${esc(d.name || PRESETS[key].name)}${d.region ? `<span class="badge">${esc(d.region)}</span>` : ''}</div>
+      ${d.line ? `<div style="font-weight:bold;margin-top:4px">✨ ${esc(d.line)}</div>` : ''}${sub ? `<div class="small" style="margin-top:2px">${sub}</div>` : ''}
       <div class="pm">${d.memo ? esc(d.memo) : '<i>' + (viewMode ? '아직 설명이 없어요' : '아직 설명이 없어요. ✏️를 눌러 추억을 적어 보세요') + '</i>'}</div><div class="pd">${esc(d.date)} 기록</div></div>
       <div class="bar2">
         ${d.preset === 'pony' && !viewMode ? `<button data-act="ride" title="말 타기">🐴<small>타기</small></button>` : ''}
@@ -884,6 +1025,7 @@ const mainPhoto = ps => (ps.find(p => p.k !== 'in') || ps[0] || { s: '' }).s;   
 let galIdx = 0, addKind = 'out';
 function syncDraft() {                                                  // 편집 중인 입력칸을 draft 에 모아 둬요
   if (!draft) return; const r = $('eRegion'), t = $('eText'); if (r) draft.region = r.value; if (t) draft.text = t.value;
+  for (const [id, k] of [['eName', 'name'], ['eLine', 'line'], ['eMood', 'mood'], ['eWx', 'weather'], ['eWho', 'who']]) { const el = $(id); if (el) draft[k] = el.value; }
   document.querySelectorAll('#pop [data-pk]').forEach(s => { const p = draft.photos[+s.dataset.pk]; if (p) p.k = s.value; });
   document.querySelectorAll('#pop [data-pc]').forEach(s => { const p = draft.photos[+s.dataset.pc]; if (p) p.c = s.value.slice(0, 80); });
 }
@@ -922,7 +1064,7 @@ $('file').onchange = async e => {
   galIdx = draft.photos.length - 1; renderPop(); if (skipped) toast(`<b>사진은 ${MAXP}장까지예요</b><br><span class="small">${skipped}장은 넣지 못했어요</span>`);
 };
 $('pop').addEventListener('change', e => { if (editing && e.target.dataset && e.target.dataset.pk !== undefined) syncDraft(); });
-const rotate = dir => { if (viewMode) return; const d = U().tiles[editKey || openKey]; if (!d) return; d.rot = ((d.rot || 0) + dir + 4) % 4; save(); rebuild(); };
+const rotate = dir => { if (viewMode) return; const d = U().tiles[editKey || openKey]; if (!d) return; d.rot = ((d.rot || 0) + dir + 8) % 8; d.r8 = true; save(); rebuild(); };
 $('pop').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, d = U().tiles[openKey]; if (!d) return;
@@ -930,17 +1072,19 @@ $('pop').addEventListener('click', e => {
   else if (act === 'sw') { d.opts = d.opts || {}; d.opts[VARIANT[PRESETS[d.preset].type][0]] = b.dataset.c; save(); rebuild(); }
   else if (act === 'swreset') { d.opts = {}; save(); rebuild(); }
   else if (act === 'store') {
-    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts }); }   // 고친 메모·색을 아이템에 돌려놔요
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); }   // 고친 메모·색을 아이템에 돌려놔요
     delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(d.name || PRESETS[d.preset].name)}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
   else if (act === 'ride') mount(openKey);
   else if (act === 'gal') { galIdx = +b.dataset.i; renderPop(); }
-  else if (act === 'edit') { editing = true; draft = { region: d.region, text: d.memo, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
+  else if (act === 'edit') { editing = true; draft = { name: d.name || '', region: d.region, text: d.memo, line: d.line || '', mood: d.mood || '', weather: d.weather || '', who: d.who || '', photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
   else if (act === 'padd') { syncDraft(); addKind = b.dataset.k; $('file').click(); }
   else if (act === 'pdel') { syncDraft(); draft.photos.splice(+b.dataset.i, 1); galIdx = 0; renderPop(); }
   else if (act === 'cancel') { editing = false; draft = null; galIdx = 0; renderPop(); }
   else if (act === 'save') {
     syncDraft(); d.region = draft.region.trim(); d.memo = draft.text; d.photos = draft.photos.filter(p => p.s); d.photo = mainPhoto(d.photos);
-    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos }); }
+    if (draft.name.trim()) { d.name = draft.name.trim().slice(0, 20); if (d.itemId) { const it0 = U().items.find(i => i.id === d.itemId); if (it0) it0.name = d.name; } }
+    Object.assign(d, { line: draft.line.trim().slice(0, 40), mood: draft.mood, weather: draft.weather, who: draft.who.trim().slice(0, 30) });
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); }
     editing = false; draft = null; galIdx = 0; save(); renderPop(); toast('<b>💾 저장했어요</b>'); }
 });
 
@@ -1095,16 +1239,16 @@ function startRotate(e) {                                              // 고리
   const d = U().tiles[editKey], holder = itemsGroup.children.find(c => c.userData.key === editKey); if (!d || !holder) return;
   const [cx, cz] = itemXZ(editKey, d), a0 = groundAngle(e, cx, cz); if (a0 === null) return;
   rotating = { key: editKey, holder, cx, cz, last: a0, total: 0, base: d.rot || 0 };
-  controls.enabled = false; down = null; cv.style.cursor = 'grabbing'; setHint('🔄 돌려서 방향을 정하세요. 손을 떼면 90도 단위로 맞춰져요');
+  controls.enabled = false; down = null; cv.style.cursor = 'grabbing'; setHint('🔄 돌려서 방향을 정하세요. 손을 떼면 45도 단위로 맞춰져요 (대각선도 돼요)');
 }
 function updateRotate(e) {
   const a = groundAngle(e, rotating.cx, rotating.cz); if (a === null) return;
   let da = a - rotating.last; da = Math.atan2(Math.sin(da), Math.cos(da)); rotating.last = a; rotating.total += da;
-  rotating.holder.rotation.y = -(rotating.base * Math.PI / 2) - rotating.total;          // 손가락을 따라 자유롭게
+  rotating.holder.rotation.y = -(rotating.base * Math.PI / 4) - rotating.total;         // 손가락을 따라 자유롭게
 }
 function endRotate() {
   const r = rotating; rotating = null; controls.enabled = true; cv.style.cursor = '';
-  const d = U().tiles[r.key]; d.rot = (((r.base + Math.round(r.total / (Math.PI / 2))) % 4) + 4) % 4; save(); rebuild(); showGizmo(); renderHint();
+  const d = U().tiles[r.key]; d.rot = (((r.base + Math.round(r.total / (Math.PI / 4))) % 8) + 8) % 8; d.r8 = true; save(); rebuild(); showGizmo(); renderHint();
 }
 
 const LONG_PRESS = 380;
@@ -1231,13 +1375,35 @@ addEventListener('pointerup', e => {
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 /* 메뉴(왼쪽 패널) 접기 — 폰에서는 처음에 접혀 있어요 */
-{ const saved = localStorage.getItem('seomkku_panel'); if (saved === 'closed' || (saved === null && innerWidth <= 760)) document.body.classList.add('pclosed'); resize();
+{ const saved = localStorage.getItem('seomkku_panel'); if (saved !== 'open') document.body.classList.add('pclosed');                 // 처음에는 섬 화면을 넓게 — 메뉴(☰)는 필요할 때만 열어요 resize();
   $('panelBtn').onclick = () => { const c = document.body.classList.toggle('pclosed'); localStorage.setItem('seomkku_panel', c ? 'closed' : 'open'); resize(); };
   /* 자주 안 쓰는 카드는 제목을 눌러 접을 수 있어요 */
-  const foldedDefault = ['길 만들기', '하늘과 시간', '내 캐릭터', '저장과 공유'], fst = JSON.parse(localStorage.getItem('seomkku_fold') || '{}');
-  document.querySelectorAll('#panel .card').forEach(c => { const h = c.querySelector(':scope > h2'); if (!h) return; const name = h.textContent.replace(/^[^\p{L}]+/u, '').trim(); if (!foldedDefault.includes(name)) return;
+  const foldedDefault = ['길 만들기', '하늘과 시간', '내 캐릭터', '저장과 공유', '땅 꾸미기', '상점', '놀러가기'], fst = JSON.parse(localStorage.getItem('seomkku_fold') || '{}');
+  document.querySelectorAll('#panel .card').forEach(c => { const h = c.querySelector(':scope > h2'); if (!h) return; const raw = h.textContent.replace(/^[^\p{L}]+/u, '').trim(), name = foldedDefault.find(n => raw.startsWith(n)); if (!name) return;
     c.classList.add('fold'); if (fst[name] === undefined ? true : fst[name]) c.classList.add('folded');
     h.onclick = () => { const f = c.classList.toggle('folded'); fst[name] = f; localStorage.setItem('seomkku_fold', JSON.stringify(fst)); }; }); }
+/* 심즈 건축 모드처럼: 위 도구바에서 도구를 고르면 아래 카탈로그 독이 그 도구의 내용으로 바뀌어요 */
+{ const body = $('dockBody'), PANES = { inv: 'invCard', road: 'roadCard', terr: 'terrCard', shop: 'shopCard', sky: 'skyCard' },
+    TITLES = { inv: '🎒 보관함', road: '🛤️ 길 만들기', terr: '⛰️ 땅 꾸미기', shop: '🛍️ 상점', sky: '🌅 하늘과 시간' };
+  Object.values(PANES).forEach(id => { const c = $(id); c.classList.remove('fold', 'folded'); const h = c.querySelector(':scope > h2'); if (h) h.onclick = null; body.appendChild(c); });
+  $('dockCoins').appendChild($('coins')); $('undoSlot').append($('undoBtn'), $('redoBtn')); $('undoBtn').textContent = '↩️'; $('redoBtn').textContent = '↪️';
+  const tabs = $('invCard').querySelector('.tabs'); let cur = null;
+  function openDock(name) {
+    if (viewMode) return;
+    if (name !== cur && (roadTool || terrainTool)) { roadTool = terrainTool = null; refreshUI(); }
+    cur = name; document.body.classList.add('dockOpen'); localStorage.setItem('seomkku_dock', name);
+    Object.entries(PANES).forEach(([k, id]) => $(id).classList.toggle('dockOn', k === name));
+    document.querySelectorAll('#topbar .tool').forEach(b => b.classList.toggle('on', b.dataset.dock === name));
+    $('dockTitle').textContent = TITLES[name]; $('dockSearch').style.display = name === 'inv' ? '' : 'none';
+    if (name === 'inv') $('dockSub').appendChild(tabs); else $('invCard').insertBefore(tabs, $('inv'));
+  }
+  function closeDock() { cur = null; document.body.classList.remove('dockOpen'); localStorage.setItem('seomkku_dock', 'none'); document.querySelectorAll('#topbar .tool').forEach(b => b.classList.remove('on')); if (roadTool || terrainTool) { roadTool = terrainTool = null; refreshUI(); } }
+  document.querySelectorAll('#topbar .tool').forEach(b => b.onclick = () => (cur === b.dataset.dock ? closeDock() : openDock(b.dataset.dock)));
+  $('dockClose').onclick = closeDock; $('tlBtn2').onclick = () => openTimeline();
+  $('dockSearch').oninput = e => { invQ = e.target.value.trim().toLowerCase(); renderInv(); };
+  const saved = localStorage.getItem('seomkku_dock'); if (!viewMode && saved !== 'none') openDock(PANES[saved] ? saved : 'inv');
+  new ResizeObserver(() => resize()).observe(view); resize();                  // 메뉴를 접고 펼칠 때마다 3D 화면 크기를 맞춰요
+}
 /* ================= 살아 움직이는 섬: 동물과 내 캐릭터 ================= */
 let occCache = {};
 const walkable = (x, z) => landSD(x, z) <= -0.7 && !occCache[`${Math.floor(x)},${Math.floor(z)}`];
@@ -1520,6 +1686,7 @@ function renderSync() {
   $('syncInfo').textContent = syncOk === false ? '⚠️ 저장 서버에 연결할 수 없어요. 지금은 이 기기에만 저장돼요 (서버가 켜지면 자동으로 이어서 저장해요)' : syncOk ? `☁️ 서버에 저장됨 · ${hhmm(lastSaved)}` : (sy && sy.auto === false ? '☁️ 자동 저장이 꺼져 있어요 (이 기기에만 저장)' : '☁️ 서버에 저장하는 중…');
   $('shareBox').style.display = sy && sy.shareId ? 'block' : 'none'; if (sy && sy.shareId) $('shareLink').value = shareUrl(sy.shareId);
   $('shareBtn').textContent = sy && sy.shareId ? '🔗 공유 링크 다시 보기' : '🔗 공유 링크 만들기';
+  renderHero();
 }
 const shareUrl = id => `${location.origin}${location.pathname}?view=${id}`;
 function scheduleSync() { if (viewMode) return; clearTimeout(syncT); syncT = setTimeout(pushSync, 1500); }
@@ -1568,9 +1735,9 @@ function cleanIsland(d) {
   u.owned = {}; Object.entries(d.owned || {}).forEach(([k, v]) => { if (PRESETS[k]) u.owned[k] = Math.max(0, Math.round(sNum(v))); });
   Object.entries(d.terrain || {}).forEach(([k, v]) => { if (/^-?\d+,-?\d+$/.test(k)) u.terrain[k] = Math.max(0, Math.min(MAXH, sNum(v))); });
   (Array.isArray(d.roads) ? d.roads : []).slice(0, 300).forEach(r => { if (r && ROADS[r.t] && Array.isArray(r.p) && r.p.length < 2000) u.roads.push({ t: r.t, w: Math.max(0.2, Math.min(1.4, sNum(r.w, 0.5))), p: r.p.filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map(q => [+q[0], +q[1]]) }); });
-  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), rot: ((Math.round(sNum(t.rot)) % 4) + 4) % 4, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
+  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
   Object.entries(d.tiles || {}).forEach(([k, t]) => { if (/^-?\d+,-?\d+(#\d+)?$/.test(k) && t && META[t.preset]) u.tiles[k] = tileOf(t); });
-  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
+  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), ts: sNum(it.ts) || undefined, day: sStr(it.day, 10), line: sStr(it.line, 40), mood: sStr(it.mood, 4), weather: sStr(it.weather, 4), who: sStr(it.who, 30), photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
   if (d.player && typeof d.player === 'object') u.player = { color: sStr(d.player.color, 9), hat: sStr(d.player.hat, 12), x: sNum(d.player.x), z: sNum(d.player.z), follow: d.player.follow !== false };
   return u;
 }
@@ -1645,7 +1812,7 @@ async function makeCard() {                                            // 지금
   g.font = '500 30px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif'; g.fillStyle = '#a58a66'; g.fillText(`섬꾸 · 사진으로 짓는 나만의 제주 섬  ${new Date().toLocaleDateString('ko-KR')}`, W / 2, 1290);
   const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `섬꾸_${db.current}.png`; a.click(); toast('<b>📸 섬 사진을 저장했어요</b><br><span class="small">다운로드 폴더를 확인해 보세요</span>');
 }
-$('albumBtn').onclick = () => makeAlbum();
+$('albumBtn').onclick = () => makeAlbum(); $('albumBtn2').onclick = () => makeAlbum();
 if (!viewMode && !localStorage.getItem('seomkku_guide') && !Object.values(db.users).some(u => (u.collected || 0) > 0)) { $('guideCard').style.display = 'block'; }
 $('guideOk').onclick = () => { localStorage.setItem('seomkku_guide', '1'); $('guideCard').style.display = 'none'; };
 $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하지 못했어요</b><br><span class="small">${esc(e.message)}</span>`));
@@ -1653,6 +1820,7 @@ $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하
 renderUsers(); buildIsland(); rebuild(); refreshUI(); renderSync();
 if (viewMode) loadView(); else pushSync();
 loadVisit();
+if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
 gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
 window.app = { canPlace, cellOk, occ, NN, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>

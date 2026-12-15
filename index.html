@@ -73,6 +73,8 @@
   .thumbs .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .thumbs .th b { position: absolute; left: 3px; top: 3px; background: #ff9a3c; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: normal; }
   .thumbs .th button { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 1; background: rgba(40,30,10,.65); color: #fff; }
+  .chipRow { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; } .chipRow button { padding: 5px 10px; font-size: 13px; border-radius: 999px; border: 1.5px solid var(--line, #f3dcb8); background: #fff; cursor: pointer; }
+  .chipRow button.on { background: #ffe9c7; border-color: var(--orange, #ff9a3c); font-weight: bold; }
   #inCaps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } #inCaps:empty { display: none; }
   #inCaps .cap { display: flex; gap: 8px; align-items: center; } #inCaps img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; } #inCaps input { font-size: 14px !important; }
   dialog::backdrop { background: rgba(40,30,10,.4); } dialog input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 14px; font-family: inherit; margin: 8px 0; }
@@ -108,8 +110,13 @@
   <div class="lead">나중에 섬에서 이 아이템을 누르면 이 메모지가 나와요.</div>
   <div class="note">
     <div class="pol"><img id="polImg" alt=""></div>
+    <label>🏷️ 이름 <small style="color:var(--sub)">(이 건물의 이름은 직접 정해 주세요)</small></label><input type="text" id="bname" placeholder="예) 세화 바다 앞 카페" maxlength="20">
     <label>📍 장소</label><input type="text" id="region" placeholder="예) 구좌읍 세화리" maxlength="30">
-    <label>💬 메모</label><textarea id="memo" placeholder="여기서 무엇을 했나요? 어떤 기분이었나요?"></textarea>
+    <label>✨ 오늘의 한 줄 <small style="color:var(--sub)">(나중에 목록에 제일 먼저 보여요)</small></label><input type="text" id="line" placeholder="예) 바람이 시원했던 오후" maxlength="40">
+    <label>🙂 기분</label><div class="chipRow" id="moodRow" data-k="mood"><button type="button" data-v="😍">😍 최고</button><button type="button" data-v="😊">😊 좋음</button><button type="button" data-v="😌">😌 평온</button><button type="button" data-v="😮‍💨">😮‍💨 지침</button><button type="button" data-v="🥲">🥲 뭉클</button></div>
+    <label>🌤️ 날씨</label><div class="chipRow" id="wxRow" data-k="weather"><button type="button" data-v="☀️">☀️ 맑음</button><button type="button" data-v="⛅">⛅ 구름</button><button type="button" data-v="🌧️">🌧️ 비</button><button type="button" data-v="💨">💨 바람</button><button type="button" data-v="🌫️">🌫️ 안개</button></div>
+    <label>👥 함께한 사람 <small style="color:var(--sub)">(선택)</small></label><input type="text" id="who" placeholder="예) 혼자, 엄마, 친구 지은" maxlength="30">
+    <label>💬 메모</label><textarea id="memo" placeholder="여기서 무엇을 했나요? 무엇이 기억에 남나요?"></textarea>
     <div id="inCaps"></div>
     <div style="clear:both"></div>
   </div>
@@ -231,6 +238,7 @@ async function takeFiles(files) {
   }
   syncMain(); $('dupWarn').textContent = [...new Set(msgs)].join(' '); renderThumbs();
 }
+document.querySelectorAll('.chipRow').forEach(row => row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const was = b.classList.contains('on'); row.querySelectorAll('button').forEach(x => x.classList.remove('on')); if (!was) b.classList.add('on'); }));
 $('to2').onclick = () => {
   $('polImg').src = st.photo;
   $('inCaps').innerHTML = st.inn.length ? '<label>🛋️ 내관 사진 설명 <small style="color:var(--sub)">(선택 · 다른 사람에게 알려 줄 정보나 추억)</small></label>' + st.inn.map((o, i) => `<div class="cap"><img src="${o.photo}" alt=""><input type="text" data-c="${i}" maxlength="80" placeholder="예) 창가 자리, 아메리카노 5,000원"></div>`).join('') : '';
@@ -374,7 +382,12 @@ async function analyze(memo) {
 /* ---------- 2→3 만들기 (로딩) ---------- */
 const MSGS = ['사진을 살펴보는 중…', '건물의 모양을 찾는 중…', '색깔을 고르는 중…', '지붕과 창문을 만드는 중…', '귀엽게 다듬는 중…', '특징을 하나씩 확인하는 중… (조금 더 걸려요)'];
 $('make').onclick = async () => {
+  st.name = $('bname').value.trim().slice(0, 20);
+  if (!st.name) { $('bname').focus(); $('bname').style.borderColor = '#d9453d'; $('bname').placeholder = '이름을 꼭 적어 주세요 (예: 세화 바다 앞 카페)'; return; }
+  $('bname').style.borderColor = '';
   const memo = $('memo').value.trim(), region = $('region').value.trim(); st.memo = memo; st.region = region; st.obs = '';
+  st.line = $('line').value.trim().slice(0, 40); st.who = $('who').value.trim().slice(0, 30);
+  st.mood = (document.querySelector('#moodRow .on') || {}).dataset?.v || ''; st.weather = (document.querySelector('#wxRow .on') || {}).dataset?.v || '';
   document.querySelectorAll('#inCaps input').forEach(inp => { const o = st.inn[+inp.dataset.c]; if (o) o.cap = inp.value.trim().slice(0, 80); });
   $('loadImg').src = st.photo; show(3);
   let mi = 0, pr = 6; $('loadMsg').textContent = MSGS[0]; $('pfill').style.width = pr + '%';
@@ -389,6 +402,7 @@ $('make').onclick = async () => {
   clearInterval(tm);
   if (!res.f) { show(1); $('dupWarn').textContent = '사진을 분석하지 못했어요: ' + res.err + ' 다시 시도해 주세요.'; return; }
   $('pfill').style.width = '100%'; await sleep(350);
+  res.f.name = st.name;                                                  // 건물 이름은 AI가 아니라 사용자가 적은 이름만 써요
   st.feats = res.f; st.src = res.src; st.err = res.err; reveal();
 };
 
@@ -429,7 +443,7 @@ function reveal() {
   $('title4').classList.remove('show'); $('info').classList.remove('show'); $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
   setTimeout(() => $('title4').classList.add('show'), 500);
   setTimeout(() => $('info').classList.add('show'), 2600);
-  $('itName').textContent = f.name; $('itPlace').textContent = '📍 ' + (st.region || '장소 미정'); $('memoView').textContent = st.memo || '(메모 없음)';
+  $('itName').textContent = f.name; $('itPlace').textContent = '📍 ' + (st.region || '장소 미정') + (st.mood || st.weather ? '  ' + (st.mood || '') + (st.weather || '') : '') + (st.line ? ' · ' + st.line : ''); $('memoView').textContent = st.memo || '(메모 없음)';
   $('chips').innerHTML = describe(f).map(([t, col]) => `<span>${col ? `<i class="sw" style="background:${col}"></i>` : ''}${t}</span>`).join('');
   const seen = st.src === 'ai' || st.src === 'pre' || st.src === 'agent';
   $('obs').textContent = seen && st.obs ? '🔎 AI가 본 것: ' + st.obs : ''; $('obs').classList.toggle('on', seen && !!st.obs);
@@ -491,7 +505,7 @@ function save() {
   const item = { id: 'it' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), preset: TYPE2PRESET[f.type] || 'stoneHouse', name: f.name, photo: st.photo, hash: st.hash,
     photos: [...st.out.map(o => ({ s: o.photo, k: 'out', c: '' })), ...st.inn.map(o => ({ s: o.photo, k: 'in', c: o.cap || '' }))],
     onSite: st.out.some(o => o.onSite) || undefined,
-    memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), opts: { ...f, _full: true } };
+    memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), ts: Date.now(), day: dayKey(new Date()), line: st.line || '', mood: st.mood || '', weather: st.weather || '', who: st.who || '', opts: { ...f, _full: true } };
   const rw = rewardFor(u, item); u.items.push(item); u.collected = (u.collected || 0) + 1; u.coins = (u.coins || 0) + rw.total;
   try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { $('src').textContent = '저장 공간이 부족해요. 섬에서 아이템 몇 개를 정리해 주세요.'; return; }
   $('acts').innerHTML = '<a class="btn main" href="island.html">🏝️ 섬에서 설치하기</a><button id="again2">하나 더 만들기</button>'; $('again2').onclick = reset;
@@ -521,7 +535,7 @@ function rewardFor(u, item) {
   return { total, parts, streak };
 }
 function reset() {
-  running = false; st.feats = null; st.photo = st.photoAI = st.hash = ''; st.out = []; st.inn = []; $('memo').value = ''; $('region').value = ''; $('dupWarn').textContent = '';
+  running = false; st.feats = null; st.photo = st.photoAI = st.hash = ''; st.out = []; st.inn = []; $('memo').value = ''; $('region').value = ''; $('line').value = ''; $('who').value = ''; $('bname').value = ''; document.querySelectorAll('.chipRow .on').forEach(b => b.classList.remove('on')); $('dupWarn').textContent = '';
   renderThumbs(); show(1);
 }
 

@@ -40,7 +40,7 @@ const tooMany = ip => { const n = (hits.get(ip) || 0) + 1; hits.set(ip, n); retu
 /* 공유 구경용으로 내보낼 때, 주인이 허락하지 않았다면 메모와 내관 사진은 빼요 */
 function publicView(rec) {
   if (rec.pubMemo) return rec;
-  const strip = o => { if (!o || typeof o !== 'object') return o; const c = { ...o }; delete c.memo; if (Array.isArray(c.photos)) c.photos = c.photos.filter(p => p && p.k !== 'in').map(p => ({ ...p, c: '' })); return c; };
+  const strip = o => { if (!o || typeof o !== 'object') return o; const c = { ...o }; delete c.memo; delete c.who; if (Array.isArray(c.photos)) c.photos = c.photos.filter(p => p && p.k !== 'in').map(p => ({ ...p, c: '' })); return c; };
   const d = { ...(rec.data || {}) };
   if (Array.isArray(d.items)) d.items = d.items.map(strip);
   if (d.tiles && typeof d.tiles === 'object') d.tiles = Object.fromEntries(Object.entries(d.tiles).map(([k, t]) => [k, strip(t)]));
