@@ -60,7 +60,8 @@
   #dockBody > .card > h2, #dockBody > .card > div.small:not(#skyInfo), #dockBody > .card > #roadHelp { display: none; }
   #dockBody .tabs { display: none; margin: 0; }
   #dockSub .tabs { display: flex; margin: 0; } #dockSub .tabs button { padding: 4px 12px; }
-  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; }
+  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .hdrag, .hdrag * { cursor: grabbing !important; user-select: none; }
   #dockBody #inv .it { flex: none; width: 104px; flex-direction: column; text-align: center; gap: 4px; padding: 8px 6px; border-radius: 14px; align-items: center; }
   #dockBody #inv .it.photo { grid-column: auto; }
   #dockBody #inv .it .ic, #dockBody #inv .it .th { width: 66px; height: 66px; font-size: 32px; border-radius: 12px; }
@@ -469,18 +470,19 @@ const LANDMARK = [
   { k: 'yongmeori', re: /용머리/ }, { k: 'jusang', re: /주상절리|대포동|갯깍/ }, { k: 'waterfall', re: /폭포|정방|천지연|천제연|엉또|소정방/ }
 ];
 const BUILD = ['oreum', 'hallasan', 'seongsan', 'sanbang', 'yongmeori', 'jusang', 'waterfall'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
-const DECOR = ['flower', 'canola', 'wall', 'hedge', 'bigTree', 'treeBench', 'p_well', 'p_lamp', 'p_jars', 'p_sign', 'p_mail', 'p_laundry', 'p_bench', 'p_bed', 'p_veggie', 'p_pond', 'p_pots', 'p_picket', 'p_topiary', ...Object.keys(NATURE), 'pony', 'cat', 'dog', 'chicken'];                // 장식은 직접 그린 꽃·유채·돌담, 자연 팩(CC0) 모델, 섬을 돌아다니는 동물이 있어요
+const DECOR = ['flower', 'canola', 'cherry', 'hydrangea', 'buckwheat', 'pinkMuhly', 'silverGrass', 'azalea', 'wall', 'hedge', 'bigTree', 'treeBench', 'p_well', 'p_lamp', 'p_jars', 'p_sign', 'p_mail', 'p_laundry', 'p_bench', 'p_bed', 'p_veggie', 'p_pond', 'p_pots', 'p_picket', 'p_topiary', ...Object.keys(NATURE), 'pony', 'cat', 'dog', 'chicken'];                // 장식은 직접 그린 꽃·유채·돌담, 자연 팩(CC0) 모델, 섬을 돌아다니는 동물이 있어요
 // 예전에 직접 그려 넣었던 장식은 없앴어요. 저장된 섬에서는 비슷한 자연 팩 장식으로 바꾸고, 대신할 게 없는 것은 치워요 (null)
 const NAT_MAP = { tree: 'n_citrus', palm: 'n_tree', bush: 'n_bush', rock: 'n_rock', mushroom: 'n_mushRed', fence: 'n_fence', pampas: 'n_grass',
   statue: null, bench: null, turbine: null, lamp: null, stoneTower: null, crate: null, mailbox: null, parasol: null, pond: null };
 // 자연 팩 장식은 상점에서 싸게 팔고, 처음 한 번 조금씩 선물해요
 const NAT_SHOP = { n_citrus: [12, 3], n_pine: [10, 3], n_tree: [10, 3], n_deadTree: [12, 2], n_bushBlue: [8, 3], n_bushRed: [8, 3], n_bush: [6, 4], n_grass: [5, 5], n_plant: [6, 4],
   n_log: [8, 3], n_stone: [4, 5], n_rock: [8, 3], n_rockBig: [12, 2], n_mushBrown: [6, 4], n_mushRed: [6, 4], n_tentRed: [20, 1], n_tentBlue: [20, 1], n_fence: [8, 6], n_hills: [15, 2] };
+const GIFT_V4 = { cherry: 1, hydrangea: 3, buckwheat: 2, pinkMuhly: 2, silverGrass: 3, azalea: 3 };   // 제주 꽃 축제 꽃들 (한 번 선물)
 const GIFT_V3 = { n_pine: 3, n_citrus: 2, n_tree: 2, n_bushBlue: 2, n_bushRed: 2, n_grass: 4, n_log: 2, n_stone: 3, n_mushBrown: 2, n_tentRed: 1 };
 // 상점에서 코인으로 사는 장식 (한 번에 count개)
-const DECOR_SHOP = { flower: { price: 6, count: 4 }, canola: { price: 10, count: 3 }, wall: { price: 12, count: 4 }, hedge: { price: 8, count: 6 }, bigTree: { price: 60, count: 1 }, treeBench: { price: 30, count: 1 }, p_well: { price: 25, count: 1 }, p_lamp: { price: 10, count: 3 }, p_jars: { price: 12, count: 2 }, p_sign: { price: 6, count: 2 }, p_mail: { price: 6, count: 2 }, p_laundry: { price: 8, count: 2 }, p_bench: { price: 8, count: 2 }, p_bed: { price: 10, count: 2 }, p_veggie: { price: 10, count: 1 }, p_pond: { price: 18, count: 1 }, p_pots: { price: 6, count: 3 }, p_picket: { price: 6, count: 6 }, p_topiary: { price: 6, count: 4 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 3 }, cat: { price: 18, count: 2 }, dog: { price: 22, count: 2 },
+const DECOR_SHOP = { flower: { price: 6, count: 4 }, canola: { price: 10, count: 3 }, cherry: { price: 30, count: 1 }, hydrangea: { price: 8, count: 3 }, buckwheat: { price: 10, count: 3 }, pinkMuhly: { price: 10, count: 3 }, silverGrass: { price: 6, count: 4 }, azalea: { price: 8, count: 3 }, wall: { price: 12, count: 4 }, hedge: { price: 8, count: 6 }, bigTree: { price: 60, count: 1 }, treeBench: { price: 30, count: 1 }, p_well: { price: 25, count: 1 }, p_lamp: { price: 10, count: 3 }, p_jars: { price: 12, count: 2 }, p_sign: { price: 6, count: 2 }, p_mail: { price: 6, count: 2 }, p_laundry: { price: 8, count: 2 }, p_bench: { price: 8, count: 2 }, p_bed: { price: 10, count: 2 }, p_veggie: { price: 10, count: 1 }, p_pond: { price: 18, count: 1 }, p_pots: { price: 6, count: 3 }, p_picket: { price: 6, count: 6 }, p_topiary: { price: 6, count: 4 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 3 }, cat: { price: 18, count: 2 }, dog: { price: 22, count: 2 },
   ...Object.fromEntries(Object.entries(NAT_SHOP).map(([k, [price, count]]) => [k, { price, count }])) };
-const ICON = { seongsan: '🌄', sanbang: '⛰️', yongmeori: '🐉', jusang: '🪨', waterfall: '💦', flower: '🌺', canola: '🌼', wall: '🧱', hedge: '🟩', bigTree: '🌳', treeBench: '🪑', p_well: '⛲', p_lamp: '🏮', p_jars: '🏺', p_sign: '🪧', p_mail: '📮', p_laundry: '👕', p_bench: '🪑', p_bed: '🌷', p_veggie: '🥬', p_pond: '🪷', p_pots: '🪴', p_picket: '🤍', p_topiary: '🌲', cat: '🐱', dog: '🐶', chicken: '🐔', pony: '🐴', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️',
+const ICON = { seongsan: '🌄', sanbang: '⛰️', yongmeori: '🐉', jusang: '🪨', waterfall: '💦', flower: '🌺', canola: '🌼', cherry: '🌸', hydrangea: '💠', buckwheat: '🤍', pinkMuhly: '🩷', silverGrass: '🌾', azalea: '💮', wall: '🧱', hedge: '🟩', bigTree: '🌳', treeBench: '🪑', p_well: '⛲', p_lamp: '🏮', p_jars: '🏺', p_sign: '🪧', p_mail: '📮', p_laundry: '👕', p_bench: '🪑', p_bed: '🌷', p_veggie: '🥬', p_pond: '🪷', p_pots: '🪴', p_picket: '🤍', p_topiary: '🌲', cat: '🐱', dog: '🐶', chicken: '🐔', pony: '🐴', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️',
                ...Object.fromEntries(Object.entries(NATURE).map(([k, v]) => [k, v[2]])) };
 // 데모용 샘플 사진 (테스트사진 폴더의 사진). 실제 서비스에서는 사용자가 찍은 사진이 들어가요.
 const SAMPLE = {
@@ -494,6 +496,7 @@ const VARIANT = {
   oreum: ['color', ['#5a9e5c', '#7fb069', '#3f8f73', '#b5a642']],
   hallasan: ['color', ['#62ad6e', '#4a8f78', '#8aa85a']],
   flower: ['color', ['#ff7a93', '#ffd23f', '#9b7bd0', '#ffffff', '#4a86c5']],
+  hydrangea: ['color', ['#8fa8ff', '#c4a3ff', '#ff9fc6', '#ffffff']], azalea: ['color', ['#ff5fa2', '#ffffff', '#e8584f', '#c77dff']], cherry: ['color', ['#ffb7cf', '#ffffff']],
   hedge: ['color', ['#5fb84a', '#3f9a4a', '#9bc24f', '#c9a64a']],
   cat: ['color', ['#e8a24c', '#f4efe6', '#3d3430', '#9a9a9a']], dog: ['color', ['#d9a066', '#f4efe6', '#3d3430', '#b5651d']], chicken: ['color', ['#ffffff', '#e8a24c', '#8a5a3a', '#3d3430']],
   pony: ['color', ['#a9784f', '#f4efe6', '#3a2f2a', '#d9a066']]
@@ -505,7 +508,7 @@ const mk = (preset, memo = '', region = '') => {
 };
 function newUser(extra) {
   return { collected: 0, lv: 1, coins: extra ? 20 : 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {}, cliff: {},
-    owned: { oreum: 1, ...STARTER, ...GIFT_V3 }, gift2: true, gift3: true, natMig: true, natMig2: true, natMig3: true,
+    owned: { oreum: 1, ...STARTER, ...GIFT_V3, ...GIFT_V4 }, gift2: true, gift3: true, gift4: true, natMig: true, natMig2: true, natMig3: true, lampMig: true, needVillage: true,
     tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
              '-3,-3': mk('n_citrus', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('n_pine', '기본으로 심어져 있던 소나무.', '제주') } };
 }
@@ -527,6 +530,8 @@ function load() {
         u.owned = u.owned || {};
         if (!u.natMig2) { u.natMig2 = true; for (const t of Object.values(u.tiles || {})) if (t && t.preset === 'n_tree') t.preset = 'n_citrus'; if (u.owned.n_tree) { u.owned.n_citrus = (u.owned.n_citrus || 0) + u.owned.n_tree; delete u.owned.n_tree; } }     // 귤이 달리던 나무는 귤나무로 (일반 활엽수는 새로 따로 팔아요)
         if (!u.natMig) { u.natMig = true; migrateNat(u); }                                                         // 직접 그린 옛 장식 → 자연 팩 장식
+        if (!u.gift4) { u.gift4 = true; for (const [k, n] of Object.entries(GIFT_V4)) u.owned[k] = (u.owned[k] || 0) + n; window.__flowers = true; }   // 제주 꽃 축제 꽃 선물 (한 번만)
+        u.owned.oreum = Math.max(1, u.owned.oreum || 0);                    // 오름은 기본 건축물 — 언제나 보관함에 있어요
         if (!u.gift3) { u.gift3 = true; u.owned = u.owned || {}; for (const [k, n] of Object.entries(GIFT_V3)) u.owned[k] = (u.owned[k] || 0) + n; window.__gift = true; }   // 자연 팩 장식 선물 (한 번만)
       });   // 예전 저장본 보정
       /* 자연 팩 꽃을 빼고 직접 그린 꽃·유채·돌담을 되돌려요. 옛 저장 백업이 있으면 원래 있던 자리 그대로 되살려요 */
@@ -969,13 +974,34 @@ function makeItem(key, rot, opts, scale) {
 }
 let spinners = [];
 let padSig = '';
+/* 이름표: 이름을 지은 오름 위에 떠 있는 작은 나무 팻말 (같은 이름은 한 번만 그려요) */
+const TAGS = new Map();
+function nameTag(text) {
+  if (!TAGS.has(text)) {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), f = 'bold 40px "Apple SD Gothic Neo","Malgun Gothic",sans-serif'; x.font = f;
+    const w = Math.ceil(x.measureText('⛰️ ' + text).width) + 44; c.width = w; c.height = 68; x.font = f;
+    x.fillStyle = 'rgba(255,250,238,.94)'; x.strokeStyle = '#b98a55'; x.lineWidth = 5; x.beginPath(); x.roundRect(3, 3, w - 6, 62, 26); x.fill(); x.stroke();
+    x.fillStyle = '#5b4129'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('⛰️ ' + text, w / 2, 36);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TAGS.set(text, { t, a: w / 68 });
+  }
+  const { t, a } = TAGS.get(text), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  sp.scale.set(0.3 * a, 0.3, 1); sp.renderOrder = 6; return sp;
+}
+function seedVillage() {                                                 // 새 섬: 처음부터 한가운데 큰 폭낭 쉼터와 마을 길이 있어요 (집은 그 둘레에 지어요)
+  let seed = 7; for (const ch of String(db.current)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  if (!villageCenter()) { makeMainRoad(1e4, 1e4, 1, rnd); clearRoads(); paintRoads(); }
+}
 function rebuild() {
+  if (U().needVillage) { delete U().needVillage; seedVillage(); save(); padSig = null; }
+  if (!U().lampMig) { U().lampMig = true; let n = 0; for (const rd of U().roads || []) if (rd.auto && (rd.p || []).length > 1) n += roadLamps(rd, rd.w >= 0.55 ? 'main' : 'lane'); if (n) { clearRoads(); save(); } }   // 예전에 깐 마을 길에도 가로등을 더 세워요 (한 번만)
   itemsGroup.clear(); spinners = [];
   const sig = Object.entries(U().tiles).filter(([k, d]) => META[d.preset] && META[d.preset].cat === 'build').map(([k]) => k).join('|');
   if (sig !== padSig) { padSig = sig; cliffVer++; if (cliffGrid().any && tileByKey.size) { const h = Math.ceil(landR) + 1; refreshTiles(-h, h, -h, h); paintRoads(); } }   // 건물이 옮겨지면 발밑 땅을 다시 맞춰요
   for (const [key, d] of Object.entries(U().tiles)) {
     const [px, pz] = itemXZ(key, d);
     const it = makeItem(d.preset, d.rot || 0, d.opts, d.scale); it.position.set(px, 0.08 + footH(px, pz, d.preset), pz); fitWaterfall(it, d, px, pz); it.userData.key = key; itemsGroup.add(it);
+    if (d.name && FREE.has(d.preset)) { const tg = nameTag(d.name); tg.position.y = it.userData.h / (d.scale || 1) + 0.32; tg.raycast = () => {}; it.add(tg); }
   }
   itemsGroup.traverse(o => { if (o.userData.spin) spinners.push(o); });
   if (LITE) liteItems();
@@ -1093,7 +1119,8 @@ function canPlace(i, j, preset, exclude) {
   const o = occ(exclude); return cellsOf(i, j, s).every(c => !o[c]);
 }
 const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.itemId && !d.auto).length;   // 자동으로 깔린 장식은 보관함 개수를 쓰지 않아요
-const avail = k => (U().owned[k] || 0) - placed(k);
+const FREE = new Set(['oreum']);                                         // 개수 제한 없는 기본 건축물 (놓을 때마다 이름을 지어요)
+const avail = k => FREE.has(k) ? Infinity : (U().owned[k] || 0) - placed(k);
 
 /* ================= 기록하면 주변이 저절로 꾸며져요 =================
    사진 아이템(추억)을 섬에 놓으면, 이름·한 줄·메모에서 장소 느낌을 읽어 건물 둘레 빈 칸에 어울리는 장식을 깔아요.
@@ -1102,9 +1129,9 @@ const avail = k => (U().owned[k] || 0) - placed(k);
 const AUTO_THEMES = [   // fence: 마당 둘레 / floor: 마당 바닥·길 / tall: 뒤쪽 큰 나무 / mid: 덤불 / low: 앞쪽 꽃·풀 / fc: 꽃 색
   { name: '책·카페', re: /책|북|서점|도서|카페|커피|cafe|book/i, fence: 'hedge', floor: 'plank', tall: ['n_tree', 'n_citrus'], mid: ['n_bush', 'n_plant'], low: ['flower', 'flower', 'n_grass'], fc: ['#ffffff', '#ff7a93', '#ffd23f'] },
   { name: '바다', re: /바다|해변|해수욕|포구|등대|해안|바닷|서핑|카약|물회|해녀/i, fence: 'wall', floor: 'sand', tall: ['n_rockBig', 'n_rock'], mid: ['n_grass', 'n_rock'], low: ['n_grass', 'n_stone', 'canola'], fc: ['#ffffff'] },
-  { name: '오름·숲', re: /오름|숲|산|올레|곶자왈|휴양림|트레킹|등산|한라/i, fence: 'n_fence', floor: 'dirt', tall: ['n_pine', 'n_tree'], mid: ['n_bush', 'n_bushBlue'], low: ['n_grass', 'n_mushRed', 'n_mushBrown'], fc: ['#ffffff'] },
+  { name: '오름·숲', re: /오름|숲|산|올레|곶자왈|휴양림|트레킹|등산|한라/i, fence: 'n_fence', floor: 'dirt', tall: ['n_pine', 'n_tree'], mid: ['n_bush', 'n_bushBlue', 'silverGrass'], low: ['n_grass', 'silverGrass', 'n_mushRed', 'n_mushBrown'], fc: ['#ffffff'] },
   { name: '귤밭', re: /귤|감귤|한라봉|천혜향|농장|과수원/i, fence: 'wall', floor: 'dirt', tall: ['n_citrus', 'n_citrus'], mid: ['n_bush', 'n_citrus'], low: ['canola', 'n_grass', 'canola'], fc: ['#ffd23f'] },
-  { name: '꽃', re: /꽃|유채|동백|수국|메밀|정원|가든|핑크뮬리/i, fence: 'hedge', floor: 'stone', tall: ['n_tree', 'n_bushRed'], mid: ['n_bushRed', 'canola'], low: ['flower', 'flower', 'canola'], fc: ['#ff7a93', '#9b7bd0', '#ffffff', '#ffd23f'] },
+  { name: '꽃', re: /꽃|유채|동백|수국|메밀|정원|가든|핑크뮬리/i, fence: 'hedge', floor: 'stone', tall: ['cherry', 'n_tree'], mid: ['hydrangea', 'azalea', 'n_bushRed'], low: ['flower', 'flower', 'canola', 'pinkMuhly', 'buckwheat'], fc: ['#ff7a93', '#9b7bd0', '#ffffff', '#ffd23f'] },
   { name: '맛집', re: /식당|맛집|국수|흑돼지|고기|밥|해장|시장|빵|베이커리|디저트/i, fence: 'wall', floor: 'stone', tall: ['n_citrus', 'n_tree'], mid: ['n_bush', 'n_plant'], low: ['flower', 'n_grass', 'canola'], fc: ['#ff7a93', '#ffd23f'] },
 ];
 const AUTO_DEFAULT = { name: '제주', fence: 'hedge', floor: 'stone', tall: ['n_tree', 'n_citrus'], mid: ['n_bush', 'n_bushRed'], low: ['flower', 'canola', 'n_grass'], fc: ['#ff7a93', '#ffffff'] };
@@ -1189,7 +1216,7 @@ function fillGreens() {
   const tiles = U().tiles, o = occ(), V = villageCenter(), half = Math.ceil(landR) + 1, frac = v => v - Math.floor(v);
   const hs = (x, z, k = 0) => frac(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453);
   const dens = (x, z) => 0.5 + 0.28 * Math.sin(x * 0.62 + 1.3) * Math.cos(z * 0.81 - 0.4) + 0.22 * Math.sin((x - z) * 0.43 + 2.1);   // 숲이 몰리는 곳 (항상 같은 자리)
-  const pos = Object.entries(tiles).map(([k, d]) => { const [a, b] = kpos(k), s = span(d.preset) || 1; return [a + s / 2 + (d.ox || 0), b + s / 2 + (d.oz || 0), META[d.preset] && META[d.preset].cat === 'build' ? s / 2 + 1.05 : 0.5]; });
+  const pos = Object.entries(tiles).map(([k, d]) => { const [a, b] = kpos(k), s = span(d.preset) || 1; return [a + s / 2 + (d.ox || 0), b + s / 2 + (d.oz || 0), META[d.preset] && META[d.preset].cat === 'build' ? s / 2 + 0.85 : 0.5]; });
   let n = 0;
   for (let gx = -half; gx <= half; gx += 0.85) for (let gz = -half; gz <= half; gz += 0.85) {
     const x = gx + (hs(gx, gz) - 0.5) * 0.5, z = gz + (hs(gx, gz, 1) - 0.5) * 0.5;
@@ -1218,8 +1245,31 @@ const EDGE = {
   lane: { step: 0.5, off: 0.18, tree: 4.2, row: ['flower', 'n_grass', 'flower', 'flower', 'n_bush', 'flower'] },
   olle: { step: 0.42, off: 0.14, tree: 0, max: 1.7, row: ['flower', 'flower', 'n_grass'] }
 };
+/* 길가 가로등: 큰길은 약 2.4칸, 골목은 약 2.8칸마다 양쪽을 번갈아 (가까이 이미 있으면 건너뛰어요) */
+const LAMP_GAP = { main: 2.4, lane: 2.8, olle: 0 };
+function roadLamps(rd, kind) {
+  const gap = LAMP_GAP[kind], p = rd.p || [], w = rd.w || 0.5; if (!gap || p.length < 2) return 0;
+  const spots = Object.entries(U().tiles).map(([k, d]) => { const [a, b] = kpos(k), bd = META[d.preset] && META[d.preset].cat === 'build'; return [a + (bd ? span(d.preset) / 2 : 0.5) + (d.ox || 0), b + (bd ? span(d.preset) / 2 : 0.5) + (d.oz || 0), bd ? span(d.preset) / 2 + 0.15 : d.preset === 'bigTree' ? 0.5 : 0.14]; });
+  let n = 0, total = 0, next = gap * 0.55, side = 1;
+  for (let s = 1; s < p.length; s++) {
+    const [ax, az] = p[s - 1], [bx, bz] = p[s], L = Math.hypot(bx - ax, bz - az); if (L < 1e-3) continue;
+    const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux;
+    while (next - total < L) {
+      const t = next - total, cx = ax + ux * t, cz = az + uz * t;
+      for (const sd of [side, -side]) {
+        const x = cx + nx * sd * (w / 2 + 0.17), z = cz + nz * sd * (w / 2 + 0.17), a = Math.floor(x), b = Math.floor(z);
+        if (!cellOk(a, b) || landSD(x, z) > -0.6 || occ()[`${a},${b}`] || lampNear(x, z, gap * 0.6) || !offRoad(x, z, 0.1) || !spots.every(([sx, sz, r]) => Math.hypot(sx - x, sz - z) > r)) continue;
+        if (putW(x, z, 'p_lamp', rotToward(-nx * sd, -nz * sd))) { spots.push([x, z, 0.14]); n++; side = -sd; break; }
+      }
+      next += gap;
+    }
+    total += L;
+  }
+  return n;
+}
 function edgeRoad(rd, kind, rnd) {
-  const E = EDGE[kind], p = rd.p || [], w = rd.w || 0.5, tiles = U().tiles; if (p.length < 2) return 0;
+  const nl = roadLamps(rd, kind);
+  const E = EDGE[kind], p = rd.p || [], w = rd.w || 0.5, tiles = U().tiles; if (p.length < 2) return nl;
   const pal = [['#ff7a93', '#ffffff'], ['#ffd23f', '#ffffff'], ['#9b7bd0', '#ff7a93'], ['#ffffff', '#ffd23f']][Math.floor(rnd() * 4)];   // 길 하나는 두 가지 꽃 색으로 통일
   const spots = Object.entries(tiles).map(([k, d]) => { const [a, b] = kpos(k); return [a + 0.5 + (d.ox || 0), b + 0.5 + (d.oz || 0)]; });
   const freeSpot = (x, z, rad) => cellOk(Math.floor(x), Math.floor(z)) && !occ()[`${Math.floor(x)},${Math.floor(z)}`] && spots.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > rad)
@@ -1229,7 +1279,7 @@ function edgeRoad(rd, kind, rnd) {
     const [ax, az] = p[s - 1], [bx, bz] = p[s], L = Math.hypot(bx - ax, bz - az); if (L < 1e-3) continue;
     const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux;
     for (; dist < L; dist += E.step) {
-      const along = total + dist; if (E.max && along > E.max) return n;
+      const along = total + dist; if (E.max && along > E.max) return n + nl;
       const cx = ax + ux * dist, cz = az + uz * dist;
       if (along >= nextTree) {                                          // 가로수: 길에서 조금 더 떨어져서
         const x = cx + nx * treeSide * (w / 2 + 0.42), z = cz + nz * treeSide * (w / 2 + 0.42);
@@ -1246,7 +1296,7 @@ function edgeRoad(rd, kind, rnd) {
     }
     dist -= L; total += L;
   }
-  return n;
+  return n + nl;
 }
 const rotToward = (ux, uz) => Math.round(Math.atan2(uz, ux) / (Math.PI / 4));   // 소품의 +x(가로등 팔)가 (ux,uz)를 향하게
 function lampNear(x, z, R) { return Object.entries(U().tiles).some(([k, d]) => { if (d.preset !== 'p_lamp') return false; const [a, b] = kpos(k); return Math.hypot(a + 0.5 + (d.ox || 0) - x, b + 0.5 + (d.oz || 0) - z) < R; }); }
@@ -1262,7 +1312,7 @@ function makeMainRoad(CX, CZ, s, rnd) {                                // 섬 �
   const ring = [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.65, 0.65], [-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65]];
   const [MX, MZ] = landCenter(); let best = null;
   for (let x = Math.round(MX) - 7; x <= Math.round(MX) + 7; x += 0.5) for (let z = Math.round(MZ) - 7; z <= Math.round(MZ) + 7; z += 0.5) {
-    if (Math.hypot(x - CX, z - CZ) < s / 2 + 1.9) continue;
+    if (Math.hypot(x - CX, z - CZ) < s / 2 + 1.6) continue;
     if (!ring.every(([p, q]) => land(x + p, z + q) && !o[`${Math.floor(x + p)},${Math.floor(z + q)}`])) continue;
     const d = Math.hypot(x - MX, z - MZ); if (!best || d < best.d) best = { x, z, d };
   }
@@ -1274,7 +1324,7 @@ function makeMainRoad(CX, CZ, s, rnd) {                                // 섬 �
     while (len < maxLen) {
       dh = dh * 0.7 + (rnd() - 0.5) * 0.2; h += dh;                 // 완만하게 굽어요
       const hx = CX - x, hz = CZ - z, hd = Math.hypot(hx, hz);
-      if (hd < s / 2 + 1.4) { const away = Math.atan2(-hz, -hx), diff = Math.atan2(Math.sin(away - h), Math.cos(away - h)); h += diff * 0.35; }   // 첫 집은 비켜 가요
+      if (hd < s / 2 + 1.1) { const away = Math.atan2(-hz, -hx), diff = Math.atan2(Math.sin(away - h), Math.cos(away - h)); h += diff * 0.35; }   // 첫 집은 비켜 가요
       const nx = x + Math.cos(h) * 0.6, nz = z + Math.sin(h) * 0.6;
       if (!land(nx + Math.cos(h) * 0.7, nz + Math.sin(h) * 0.7)) break;
       x = nx; z = nz; len += 0.6; pts.push([x, z]);
@@ -1320,7 +1370,7 @@ function autoDecorate(i, j, preset, tile) {
   const moved = [];
   for (const rd of U().roads || []) {
     const p = rd.p || []; if (p.length < 2) continue; let ch = false;
-    p.forEach((q, k) => { if (k === 0 && rd.w < 0.5) return; const dx = q[0] - CX, dz = q[1] - CZ, d = Math.hypot(dx, dz), R = s / 2 + 0.55; if (d < R) { const ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0; q[0] = CX + ux * R; q[1] = CZ + uz * R; ch = true; } });
+    p.forEach((q, k) => { if (k === 0 && rd.w < 0.5) return; const dx = q[0] - CX, dz = q[1] - CZ, d = Math.hypot(dx, dz), R = s / 2 + 0.42; if (d < R) { const ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0; q[0] = CX + ux * R; q[1] = CZ + uz * R; ch = true; } });
     if (ch) moved.push(rd);
   }
   /* 방향: 가장 가까운 길 쪽을 8방향(45도) 중 가장 가까운 쪽으로 — 굽은 길을 따라 집들이 제각각 비스듬히 앉아요 */
@@ -1345,7 +1395,7 @@ function autoDecorate(i, j, preset, tile) {
     for (let k = 0; k < low; k++) putL(lx + jit(q * 1.2), lz + jit(q) + 0.06, pick(th.low), { sc: 0.7 + rnd() * 0.35, color: pick(th.fc) });
   };
   /* 담장 없이 건물에 바짝 붙여 자연스럽게: 뒤 모서리 한쪽엔 나무, 다른 쪽엔 덤불, 옆엔 덤불+꽃, 문 양옆엔 꽃 */
-  const e = s / 2 + 0.22, side = rnd() < 0.5 ? -1 : 1;
+  const e = s / 2 + 0.06, side = rnd() < 0.5 ? -1 : 1;                   // 건물이 작아진 만큼 마당도 바짝 (집들이 더 가까이 모여요)
   cluster(side * e, -e, { tall: 1, mid: 1, low: 1, q: 0.1 });
   { const q = rnd(), yard = q < 0.38 ? 'p_bed' : q < 0.64 ? 'p_veggie' : q < 0.8 ? 'p_pond' : q < 0.88 ? 'p_jars' : null;   // 뒤뜰: 꽃 화단·텃밭·작은 연못 (가끔 장독대)
     if (yard) { putL(-side * (e - 0.1), -e - 0.04, yard, { rot: 0 }); cluster(-side * (e + 0.12), -e + 0.28, { mid: 0, low: 2, q: 0.06 }); }
@@ -1354,14 +1404,14 @@ function autoDecorate(i, j, preset, tile) {
   const laundry = rnd() < 0.4;                                          // 옆마당 빨래줄 (가끔)
   if (rnd() < 0.5) { putL(-side * (e + 0.16), 0.1, 'p_bed', { rot: 2 }); cluster(-side * (e + 0.02), 0.5, { mid: 1, low: 1, q: 0.05 }); }   // 옆마당 꽃 화단
   else cluster(-side * (e + 0.02), 0.15, { mid: 1, low: 2, q: 0.08 });
-  if (laundry) putL(side * (e + 0.3), 0, 'p_laundry', { rot: 2 }); else cluster(side * (e + 0.02), 0.1, { mid: 1, low: 2, q: 0.08 });
-  putL(side * 0.3, s / 2 + 0.32, 'p_mail', { rot: 0 });                // 문 옆 빨간 우체통
-  putL(-side * 0.32, s / 2 + 0.24, 'p_pots', { rot: 0 });              // 문 다른 쪽엔 화분
+  if (laundry) putL(side * (e + 0.22), 0, 'p_laundry', { rot: 2 }); else cluster(side * (e + 0.02), 0.1, { mid: 1, low: 2, q: 0.08 });
+  putL(side * 0.26, s / 2 + 0.16, 'p_mail', { rot: 0 });                // 문 옆 빨간 우체통
+  putL(-side * 0.28, s / 2 + 0.1, 'p_pots', { rot: 0 });              // 문 다른 쪽엔 화분
   cluster(-s / 2 + 0.05, e - 0.02, { mid: 0, low: 3, q: 0.1 }); cluster(s / 2 - 0.05, e - 0.02, { mid: 0, low: 3, q: 0.1 });
-  [-1, 1].forEach(sd => { putL(sd * 0.39, s / 2 + 0.5, 'p_picket', { rot: 0 }); putL(sd * 0.65, s / 2 + 0.26, 'p_picket', { rot: 2 }); });   // 앞마당 흰 울타리 (문 앞 길은 열어 둬요)
+  [-1, 1].forEach(sd => { putL(sd * 0.34, s / 2 + 0.32, 'p_picket', { rot: 0 }); putL(sd * 0.55, s / 2 + 0.12, 'p_picket', { rot: 2 }); });   // 앞마당 흰 울타리 (문 앞 길은 열어 둬요)
   /* 올레: 문에서 곧게 나와 부드럽게 휘며 가장 가까운 길(다른 집 올레도 포함)에 닿아요. 집에 막히면 다음 길로. 멀면 골목만큼 넓게 */
   const roads = u.roads || (u.roads = []);
-  const door = W(0, s / 2 + 0.05), out = W(0, s / 2 + 0.4), fx = sn, fz = cs, added = [];
+  const door = W(0, s / 2 - 0.05), out = W(0, s / 2 + 0.28), fx = sn, fz = cs, added = [];
   const o2 = occ(), mineK = new Set(cellsOf(i, j, s));
   const bez = (p0, p1, p2, n) => Array.from({ length: n }, (_, k) => { const t = (k + 1) / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, d = t * t; return [a * p0[0] + b * p1[0] + d * p2[0], a * p0[1] + b * p1[1] + d * p2[1]]; });
   const solid = Object.entries(tiles).filter(([k, d]) => d.preset === 'p_well' || d.preset === 'p_pond').map(([k, d]) => { const [a, b] = kpos(k); return [a + 0.5 + (d.ox || 0), b + 0.5 + (d.oz || 0), META[d.preset].fit * (d.scale || 1) / 2 + 0.25]; });   // 우물·연못은 올레가 비켜 가요
@@ -1430,7 +1480,7 @@ function renderInv() {
   list.forEach(k => {
     const a = avail(k), b = document.createElement('button');
     b.className = 'it' + (k === selected && !selectedItem ? ' on' : '') + (a <= 0 ? ' zero' : '');
-    b.innerHTML = `<span class="ic">${ICON[k]}</span><span class="nm">${PRESETS[k].name}${span(k) > 1 ? ' <small>(2x2)</small>' : ''}</span><span class="ct">x${a}</span>`;
+    b.innerHTML = `<span class="ic">${ICON[k]}</span><span class="nm">${PRESETS[k].name}${span(k) > 1 ? ' <small>(2x2)</small>' : ''}</span><span class="ct">${a === Infinity ? '기본' : 'x' + a}</span>`;
     b.onclick = () => { if (a <= 0) { setHint('남은 아이템이 없어요. 섬에서 보관하거나 더 모아 보세요.'); return; } selected = selected === k && !selectedItem ? null : k; selectedItem = null; roadTool = terrainTool = null; moving = null; exitEdit(); closeItem(); refreshUI(); };
     $('inv').appendChild(b);
   });
@@ -1684,6 +1734,14 @@ function renderPop() {
       </div>
       ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
   }
+  if (editing && draft && draft.nameOnly) {                              // 오름 이름 짓기: 이름 칸 하나만 작게
+    pop.innerHTML = `<div class="pb ed"><div class="pt">${ICON[key]} 이 오름의 이름을 지어 주세요</div>
+      <input type="text" id="eName" maxlength="20" placeholder="예: 우리동네 오름" value="${esc(draft.name)}">
+      <div class="small">섬 위에 이름표로 떠 있어요 · 나중에 ✏️ 편집에서 바꿀 수 있어요</div>
+      <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">나중에</button></div></div>`;
+    const el = $('eName'); el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pop.querySelector('[data-act="save"]').click(); } };
+    return;
+  }
   pop.innerHTML = `<div class="ph">${photo}</div>${gal}${body}`;
 }
 const MAXP = 10, photosOf = d => (Array.isArray(d.photos) && d.photos.length ? d.photos : (d.photo ? [{ s: d.photo, k: 'out', c: '' }] : []));
@@ -1700,6 +1758,27 @@ function openItem(key) {
   exitEdit(); openKey = key; selected = null; moving = null; editing = false; showSw = false; draft = null; galIdx = 0;
   renderPop(); refreshUI();
 }
+function askName(k) {                                                  // 이름 짓기: 편집 창을 열고 이름 칸에 바로 글을 쓸 수 있게
+  const d = U().tiles[k]; if (!d) return; openKey = k;
+  editing = true; draft = { nameOnly: true, name: d.name || '', region: d.region || '', text: d.memo || '', line: d.line || '', mood: d.mood || '', weather: d.weather || '', who: d.who || '', priv: !!d.priv, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop();
+  const el = $('eName'); if (el) setTimeout(() => { el.focus(); el.select(); }, 30);
+  setHint('⛰️ 오름 이름을 지어 주세요 — 섬 위에 이름표로 보여요');
+}
+/* 보관함·상점 줄: 마우스로 옆으로 끌거나 휠을 굴리면 가로로 넘어가요 (터치는 원래대로 손가락으로 밀어요) */
+function dragScroll(el) {
+  let st = null, moved = false;
+  el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button !== 0 || el.scrollWidth <= el.clientWidth + 2) return; st = { x: e.clientX, l: el.scrollLeft, id: e.pointerId, v: 0, t: performance.now() }; moved = false; });
+  el.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x;
+    if (!moved && Math.abs(dx) > 6) { moved = true; el.classList.add('hdrag'); try { el.setPointerCapture(st.id); } catch (_) {} }
+    if (moved) { const now = performance.now(), nl = st.l - dx; st.v = (nl - el.scrollLeft) / Math.max(1, now - st.t); st.t = now; el.scrollLeft = nl; }
+  });
+  const end = () => { if (!st) return; el.classList.remove('hdrag'); if (moved) { let v = st.v * 16; const glide = () => { if (Math.abs(v) < 0.5) return; el.scrollLeft += v; v *= 0.92; requestAnimationFrame(glide); }; requestAnimationFrame(glide); } st = null; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // 끌고 난 뒤에는 아이템이 눌리지 않게
+  el.addEventListener('wheel', e => { if (el.scrollWidth <= el.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
+}
+['inv', 'shop', 'roadBox', 'terrBox'].forEach(id => { const el = document.getElementById(id); if (el) dragScroll(el); });
 function closeItem() { openKey = null; editing = false; draft = null; $('pop').style.display = 'none'; updateRing(); }
 function updatePop() {
   const pop = $('pop');
@@ -1752,7 +1831,7 @@ $('pop').addEventListener('click', e => {
     if (draft.name.trim()) { d.name = draft.name.trim().slice(0, 20); if (d.itemId) { const it0 = U().items.find(i => i.id === d.itemId); if (it0) it0.name = d.name; } }
     Object.assign(d, { line: draft.line.trim().slice(0, 40), mood: draft.mood, weather: draft.weather, who: draft.who.trim().slice(0, 30) }); if (draft.priv) d.priv = true; else delete d.priv;
     if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) { Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); if (d.priv) it.priv = true; else delete it.priv; } }
-    editing = false; draft = null; galIdx = 0; const lmGot = checkLandmarks(); save(); renderPop();
+    editing = false; draft = null; galIdx = 0; const lmGot = checkLandmarks(); save(); if (FREE.has(d.preset)) rebuild(); renderPop();   // 오름 이름표를 바로 바꿔요
     toast(lmGot.length ? `<b>💾 저장했어요</b><br>📍 기록한 명소 → ${lmGot.map(k => PRESETS[k].name).join(', ')} 지형을 받았어요` : '<b>💾 저장했어요</b>'); if (lmGot.length) refreshUI(); }
 });
 
@@ -2076,6 +2155,7 @@ addEventListener('pointerup', e => {
     const k = freeKey(u.i, u.j), pk = selected; tiles[k] = newTile(); if (META[pk].cat === 'build') flattenUnder(u.i, u.j, span(pk)); waterfallHill(k);
     const ad = selectedItem ? autoDecorate(u.i, u.j, pk, tiles[k]) : null;                // 추억(사진 아이템)을 놓으면 주변을 저절로 꾸며요
     if (selectedItem || avail(pk) <= 0) selected = selectedItem = null; save(); rebuild(); clearHL(); openItem(k);
+    if (FREE.has(pk)) askName(k);                                      // 오름은 놓자마자 이름을 지어요
     if (ad && ad.n) toast(`<b>🌿 주변을 '${ad.theme}' 느낌으로 꾸몄어요</b><br><span class="small">장식 ${ad.n}개 · 마음에 안 들면 ↩️ 되돌리기 한 번으로 취소돼요</span>`);
   } else { closeItem(); refreshUI(); if (u.tile) walkTo(groundPt(e)); }          // 빈 땅을 누르면 내 캐릭터가 걸어가요
 });
@@ -2582,7 +2662,8 @@ $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하
 renderUsers(); buildIsland(); rebuild(); refreshUI(); renderSync();
 if (viewMode) loadView(); else pushSync();
 loadVisit();
-if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
+if (window.__flowers && !viewMode) { save(); refreshUI(); toast('<b>🌸 제주 꽃 축제 꽃들이 도착했어요!</b><br><span class="small">왕벚나무·수국·메밀꽃밭·핑크뮬리·억새·철쭉 — 보관함 > 장식에서 꺼내 보세요</span>'); }
+else if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
 gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
 window.app = { canPlace, cellOk, occ, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>

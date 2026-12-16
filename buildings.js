@@ -58,7 +58,7 @@ const PRESETS = {
   kiosk:      { type:"house", name:"청록 문 노란 카페", color:"#d9d27c", floors:1, width:2.5, depth:2.1, wallHeight:2.1, roof:"flat", wallColor:"#ddd57e", roofColor:"#d6cf78", wallMaterial:"plaster", windows:1, chimney:false, panels:true, panelStyle:"metal", panelColor:"#9fabaa", frontOpening:true, doorColor:"#6cc3b8", steps:true, bigWindow:false, sideWindows:0, bushes:false, sideFace:"right", sideAwning:true, sideSlab:true, sidePipe:true },
   cafe:       { type:"house", name:"바다 앞 카페", color:"#f4efe6", floors:2, width:3.6, depth:2.6, roof:"flat", wallColor:"#f4efe6", roofColor:"#6b7f8c", wallMaterial:"plaster", windows:3, chimney:false },
   lighthouse: { type:"lighthouse", name:"하얀 등대", color:"#ffffff", height:4.5, stripeColor:"#d9453d" },
-  oreum:      { type:"oreum", name:"구름 쓴 오름", color:"#5a9e5c", height:2.2, peakColor:"#8cc77d", cloud:true },
+  oreum:      { type:"oreum", name:"아기자기 오름", color:"#5a9e5c", height:2.2, peakColor:"#8cc77d", cloud:true },
   hallasan:   { type:"hallasan", name:"눈 덮인 한라산", color:"#62ad6e", peakColor:"#f4f8f6", cloud:true },
   seongsan:   { type:"seongsan", name:"성산일출봉", color:"#8a7a66" },
   sanbang:    { type:"sanbang", name:"산방산", color:"#8f877a" },
@@ -67,6 +67,12 @@ const PRESETS = {
   waterfall:  { type:"waterfall", name:"시원한 폭포", color:"#63c4dc" },
   flower:     { type:"flower", name:"동백꽃", color:"#ff7a93" },
   canola:     { type:"canola", name:"유채꽃밭", color:"#ffd23f" },
+  cherry:     { type:"cherry", name:"왕벚나무", color:"#ffb7cf" },
+  hydrangea:  { type:"hydrangea", name:"수국", color:"#8fa8ff" },
+  buckwheat:  { type:"buckwheat", name:"메밀꽃밭", color:"#ffffff" },
+  pinkMuhly:  { type:"pinkMuhly", name:"핑크뮬리", color:"#f59cc4" },
+  silverGrass:{ type:"silverGrass", name:"억새", color:"#efe3c4" },
+  azalea:     { type:"azalea", name:"철쭉", color:"#ff5fa2" },
   wall:       { type:"wall", name:"제주 돌담", color:"#4a4a52" },
   hedge:      { type:"hedge", name:"풀 담장", color:"#5fb84a" },
   bigTree:    { type:"bigTree", name:"큰 팽나무", color:"#87c951" },
@@ -139,7 +145,7 @@ function buildCode(f) {
 function sanitize(r) {
   if (r && r.type === 'code') return { type: 'code', name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc'), code: String(r.code || '').slice(0, 24000), json: r.json && typeof r.json === 'object' ? r.json : undefined };
   if (r && r.type === 'nat') return { type: 'nat', model: pick(r.model, Object.keys(NATURE), 'n_stone'), name: String(r.name || '자연 장식').slice(0, 20), color: '#8fb98a' };
-  const type = pick(r.type, ['house','lighthouse','oreum','hallasan','seongsan','sanbang','yongmeori','jusang','waterfall','flower','canola','wall','hedge','bigTree','treeBench','p_well','p_lamp','p_jars','p_sign','p_mail','p_laundry','p_bench','p_bed','p_veggie','p_pond','p_pots','p_picket','p_topiary','s_tree','s_bush','s_rock','pony','cat','dog','chicken'], 'house');
+  const type = pick(r.type, ['house','lighthouse','oreum','hallasan','seongsan','sanbang','yongmeori','jusang','waterfall','flower','canola','cherry','hydrangea','buckwheat','pinkMuhly','silverGrass','azalea','wall','hedge','bigTree','treeBench','p_well','p_lamp','p_jars','p_sign','p_mail','p_laundry','p_bench','p_bed','p_veggie','p_pond','p_pots','p_picket','p_topiary','s_tree','s_bush','s_rock','pony','cat','dog','chicken'], 'house');
   const o = { type, name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc') };
   if (type === 'house') Object.assign(o, {
     floors: Math.round(num(r.floors, 1, 3, 1)), width: num(r.width, 2, 4.5, 3), depth: num(r.depth, 2, 3.5, 2.5),
@@ -985,9 +991,9 @@ const softStone = (K, r, sx, sy, sz, x, z, seed, moss = 0.95) => K.add(lumpy(new
   return groundAO(out, py);
 });
 /* 꽃 한 송이: 꽃잎 다섯 장 + 노란 꽃술 (+ 줄기) */
-function softBloom(K, x, y, z, petal, s = 1, stem = 0) {
+function softBloom(K, x, y, z, petal, s = 1, stem = 0, light = '#fffafc', lk = 0.45) {
   if (stem) K.add(new THREE.CylinderGeometry(0.008 * s, 0.01 * s, stem, 6).translate(x, y - stem / 2, z), (px, py, pz, nx, ny, nz, out) => out.copy(scol('#4e913f')));
-  for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2 + x * 7; K.add(new THREE.SphereGeometry(0.024 * s, 6, 4).scale(1, 0.32, 0.62).rotateY(-a).translate(x + Math.cos(a) * 0.024 * s, y, z + Math.sin(a) * 0.024 * s), (px, py, pz, nx, ny, nz, out) => grad(petal, '#fffafc', 0.3 + ny * 0.45, out)); }
+  for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2 + x * 7; K.add(new THREE.SphereGeometry(0.024 * s, 6, 4).scale(1, 0.32, 0.62).rotateY(-a).translate(x + Math.cos(a) * 0.024 * s, y, z + Math.sin(a) * 0.024 * s), (px, py, pz, nx, ny, nz, out) => grad(petal, light, 0.3 + ny * lk, out)); }
   K.add(new THREE.SphereGeometry(0.013 * s, 6, 4).translate(x, y + 0.008 * s, z), (px, py, pz, nx, ny, nz, out) => grad('#e9a21f', '#ffe27a', 0.5 + ny * 0.5, out));
 }
 
@@ -1037,6 +1043,37 @@ const buildSoftCanola = softVar('canola', 2, (v, p) => { const K = kit(), c = p.
   for (let i = 0; i < 16; i++) { const a = i * 2.4 + v, r = 0.06 + (i % 5) * 0.1, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.22 + (i % 3) * 0.05;
     K.add(new THREE.CylinderGeometry(0.01, 0.012, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => out.copy(scol('#4e913f')));
     for (let q = 0; q < 3; q++) ball(K, 0.036, x + Math.cos(q * 2.1) * 0.03, h + (q % 2) * 0.025, z + Math.sin(q * 2.1) * 0.03, '#e8a810', c, 6); }
+  return K.done(); });
+/* ---------- 제주 꽃 축제의 꽃들 ----------
+   왕벚나무(제주왕벚꽃축제) · 수국(여름 수국길) · 메밀꽃밭(가을 메밀꽃) · 핑크뮬리 · 억새(새별오름 억새) · 철쭉(한라산 철쭉) */
+const buildSoftCherry = softVar('cherry', 2, (v, p) => softTreeGeo(v, { seed: 21, dark: '#cf5f8e', light: p.color && p.color !== '#ffb7cf' ? p.color : '#ffd3e5', r: 0.31, h: 0.7 }));
+const buildSoftHydrangea = softVar('hydrangea', 3, (v, p) => { const K = kit(), c = [p.color || '#8fa8ff', '#c4a3ff', '#ff9fc6'][v], s = v * 5 + 1;
+  const P = [[0.16, 0, 0.12, 0]]; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + v; P.push([0.11, Math.cos(a) * 0.16, 0.08, Math.sin(a) * 0.14]); }
+  puffs(K, P, '#1f5e36', '#8fcf58', 0, 0.3, s);
+  [[0, 0.3, 0, 0.11], [0.17, 0.22, 0.06, 0.09], [-0.15, 0.23, 0.08, 0.09], [0.05, 0.2, -0.17, 0.085], [-0.08, 0.18, -0.12, 0.08], [0.12, 0.17, 0.16, 0.08]].forEach(([x, y, z, r], k) => {   // 동그란 꽃송이 (작은 꽃 여러 개)
+    for (let q = 0; q < 16; q++) { const e = Math.asin(1 - (q + 0.5) / 16 * 1.4), a = q * 2.4 + k, cx = x + Math.cos(a) * Math.cos(e) * r, cy = y + Math.sin(e) * r * 0.9, cz = z + Math.sin(a) * Math.cos(e) * r;
+      if (cy < y - r * 0.3) continue; ball(K, r * 0.36, cx, cy, cz, new THREE.Color(c).multiplyScalar(0.62).getStyle(), new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.35).getStyle(), 7); } });
+  return K.done(); });
+const buildSoftBuckwheat = softVar('buckwheat', 2, (v, p) => { const K = kit(), c = p.color || '#ffffff', P = [];
+  for (let k = 0; k < 9; k++) { const a = k * 2.4 + v, r = 0.12 + (k % 4) * 0.12; P.push([0.11 + shash(k, v) * 0.03, Math.cos(a) * r, 0.03, Math.sin(a) * r]); }
+  puffs(K, P, '#2f7a3a', '#9ad460', -0.08, 0.14, v + 3, 12);
+  for (let i = 0; i < 20; i++) { const a = i * 2.4 + v, r = 0.04 + (i % 5) * 0.085, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.13 + (i % 3) * 0.035;
+    K.add(new THREE.CylinderGeometry(0.009, 0.011, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => grad('#4e913f', '#c0605a', py / h, out));   // 메밀은 줄기가 붉어요
+    for (let q = 0; q < 8; q++) ball(K, 0.032, x + Math.cos(q * 2.4) * 0.05 * ((q % 3) / 2 + 0.3), h + (q % 3) * 0.02, z + Math.sin(q * 2.4) * 0.05 * ((q % 3) / 2 + 0.3), '#d9d0d6', c, 6); }
+  return K.done(); });
+const buildSoftPinkMuhly = softVar('pinkMuhly', 2, (v, p) => { const K = kit(), c = p.color || '#f59cc4', P = [];
+  for (let k = 0; k < 6; k++) { const a = k * 2.4 + v * 1.3, r = k ? 0.17 + (k % 3) * 0.06 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r; tuft(K, x, z, 6, 0.09, k + v);
+    for (let q = 0; q < 6; q++) { const b = q * 2.4 + k, rr = q ? 0.06 : 0; P.push([0.055 + shash(q, k + v) * 0.025, x + Math.cos(b) * rr, 0.13 + (q ? 0 : 0.05) + shash(k, q) * 0.04, z + Math.sin(b) * rr]); } }
+  puffs(K, P, new THREE.Color(c).multiplyScalar(0.72).getStyle(), new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.4).getStyle(), 0.06, 0.26, v + 11, 12);   // 분홍 안개처럼 몽실몽실
+  return K.done(); });
+const buildSoftSilverGrass = softVar('silverGrass', 2, (v, p) => { const K = kit();
+  [[0, 0], [0.16, 0.08], [-0.14, 0.1], [0.05, -0.15], [-0.08, -0.08]].slice(0, 4 + v).forEach(([x, z], k) => silverTuft(K, x, 0, z, 0.36 + shash(k, v) * 0.08, k * 3 + v, p.color || '#efe3c4'));
+  return K.done(); });
+const buildSoftAzalea = softVar('azalea', 2, (v, p) => { const K = kit(), c = p.color === '#ff5fa2' || !p.color ? '#c4105f' : p.color, s = v * 7 + 4, P = [[0.17, 0, 0.13, 0]];
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + v * 0.5; P.push([0.11 + shash(k, s) * 0.03, Math.cos(a) * 0.17, 0.09 + shash(k, s + 1) * 0.04, Math.sin(a) * 0.15]); }
+  P.push([0.11, 0.03, 0.25, 0.02]);
+  puffs(K, P, '#1f5a34', '#7fbf50', 0, 0.36, s);
+  P.forEach(([r, x, y, z], k) => { for (let q = 0; q < 4; q++) { const a = shash(k, q + s) * 6.28, e = 0.25 + shash(q, k + s) * 0.9, dx = Math.cos(a) * Math.cos(e), dy = Math.sin(e), dz = Math.sin(a) * Math.cos(e); if (y + dy * r < 0.1) continue; softBloom(K, x + dx * r * 0.98, y + dy * r * 0.98, z + dz * r * 0.98, c, 1.6, 0, '#ff9cc8', 0.25); } });   // 덤불을 뒤덮은 분홍 꽃
   return K.done(); });
 /* 원뿔 정원수: 작은 기둥 위에 아래 큰 덩이부터 점점 작은 덩이를 쌓은 둥근 원뿔 */
 const buildSoftTopiary = softVar('p_topiary', 1, () => { const K = kit();
@@ -1123,25 +1160,49 @@ function softMount(K, prof, seg, fn, amp = 0.025, seed = 3, rmod = null, ymod = 
   return K.add(mergeVertices(geo), fn);
 }
 const softCloud = (K, list) => puffs(K, list, '#dfe7f1', '#ffffff', list[0][2] - 0.4, list[0][2] + 0.5, 11, 14);
-/* 오름: 둥근 원뿔 꼭대기에 얕은 굼부리, 산자락을 감아 오르는 오솔길, 기슭의 덤불·나무 */
-const buildSoftOreum = softP('oreum', p => {
-  const K = kit(), H = (p.height || 2.2) * 0.95, Rw = 2 * (p.wide || 1.3), g = new THREE.Group();
-  const prof = [[Rw, 0], [Rw * 0.9, H * 0.12], [Rw * 0.74, H * 0.34], [Rw * 0.56, H * 0.6], [Rw * 0.42, H * 0.82], [Rw * 0.33, H * 0.96], [Rw * 0.26, H], [Rw * 0.18, H * 0.95], [Rw * 0.08, H * 0.86], [0, H * 0.84]];
-  softMount(K, prof, 72, (x, y, z, nx, ny, nz, out) => {
+/* 억새 한 포기: 가는 잎 여러 장 + 끝에 고개 숙인 은빛 이삭 */
+function silverTuft(K, x, y, z, h, seed, plume = '#f4ead0') {
+  tuft(K, x, z, 7, h * 0.55, seed);
+  for (let k = 0; k < 4; k++) { const a = shash(seed, k + 9) * Math.PI * 2, lean = 0.18 + shash(k, seed + 4) * 0.25, hh = h * (0.85 + shash(k + 2, seed) * 0.3), dx = Math.cos(a) * lean * hh * 0.5, dz = Math.sin(a) * lean * hh * 0.5;
+    K.add(new THREE.CylinderGeometry(0.004, 0.007, hh, 4).translate(0, hh / 2, 0).rotateZ(-Math.cos(a) * lean).rotateX(Math.sin(a) * lean).translate(x, y - 0.01, z), (px, py, pz, nx, ny, nz, out) => grad('#7a8f4a', '#d9c98f', (py - y) / hh, out));
+    K.add(lumpy(new THREE.SphereGeometry(h * 0.09, 8, 6), 0.12, seed + k).scale(0.7, 2.1, 0.7).rotateZ(-Math.cos(a) * (lean + 0.5)).rotateX(Math.sin(a) * (lean + 0.5)).translate(x + dx * 1.25, y + hh * 0.97, z + dz * 1.25), (px, py, pz, nx, ny, nz, out) => grad('#c9b48a', plume, 0.4 + ny * 0.6, out)); }
+}
+/* 오름: 동글동글한 초록 언덕. 꼭대기엔 얕은 굼부리와 작은 이름 표지판,
+   나무 계단 오솔길이 빙글 감아 오르고, 비탈엔 억새, 기슭엔 덤불과 꽃이 피어 있어요.
+   이름은 섬마다 달라도 모양은 같으니 이름을 빼고 한 번만 만들어요. */
+const buildSoftOreumBody = softP('oreum', p => {
+  const K = kit(), H = (p.height || 2.2) * 1.05, Rw = 1.75 * (p.wide || 1.3), g = new THREE.Group();
+  const prof = [[Rw, 0], [Rw * 0.97, H * 0.1], [Rw * 0.88, H * 0.32], [Rw * 0.72, H * 0.58], [Rw * 0.53, H * 0.82], [Rw * 0.37, H * 0.96], [Rw * 0.29, H], [Rw * 0.21, H * 0.97], [Rw * 0.1, H * 0.9], [0, H * 0.89]];
+  const rAt = y => { for (let i = 0; i < 6; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1]; if (y <= y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return prof[6][0]; };
+  const pathA = t => Math.PI * 0.5 - t * 6.0;                                       // 앞(카메라 쪽)에서 시작해 감아 올라가요
+  softMount(K, prof, 128, (x, y, z, nx, ny, nz, out) => {
     const r = Math.hypot(x, z), t = y / H, a = Math.atan2(z, x);
-    grad('#2c6f3a', '#c3e57e', t * 0.85 + ny * 0.25, out);
-    if (r < Rw * 0.24 && t > 0.8) out.multiplyScalar(0.78);                                   // 굼부리 안쪽은 그늘
-    const tr = Math.abs(((a + t * 6.0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI);   // 감아 오르는 오솔길
-    if (tr < 0.09 && t > 0.04 && t < 0.97) out.lerp(scol('#ead9ad'), 0.75 * (1 - tr / 0.09));
-    out.multiplyScalar(0.94 + 0.12 * snoise(x * 1.3, y * 1.3, z * 1.3));
+    grad('#3f8a45', '#d6f08e', t * 0.8 + ny * 0.3, out);
+    out.multiplyScalar(0.95 + 0.06 * Math.sin(y * 9 + snoise(x, y, z) * 2));       // 부드러운 풀 결 줄무늬
+    if (r < Rw * 0.27 && t > 0.84) out.lerp(scol('#8fcf63'), 0.5).multiplyScalar(0.86);   // 굼부리 안쪽
+    const d = Math.abs(((a - pathA(t)) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+    if (d < 0.2 && t > 0.02 && t < 0.97) out.lerp(scol('#f1dfae'), 0.92 * sclamp((0.2 - d) / 0.07));
+    out.multiplyScalar(0.95 + 0.1 * snoise(x * 1.3, y * 1.3, z * 1.3));
     return groundAO(out, y);
-  });
-  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + 0.4, rr = Rw * (0.98 + shash(k, 2) * 0.06), x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-    if (k % 3 === 0) { taperTube(K, [[x, 0, z], [x, 0.28, z]], 0.05, 0.03, bark, 3, 8); puffs(K, [[0.2, x, 0.42, z], [0.14, x + 0.12, 0.34, z + 0.05], [0.13, x - 0.1, 0.36, z - 0.06]], '#25663a', '#cdee78', 0.2, 0.62, k + 5, 12); }
-    else puffs(K, [[0.15 + shash(k) * 0.05, x, 0.08, z], [0.11, x + 0.12, 0.06, z + 0.06]], '#25663a', '#b8e46a', 0, 0.25, k + 9, 12); }
-  if (p.cloud) softCloud(K, [[0.5, 0.2, H + 0.75, 0], [0.38, 0.65, H + 0.7, 0.1], [0.36, -0.25, H + 0.68, 0], [0.34, 0.3, H + 0.85, -0.2]]);
+  }, 0.018);
+  const wood = (px, py, pz, nx, ny, nz, out) => grad('#7a5536', '#c99a62', 0.4 + ny * 0.5, out);
+  for (let q = 1; q < 24; q++) { const t = q / 24 * 0.95, y = t * H, a = pathA(t) - 0.13, r = rAt(y) * 1.0 + 0.02;   // 오솔길 바깥쪽 나무 말뚝
+    K.add(new THREE.CylinderGeometry(0.028, 0.034, 0.2, 6).translate(Math.cos(a) * r, y + 0.07, Math.sin(a) * r), wood); }
+  const ta = pathA(0.97) - 0.05, tr = Rw * 0.3, tx = Math.cos(ta) * tr, tz = Math.sin(ta) * tr;   // 꼭대기 이름 표지판
+  K.add(new THREE.CylinderGeometry(0.035, 0.04, 0.5, 6).translate(tx, H + 0.22, tz), wood);
+  K.add(new RoundedBoxGeometry(0.46, 0.22, 0.05, 2, 0.03).rotateY(-ta + Math.PI / 2).translate(tx, H + 0.42, tz), (px, py, pz, nx, ny, nz, out) => grad('#b9834e', '#f0cf96', 0.5 + ny * 0.4, out));
+  for (let k = 0; k < 10; k++) { const t = 0.3 + shash(k, 7) * 0.5, a = k * 2.3 + 0.6, y = t * H, r = rAt(y) * 0.97;   // 비탈의 억새
+    if (Math.abs(((a - pathA(t)) % 6.283 + 9.42) % 6.283 - 3.14) < 0.4) continue; silverTuft(K, Math.cos(a) * r, y, Math.sin(a) * r, 0.5, k + 3); }
+  const FL = ['#ffd23f', '#ff8fb1', '#ffffff', '#ffb35c'];
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + 0.2, rr = Rw * (1.0 + shash(k, 2) * 0.05), x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if (Math.abs(((a - pathA(0)) % 6.283 + 9.42) % 6.283 - 3.14) < 0.3) continue;   // 오솔길 입구는 비워 둬요
+    if (k % 4 === 0) { taperTube(K, [[x, 0, z], [x, 0.3, z]], 0.05, 0.03, bark, 3, 8); puffs(K, [[0.22, x, 0.46, z], [0.15, x + 0.13, 0.37, z + 0.05], [0.14, x - 0.11, 0.39, z - 0.06]], '#25663a', '#cdee78', 0.2, 0.66, k + 5, 12); }
+    else { puffs(K, [[0.16 + shash(k) * 0.05, x, 0.09, z], [0.12, x + 0.13, 0.07, z + 0.06]], '#25663a', '#b8e46a', 0, 0.27, k + 9, 12);
+      for (let f = 0; f < 3; f++) softBloom(K, x + Math.cos(f * 2.1 + k) * 0.12, 0.25 + (f % 2) * 0.04, z + Math.sin(f * 2.1 + k) * 0.12, FL[(k + f) % 4], 2.6); } }
+  if (p.cloud) softCloud(K, [[0.42, Rw * 0.55, H + 0.95, -0.3], [0.32, Rw * 0.55 + 0.4, H + 0.9, -0.2], [0.3, Rw * 0.55 - 0.32, H + 0.88, -0.3], [0.28, Rw * 0.55 + 0.1, H + 1.1, -0.45]]);
   g.add(K.done()); return g;
 });
+const buildSoftOreum = p => buildSoftOreumBody({ ...p, name: '' });
 /* 한라산: 넓게 퍼진 방패 모양 — 기슭 숲 → 바위 → 눈 덮인 정상, 백록담, 산자락의 작은 오름들 */
 const buildSoftHallasan = softP('hallasan', p => {
   const K = kit(), g = new THREE.Group();
@@ -1457,16 +1518,18 @@ function softify(g, p) {
   return out;
 }
 
-const BUILDERS = { s_tree: buildSoftTree, s_bush: buildSoftBush, s_rock: buildSoftRock, p_picket: softP('p_picket', buildPicket), p_topiary: buildSoftTopiary, p_bed: softP('p_bed', buildBed), p_veggie: softP('p_veggie', buildVeggie), p_pond: softP('p_pond', buildPond), p_pots: softP('p_pots', buildPots), p_well: softP('p_well', buildWell), p_lamp: softP('p_lamp', buildLamp), p_jars: softP('p_jars', buildJars), p_sign: softP('p_sign', buildSign), p_mail: softP('p_mail', buildMailbox), p_laundry: softP('p_laundry', buildLaundry), p_bench: softP('p_bench', buildBench), bigTree: buildSoftBigTree, treeBench: softP('treeBench', buildTreeBench), hedge: buildSoftHedge, flower: buildSoftFlower, canola: buildSoftCanola, wall: buildSoftWall, cat: softLive(buildCat), dog: softLive(buildDog), chicken: softLive(buildChicken), pony: softLive(buildPony), nat: buildNat, code: buildCode, house: buildHouse, lighthouse: softP('lighthouse', buildLighthouse), oreum: buildSoftOreum, seongsan: buildSeongsan, sanbang: buildSanbang, yongmeori: buildYongmeori, jusang: buildJusang, waterfall: buildWaterfall, hallasan: buildSoftHallasan };
+const BUILDERS = { s_tree: buildSoftTree, s_bush: buildSoftBush, s_rock: buildSoftRock, p_picket: softP('p_picket', buildPicket), p_topiary: buildSoftTopiary, p_bed: softP('p_bed', buildBed), p_veggie: softP('p_veggie', buildVeggie), p_pond: softP('p_pond', buildPond), p_pots: softP('p_pots', buildPots), p_well: softP('p_well', buildWell), p_lamp: softP('p_lamp', buildLamp), p_jars: softP('p_jars', buildJars), p_sign: softP('p_sign', buildSign), p_mail: softP('p_mail', buildMailbox), p_laundry: softP('p_laundry', buildLaundry), p_bench: softP('p_bench', buildBench), bigTree: buildSoftBigTree, treeBench: softP('treeBench', buildTreeBench), hedge: buildSoftHedge, flower: buildSoftFlower, canola: buildSoftCanola, cherry: buildSoftCherry, hydrangea: buildSoftHydrangea, buckwheat: buildSoftBuckwheat, pinkMuhly: buildSoftPinkMuhly, silverGrass: buildSoftSilverGrass, azalea: buildSoftAzalea, wall: buildSoftWall, cat: softLive(buildCat), dog: softLive(buildDog), chicken: softLive(buildChicken), pony: softLive(buildPony), nat: buildNat, code: buildCode, house: buildHouse, lighthouse: softP('lighthouse', buildLighthouse), oreum: buildSoftOreum, seongsan: buildSeongsan, sanbang: buildSanbang, yongmeori: buildYongmeori, jusang: buildJusang, waterfall: buildWaterfall, hallasan: buildSoftHallasan };
 
 // 섬 위 크기 규칙: span = 차지하는 칸 수(한 변), fit = 목표 너비(칸 단위), cat = 분류
 const META = {
-  photoCafe: { cat: 'build', span: 1, fit: 1.05 }, kiosk: { cat: 'build', span: 1, fit: 1.05 }, stoneHouse: { cat: 'build', span: 1, fit: 1.05 },
-  lighthouse: { cat: 'build', span: 1, fit: 0.85 },
+  photoCafe: { cat: 'build', span: 1, fit: 0.84 }, kiosk: { cat: 'build', span: 1, fit: 0.84 }, stoneHouse: { cat: 'build', span: 1, fit: 0.84 },   // 집은 한 칸 안에 쏙 (마당과 함께 이웃집과 가까이)
+  lighthouse: { cat: 'build', span: 1, fit: 0.74 },
   oreum: { cat: 'build', span: 2, fit: 1.9 }, hallasan: { cat: 'build', span: 2, fit: 2.0 },   // 오름·한라산은 일반 집의 2배 크기
   seongsan: { cat: 'build', span: 2, fit: 2.0 }, sanbang: { cat: 'build', span: 2, fit: 1.75 }, yongmeori: { cat: 'build', span: 2, fit: 2.0 }, jusang: { cat: 'build', span: 2, fit: 1.9 }, waterfall: { cat: 'build', span: 2, fit: 1.9 },   // 제주 명소 지형 (그곳을 기록하면 받아요)
   // 장식은 hmax(최대 높이)로 건물보다 작게 맞춘다. 건물 높이는 약 0.55,
-  flower: { cat: 'decor', span: 1, fit: 0.5, hmax: 0.17 }, canola: { cat: 'decor', span: 1, fit: 0.85, hmax: 0.2 }, wall: { cat: 'decor', span: 1, fit: 1.02, hmax: 0.3 },
+  flower: { cat: 'decor', span: 1, fit: 0.5, hmax: 0.17 }, canola: { cat: 'decor', span: 1, fit: 0.85, hmax: 0.2 },
+  cherry: { cat: 'decor', span: 1, fit: 0.9, hmax: 1.05 }, hydrangea: { cat: 'decor', span: 1, fit: 0.48, hmax: 0.24 }, buckwheat: { cat: 'decor', span: 1, fit: 0.85, hmax: 0.18 },
+  pinkMuhly: { cat: 'decor', span: 1, fit: 0.7, hmax: 0.26 }, silverGrass: { cat: 'decor', span: 1, fit: 0.5, hmax: 0.36 }, azalea: { cat: 'decor', span: 1, fit: 0.5, hmax: 0.24 }, wall: { cat: 'decor', span: 1, fit: 1.02, hmax: 0.3 },
   hedge: { cat: 'decor', span: 1, fit: 1.04, hmax: 0.34 },
   bigTree: { cat: 'decor', span: 1, fit: 2.6, hmax: 2.1 },        // 마을 가운데 거대한 나무 (보통 나무의 2배 넘게)
   treeBench: { cat: 'decor', span: 1, fit: 1.55, hmax: 0.3 },     // 큰 나무를 둘러싼 둥근 의자
