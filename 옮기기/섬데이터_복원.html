@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 – 섬 데이터 옮기기</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#bfe7e4,#fbf1df);font-family:Pretendard,"Malgun Gothic",sans-serif;color:#3a3326}
+  .box{background:#fffdf8;border:1px solid #eadfcb;border-radius:20px;padding:30px 34px;max-width:560px;width:calc(100% - 40px);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+  h1{font-size:24px;margin:0 0 6px} p{line-height:1.6;margin:8px 0} .muted{color:#7d7262;font-size:14px}
+  .warn{background:#fde6d2;border-radius:12px;padding:12px 14px;font-size:14px}
+  .ok{background:#e3f1d8;border-radius:12px;padding:12px 14px;font-size:14px}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 18px;background:#ef8636;color:#fff;cursor:pointer;margin:6px 6px 0 0}
+  button.sub{background:#eee8dc;color:#3a3326} button:disabled{opacity:.45;cursor:default}
+  ul{margin:6px 0;padding-left:20px;font-size:15px}
+  input[type=file]{margin:10px 0}
+  a{color:#c0601a;font-weight:700}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🏝️ 섬 데이터 옮기기</h1>
+  <p class="muted">다른 컴퓨터에서 내보낸 <b>seomkku_backup.json</b>을 이 컴퓨터의 브라우저에 넣어 섬을 그대로 되살려요.</p>
+  <div id="where"></div>
+  <div id="now"></div>
+  <input type="file" id="file" accept=".json,application/json">
+  <div id="info"></div>
+  <label id="overLabel" style="display:none;font-size:14px"><input type="checkbox" id="over"> 이 브라우저에 있던 섬을 지우고 백업으로 바꿀게요</label><br>
+  <button id="go" disabled>섬 되살리기</button>
+  <button id="save" class="sub">이 브라우저의 섬을 백업 파일로 받기</button>
+  <div id="done"></div>
+</div>
+<script>
+const STORE = 'seomkku_v2', $ = id => document.getElementById(id);
+const islandsOf = raw => { try { const d = JSON.parse(raw); return Object.entries(d.users || {}).map(([n, u]) => `${n} (기록 ${(u.items || []).length}곳)`); } catch (e) { return []; } };
+const list = a => '<ul>' + a.map(x => '<li>' + x.replace(/</g, '&lt;') + '</li>').join('') + '</ul>';
+// 섬 화면(island.html)과 같은 주소에서 열어야 같은 저장 공간을 써요
+$('where').innerHTML = location.protocol === 'file:'
+  ? '<p class="warn">⚠️ 파일을 더블클릭해서 열면 섬 화면과 저장 공간이 달라요. 먼저 서버를 켜고 <b>http://localhost:5173/옮기기/섬데이터_복원.html</b> 로 열어 주세요.</p>'
+  : `<p class="muted">지금 주소: <b>${location.origin}</b> — 섬 화면도 이 주소(<a href="../island.html">${location.origin}/island.html</a>)로 열어야 되살린 섬이 보여요.</p>`;
+const cur = localStorage.getItem(STORE);
+$('now').innerHTML = cur ? '<p class="warn">이 브라우저에 이미 섬이 있어요:' + list(islandsOf(cur)) + '되살리면 이 섬들은 지워지니, 필요하면 아래 "백업 파일로 받기"를 먼저 눌러 두세요.</p>' : '<p class="muted">이 브라우저에는 아직 섬이 없어요.</p>';
+let backup = null;
+$('file').onchange = async e => {
+  backup = null; $('go').disabled = true; $('done').innerHTML = '';
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const b = JSON.parse(await f.text());
+    if (b.app !== '섬꾸' || !b.localStorage || !b.localStorage[STORE]) throw new Error('섬꾸 백업 파일이 아니에요');
+    backup = b;
+    $('info').innerHTML = `<p class="ok">✅ ${new Date(b.made).toLocaleString()}에 만든 백업이에요:` + list(islandsOf(b.localStorage[STORE])) + '</p>';
+    $('overLabel').style.display = cur ? 'inline' : 'none';
+    $('go').disabled = !!cur && !$('over').checked;
+  } catch (err) { $('info').innerHTML = `<p class="warn">⚠️ 읽을 수 없는 파일이에요 (${err.message})</p>`; }
+};
+$('over').onchange = () => { $('go').disabled = !backup || !$('over').checked; };
+$('go').onclick = () => {
+  if (!backup) return;
+  try {
+    for (const [k, v] of Object.entries(backup.localStorage)) localStorage.setItem(k, v);
+    $('done').innerHTML = '<p class="ok">🎉 섬을 되살렸어요! <a href="../island.html">섬 화면 열기 →</a></p>'; $('go').disabled = true;
+  } catch (err) { $('done').innerHTML = `<p class="warn">⚠️ 저장하지 못했어요 (${err.message}). 브라우저 저장 공간이 부족할 수 있어요.</p>`; }
+};
+$('save').onclick = () => {
+  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('seomkku')) data[k] = localStorage.getItem(k); }
+  if (!data[STORE]) { $('done').innerHTML = '<p class="muted">이 브라우저에는 받을 섬이 없어요.</p>'; return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: '섬꾸', made: new Date().toISOString(), from: location.origin, localStorage: data })], { type: 'application/json' }));
+  a.download = 'seomkku_backup.json'; a.click();
+};
+</script>
+</body>
+</html>
