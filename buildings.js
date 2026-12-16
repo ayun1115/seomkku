@@ -60,6 +60,11 @@ const PRESETS = {
   lighthouse: { type:"lighthouse", name:"하얀 등대", color:"#ffffff", height:4.5, stripeColor:"#d9453d" },
   oreum:      { type:"oreum", name:"구름 쓴 오름", color:"#5a9e5c", height:2.2, peakColor:"#8cc77d", cloud:true },
   hallasan:   { type:"hallasan", name:"눈 덮인 한라산", color:"#62ad6e", peakColor:"#f4f8f6", cloud:true },
+  seongsan:   { type:"seongsan", name:"성산일출봉", color:"#8a7a66" },
+  sanbang:    { type:"sanbang", name:"산방산", color:"#8f877a" },
+  yongmeori:  { type:"yongmeori", name:"용머리해안", color:"#c9a26c" },
+  jusang:     { type:"jusang", name:"주상절리", color:"#4a4750" },
+  waterfall:  { type:"waterfall", name:"시원한 폭포", color:"#63c4dc" },
   flower:     { type:"flower", name:"동백꽃", color:"#ff7a93" },
   canola:     { type:"canola", name:"유채꽃밭", color:"#ffd23f" },
   wall:       { type:"wall", name:"제주 돌담", color:"#4a4a52" },
@@ -134,7 +139,7 @@ function buildCode(f) {
 function sanitize(r) {
   if (r && r.type === 'code') return { type: 'code', name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc'), code: String(r.code || '').slice(0, 24000), json: r.json && typeof r.json === 'object' ? r.json : undefined };
   if (r && r.type === 'nat') return { type: 'nat', model: pick(r.model, Object.keys(NATURE), 'n_stone'), name: String(r.name || '자연 장식').slice(0, 20), color: '#8fb98a' };
-  const type = pick(r.type, ['house','lighthouse','oreum','hallasan','flower','canola','wall','hedge','bigTree','treeBench','p_well','p_lamp','p_jars','p_sign','p_mail','p_laundry','p_bench','p_bed','p_veggie','p_pond','p_pots','p_picket','p_topiary','s_tree','s_bush','s_rock','pony','cat','dog','chicken'], 'house');
+  const type = pick(r.type, ['house','lighthouse','oreum','hallasan','seongsan','sanbang','yongmeori','jusang','waterfall','flower','canola','wall','hedge','bigTree','treeBench','p_well','p_lamp','p_jars','p_sign','p_mail','p_laundry','p_bench','p_bed','p_veggie','p_pond','p_pots','p_picket','p_topiary','s_tree','s_bush','s_rock','pony','cat','dog','chicken'], 'house');
   const o = { type, name: String(r.name || '이름 없는 아이템').slice(0, 20), color: col(r.color, '#cccccc') };
   if (type === 'house') Object.assign(o, {
     floors: Math.round(num(r.floors, 1, 3, 1)), width: num(r.width, 2, 4.5, 3), depth: num(r.depth, 2, 3.5, 2.5),
@@ -1063,12 +1068,311 @@ const softBenchHedge = softOnce('benchHedge', () => { const K = kit(), P = [];
 const SOFT_UNIT = {};
 const softUnit = (col, kind) => { const k = kind + col; if (!SOFT_UNIT[k]) { const K = kit(); if (kind === 'leaf') puffs(K, [[1, 0, 0, 0]], new THREE.Color(col).multiplyScalar(0.55).getStyle(), new THREE.Color(col).lerp(scol('#e6f6a0'), 0.35).getStyle(), -1, 1, 3, 12); else ball(K, 1, 0, 0, 0, new THREE.Color(col).multiplyScalar(0.8).getStyle(), new THREE.Color(col).lerp(scol('#ffffff'), 0.35).getStyle(), 12); SOFT_UNIT[k] = K.done(); } return SOFT_UNIT[k].clone(); };
 
+/* ---------- 나머지 꾸밈요소도 몽글 그림체로 ----------
+   ① softenProps: 이미 있는 소품(우물·가로등·장독·표지판·우체통·빨래줄·벤치·화단·텃밭·연못·화분·울타리·등대·동물·내 캐릭터)을
+      그 모양 그대로 두고, 각진 조각을 둥글고 매끈하게 다시 깎은 뒤 견본 나무와 같은 붓칠 재질·색 번짐을 입혀요.
+      (상자 → 모서리 둥근 상자, 4~8각 기둥·원뿔 → 둥근 기둥·원뿔, 각진 돌 → 울퉁불퉁 둥근 돌 / 물·등불·투명한 것은 그대로)
+   ② 오름·한라산·돌담·텐트·나무 울타리·언덕은 몽글 모양으로 새로 만들어요 */
+const SOFT_SKIP = m => !m.isMesh || m.userData.bulb || m.material === softMat || !m.material || m.material.transparent || m.material.map ||
+  (m.material.emissive && m.material.emissive.getHex() > 0) || m.material.roughness < 0.5;
+function retess(geo) {
+  const P = geo.parameters || {};
+  let g;
+  switch (geo.type) {
+    case 'BoxGeometry': if (geo instanceof RoundedBoxGeometry) return geo.clone();   // 이미 둥근 상자(box())는 그대로
+      return new RoundedBoxGeometry(P.width, P.height, P.depth, 2, Math.min(0.06, Math.min(P.width, P.height, P.depth) * 0.24));
+    case 'CylinderGeometry': g = new THREE.CylinderGeometry(P.radiusTop, P.radiusBottom, P.height, Math.max(P.radialSegments, 16), 1, P.openEnded); break;
+    case 'ConeGeometry': g = new THREE.ConeGeometry(P.radius, P.height, Math.max(P.radialSegments, 14)); break;
+    case 'IcosahedronGeometry': case 'DodecahedronGeometry': case 'OctahedronGeometry': case 'TetrahedronGeometry': g = lumpy(new THREE.IcosahedronGeometry(P.radius, 3), 0.07, P.radius * 37); break;
+    case 'SphereGeometry': g = new THREE.SphereGeometry(P.radius, Math.max(P.widthSegments, 18), Math.max(P.heightSegments, 12), P.phiStart, P.phiLength, P.thetaStart, P.thetaLength); break;
+    case 'CapsuleGeometry': g = new THREE.CapsuleGeometry(P.radius, P.length, Math.max(P.capSegments, 6), Math.max(P.radialSegments, 14)); break;
+    default: return geo.clone();
+  }
+  if (!g.index) { ['normal', 'uv'].forEach(a => g.deleteAttribute(a)); g = mergeVertices(g); }   // 각진 면 → 매끈한 면
+  g.computeVertexNormals(); return g;
+}
+function softenProps(root) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), bb = new THREE.Box3().setFromObject(root), y0 = Math.max(0, bb.min.y), H = (bb.max.y - y0) || 1;
+  const list = []; root.traverse(o => { if (!SOFT_SKIP(o)) list.push(o); });
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+  list.forEach(m => {
+    const g = retess(m.geometry), M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(M);
+    const P = g.attributes.position, N = g.attributes.normal, C0 = g.attributes.color, base = m.material.color ? m.material.color.clone() : new THREE.Color('#ffffff'), col = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(M); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+      if (C0 && m.material.vertexColors) c.fromBufferAttribute(C0, i); else c.copy(base);
+      c.multiplyScalar(0.82 + 0.22 * sease((v.y - y0) / H) + n.y * 0.06); groundAO(c, v.y - y0);   // 위는 햇살 받아 밝게, 아래·땅 닿는 곳은 살짝 어둡게
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.geometry = g; m.material = smat();
+  });
+  return root;
+}
+const SOFTP = new Map();                                              // 같은 소품은 한 번만 바꿔 두고 복사해 써요
+const softP = (name, f) => p => { const k = name + '|' + JSON.stringify(p || {}); if (!SOFTP.has(k)) SOFTP.set(k, softenProps(f(p))); return SOFTP.get(k).clone(); };
+const softLive = f => p => softenProps(f(p));                         // 동물처럼 다리·꼬리가 움직이는 건 매번 새로 (복사하면 움직이는 조각을 못 찾아요)
+
+/* 둥근 산 몸통: 옆모습(r,y) 점들을 부드럽게 이어 돌려 깎고, 색칠 함수로 칠해요 */
+function softMount(K, prof, seg, fn, amp = 0.025, seed = 3, rmod = null, ymod = null) {
+  const cv = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y))), pts = cv.getPoints(48).map(q => new THREE.Vector2(Math.max(0.0001, q.x), q.y));
+  pts[pts.length - 1].x = 0.0001;
+  const geo = new THREE.LatheGeometry(pts, seg), Pp = geo.attributes.position;
+  for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), y = Pp.getY(i), z = Pp.getZ(i), r = Math.hypot(x, z); if (r < 0.01 || y < 0.001) continue; const k = (1 + amp * (Math.sin(x * 3.1 + seed) * Math.sin(z * 2.7 + seed * 2) + 0.5 * Math.sin(y * 5.3 + x * 1.7))) * (rmod ? rmod(Math.atan2(z, x), y) : 1); Pp.setXYZ(i, x * k, y + (ymod ? ymod(Math.atan2(z, x), r, y) : 0), z * k); }
+  ['normal', 'uv'].forEach(a => geo.deleteAttribute(a));
+  return K.add(mergeVertices(geo), fn);
+}
+const softCloud = (K, list) => puffs(K, list, '#dfe7f1', '#ffffff', list[0][2] - 0.4, list[0][2] + 0.5, 11, 14);
+/* 오름: 둥근 원뿔 꼭대기에 얕은 굼부리, 산자락을 감아 오르는 오솔길, 기슭의 덤불·나무 */
+const buildSoftOreum = softP('oreum', p => {
+  const K = kit(), H = (p.height || 2.2) * 0.95, Rw = 2 * (p.wide || 1.3), g = new THREE.Group();
+  const prof = [[Rw, 0], [Rw * 0.9, H * 0.12], [Rw * 0.74, H * 0.34], [Rw * 0.56, H * 0.6], [Rw * 0.42, H * 0.82], [Rw * 0.33, H * 0.96], [Rw * 0.26, H], [Rw * 0.18, H * 0.95], [Rw * 0.08, H * 0.86], [0, H * 0.84]];
+  softMount(K, prof, 72, (x, y, z, nx, ny, nz, out) => {
+    const r = Math.hypot(x, z), t = y / H, a = Math.atan2(z, x);
+    grad('#2c6f3a', '#c3e57e', t * 0.85 + ny * 0.25, out);
+    if (r < Rw * 0.24 && t > 0.8) out.multiplyScalar(0.78);                                   // 굼부리 안쪽은 그늘
+    const tr = Math.abs(((a + t * 6.0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI);   // 감아 오르는 오솔길
+    if (tr < 0.09 && t > 0.04 && t < 0.97) out.lerp(scol('#ead9ad'), 0.75 * (1 - tr / 0.09));
+    out.multiplyScalar(0.94 + 0.12 * snoise(x * 1.3, y * 1.3, z * 1.3));
+    return groundAO(out, y);
+  });
+  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + 0.4, rr = Rw * (0.98 + shash(k, 2) * 0.06), x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if (k % 3 === 0) { taperTube(K, [[x, 0, z], [x, 0.28, z]], 0.05, 0.03, bark, 3, 8); puffs(K, [[0.2, x, 0.42, z], [0.14, x + 0.12, 0.34, z + 0.05], [0.13, x - 0.1, 0.36, z - 0.06]], '#25663a', '#cdee78', 0.2, 0.62, k + 5, 12); }
+    else puffs(K, [[0.15 + shash(k) * 0.05, x, 0.08, z], [0.11, x + 0.12, 0.06, z + 0.06]], '#25663a', '#b8e46a', 0, 0.25, k + 9, 12); }
+  if (p.cloud) softCloud(K, [[0.5, 0.2, H + 0.75, 0], [0.38, 0.65, H + 0.7, 0.1], [0.36, -0.25, H + 0.68, 0], [0.34, 0.3, H + 0.85, -0.2]]);
+  g.add(K.done()); return g;
+});
+/* 한라산: 넓게 퍼진 방패 모양 — 기슭 숲 → 바위 → 눈 덮인 정상, 백록담, 산자락의 작은 오름들 */
+const buildSoftHallasan = softP('hallasan', p => {
+  const K = kit(), g = new THREE.Group();
+  const prof = [[2.35, 0], [2.15, 0.3], [1.8, 0.8], [1.45, 1.3], [1.1, 1.8], [0.85, 2.15], [0.7, 2.4], [0.56, 2.36], [0.34, 2.24], [0, 2.2]];
+  softMount(K, prof, 80, (x, y, z, nx, ny, nz, out) => {
+    if (y < 0.9) grad('#3f8a4a', '#2c6a40', y / 0.9, out); else if (y < 1.6) grad('#2c6a40', '#9b8f80', (y - 0.9) / 0.7, out); else grad('#9b8f80', '#f6fbfa', (y - 1.55) / 0.45, out);
+    out.multiplyScalar(0.9 + ny * 0.12 + 0.1 * snoise(x * 1.5, y * 1.5, z * 1.5)); return groundAO(out, y);
+  }, 0.02, 5);
+  [[1.95, 1.0, 0.5], [-1.9, 1.3, 0.42], [0.6, -2.0, 0.38]].forEach(([x, z, r], k) => K.add(lumpy(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0.04, k).scale(1, 0.8, 1).translate(x, 0, z), (px, py, pz, nx, ny, nz, out) => groundAO(grad('#3f8a45', '#b9e07a', py / (r * 0.8) + ny * 0.2, out), py)));
+  if (p.cloud) softCloud(K, [[0.34, 0.9, 2.8, 0.2], [0.26, 1.25, 2.72, 0.35], [0.24, 0.55, 2.7, 0.4]]);
+  g.add(K.done());
+  const lake = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.03, 32), new THREE.MeshStandardMaterial({ color: '#7fd6ec', roughness: 0.3 })); lake.position.y = 2.27; g.add(lake);
+  return g;
+});
+/* 제주 돌담: 크기가 제각각인 둥근 현무암을 엉성하게 쌓고, 윗면 군데군데 이끼 (한 칸 = 가로 2, 이어 놓으면 길게) */
+const buildSoftWall = softP('wall', p => {
+  const K = kit(), g = new THREE.Group(), base = new THREE.Color(p.color || '#4a4a52'), lo = base.clone().multiplyScalar(0.8).getStyle(), hi = base.clone().lerp(scol('#b9bec6'), 0.45).getStyle();
+  const rows = [{ y: 0.11, n: 7, r: 0.17 }, { y: 0.3, n: 6, r: 0.15 }, { y: 0.47, n: 5, r: 0.13 }];
+  rows.forEach((row, ri) => { const step = 2 / row.n;
+    for (let k = 0; k < row.n; k++) {
+      const r = row.r * (0.85 + shash(ri, k, 1) * 0.35), x = Math.max(-1 + r * 0.8, Math.min(1 - r * 0.8, -1 + step * (k + 0.5) + (shash(ri, k, 2) - 0.5) * step * 0.35));
+      const geo = lumpy(new THREE.IcosahedronGeometry(r, 3), 0.1, ri * 7 + k).scale(1.15 + shash(ri, k, 6) * 0.3, 0.74 + shash(ri, k, 7) * 0.16, 0.78).rotateY((shash(ri, k, 3) - 0.5) * 0.6).translate(x, row.y + (shash(ri, k, 8) - 0.5) * 0.04, (shash(ri, k, 9) - 0.5) * 0.05);
+      ['normal', 'uv'].forEach(a => geo.deleteAttribute(a));
+      const tone = 0.92 + shash(ri, k, 10) * 0.16;
+      K.add(mergeVertices(geo), (px, py, pz, nx, ny, nz, out) => {
+        grad(lo, hi, 0.35 + ny * 0.45 + (py - row.y) * 1.5, out).multiplyScalar(tone * (0.92 + 0.1 * snoise(px * 9, py * 9, pz * 9)));
+        const moss = ri === 2 ? sease((ny - 0.55 + 0.25 * snoise(px * 5, py * 5, pz * 5)) / 0.2) : 0; if (moss > 0) out.lerp(scol('#7fb552'), moss * 0.85);
+        return groundAO(out, py);
+      });
+    } });
+  g.add(K.done()); return g;
+});
+/* 텐트: 모서리가 둥근 세모 천막 + 어두운 입구 + 꼭대기 장대 */
+function softTentGeo(col) {
+  const K = kit(), sh = new THREE.Shape(); sh.moveTo(-0.42, 0); sh.lineTo(0.42, 0); sh.lineTo(0, 0.56); sh.closePath();
+  const dark = new THREE.Color(col).multiplyScalar(0.62).getStyle(), light = new THREE.Color(col).lerp(scol('#fff3e6'), 0.3).getStyle();
+  K.add(new THREE.ExtrudeGeometry(sh, { depth: 0.7, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 4, curveSegments: 4 }).translate(0, 0.035, -0.35), (x, y, z, nx, ny, nz, out) => groundAO(grad(dark, light, y / 0.6 + ny * 0.2, out), y));
+  const door = new THREE.Shape(); door.moveTo(-0.17, 0); door.lineTo(0.17, 0); door.lineTo(0, 0.34); door.closePath();
+  K.add(new THREE.ExtrudeGeometry(door, { depth: 0.02, bevelEnabled: false }).translate(0, 0.04, 0.39), (x, y, z, nx, ny, nz, out) => out.copy(scol('#3b2a24')));
+  [-0.4, 0.4].forEach(z => K.add(new THREE.CylinderGeometry(0.012, 0.014, 0.16, 8).translate(0, 0.66, z), (x, y, z2, nx, ny, nz, out) => out.copy(scol('#7a5236'))));
+  tuft(K, 0.42, 0.25, 5, 0.08, 2); tuft(K, -0.44, -0.2, 5, 0.07, 4);
+  return K.done();
+}
+SOFT_NAT.n_tentRed = softVar('n_tentRed', 1, () => softTentGeo('#e2574c'));
+SOFT_NAT.n_tentBlue = softVar('n_tentBlue', 1, () => softTentGeo('#4f8fd6'));
+/* 나무 울타리 한 칸: 둥근 기둥 둘 + 가로대 둘 */
+SOFT_NAT.n_fence = softVar('n_fence', 1, () => { const K = kit(), wood = (x, y, z, nx, ny, nz, out) => groundAO(grad('#7a4e2e', '#d9a56c', 0.35 + y * 1.2 + ny * 0.25, out), y);
+  [-0.45, 0.45].forEach(x => K.add(new RoundedBoxGeometry(0.085, 0.44, 0.085, 2, 0.03).translate(x, 0.22, 0), wood));
+  [0.15, 0.31].forEach(y => K.add(new RoundedBoxGeometry(1.0, 0.065, 0.045, 2, 0.02).translate(0, y, 0.035), wood));
+  tuft(K, -0.45, 0.08, 5, 0.08, 3); return K.done(); });
+/* 작은 언덕: 크고 작은 둥근 풀 둔덕 셋 + 풀 */
+SOFT_NAT.n_hills = softVar('n_hills', 1, () => { const K = kit();
+  [[0, 0, 0.5, 0.55], [0.55, 0.15, 0.32, 0.6], [-0.5, 0.2, 0.28, 0.65]].forEach(([x, z, r, sy], k) => K.add(lumpy(new THREE.SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), 0.04, k + 2).scale(1.2, sy, 1).translate(x, 0, z), (px, py, pz, nx, ny, nz, out) => groundAO(grad('#3f8a45', '#c3e57e', py / (r * sy) + ny * 0.2, out).multiplyScalar(0.94 + 0.1 * snoise(px * 3, py * 3, pz * 3)), py)));
+  tuft(K, 0.3, 0.45, 6, 0.1, 1); tuft(K, -0.2, -0.4, 6, 0.09, 5); return K.done(); });
+
+/* ---------- 제주 명소 지형 (그곳을 기록하면 받아요) ----------
+   성산일출봉 · 산방산 · 용머리해안 · 주상절리 · 폭포. 모두 몽글 붓칠 그림체로, 물은 따로 반짝이는 재질 */
+const waterMat = () => new THREE.MeshStandardMaterial({ color: '#63c4dc', roughness: 0.22, metalness: 0, emissive: '#2a8fb0', emissiveIntensity: 0.12 });
+const waterAt = (g, geo, y) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2).translate(0, y, 0), waterMat()); m.receiveShadow = true; g.add(m); return m; };
+let foamMat = null;
+const foam = (g, list, seed) => {                                       // 하얀 물보라: 햇빛에 누렇게 보이지 않게 살짝 스스로 밝은 흰색
+  foamMat = foamMat || new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, emissive: '#e8f6ff', emissiveIntensity: 0.35 });
+  const m = new THREE.Mesh(mergeGeometries(list.map(([r, x, y, z], i) => { const s = lumpy(new THREE.SphereGeometry(r, 14, 10), 0.08, seed + i).scale(1.15, 0.7, 1).translate(x, y, z); s.deleteAttribute('uv'); return s; })), foamMat);
+  g.add(m); return m;
+};
+let flowTex = null;
+function flowTexture() {                                              // 폭포 물줄기 결: 세로로 흐르는 흰 줄무늬 (tickFlow 가 아래로 흘려요)
+  if (flowTex) return flowTex;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#dbeef6'; x.fillRect(0, 0, 64, 256); x.filter = 'blur(3px)';
+  for (let i = 0; i < 46; i++) { const px = shash(i, 1) * 64, w = 2 + shash(i, 2) * 6, y0 = shash(i, 3) * 256, L = 50 + shash(i, 4) * 140; x.fillStyle = `rgba(255,255,255,${0.25 + shash(i, 5) * 0.35})`;
+    [-64, 0, 64].forEach(dx => [-256, 0, 256].forEach(dy => x.fillRect(px + dx, y0 + dy, w, L))); }
+  flowTex = new THREE.CanvasTexture(c); flowTex.wrapS = flowTex.wrapT = THREE.RepeatWrapping; flowTex.colorSpace = THREE.SRGBColorSpace; return flowTex;
+}
+const tickFlow = dt => { if (flowTex) flowTex.offset.y = (flowTex.offset.y + dt * 0.9) % 1; };
+const baseTrees = (K, n, R, seed, sc = 1) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + shash(k, seed) * 0.5, r = R * (0.96 + shash(k, seed + 1) * 0.1), x = Math.cos(a) * r, z = Math.sin(a) * r, s = sc * (0.8 + shash(k, seed + 2) * 0.5);
+  if (k % 2) { taperTube(K, [[x, 0, z], [x, 0.22 * s, z]], 0.04 * s, 0.025 * s, bark, 3, 8); puffs(K, [[0.17 * s, x, 0.34 * s, z], [0.12 * s, x + 0.1 * s, 0.28 * s, z + 0.05], [0.11 * s, x - 0.09 * s, 0.3 * s, z - 0.05]], '#25663a', '#c3e874', 0.15 * s, 0.5 * s, k + seed, 12); }
+  else puffs(K, [[0.13 * s, x, 0.06, z], [0.1 * s, x + 0.1 * s, 0.05, z + 0.05]], '#2a6b3c', '#b4e06a', 0, 0.22 * s, k + seed + 9, 12); } };
+
+/* 성산일출봉: 바다에서 솟은 왕관 모양 분화구 — 깎아지른 갈색 절벽에 세로 주름, 위는 넓은 초록 분화구, 한쪽엔 오르는 풀밭 언덕과 지그재그 계단길 */
+const buildSeongsan = softP('seongsan', p => {
+  const K = kit(), g = new THREE.Group();
+  const prof = [[2.1, 0], [2.0, 0.12], [1.8, 0.3], [1.6, 0.7], [1.45, 1.1], [1.32, 1.42], [1.22, 1.56], [1.08, 1.46], [0.9, 1.3], [0.5, 1.24], [0, 1.23]];
+  const rib = (a, y) => Math.pow(Math.abs(Math.sin(a * 11 + y * 0.9)), 0.55);                              // 세로 바위 주름
+  const crown = (a, r) => 0.16 * Math.pow(Math.abs(Math.sin(a * 6.5 + 0.4)), 3) * sease((r - 1.0) / 0.2);     // 왕관처럼 들쭉날쭉한 분화구 테두리
+  softMount(K, prof, 130, (x, y, z, nx, ny, nz, out) => {
+    const r = Math.hypot(x, z), a = Math.atan2(z, x);
+    if (r < 1.12 && y > 1.15) grad('#5c9a46', '#b9df74', (y - 1.2) / 0.35 + ny * 0.2, out);                // 분화구 안 풀밭
+    else {
+      grad('#6c5a49', '#bda688', y / 1.6 + 0.18 * snoise(x * 4, y * 7, z * 4), out);
+      const gully = (1 - rib(a, y)) * sease((y - 0.1) / 0.3) * 0.75, flat = sease((ny - 0.35) / 0.3);       // 주름 사이 골짜기는 초록 풀
+      out.lerp(scol(y > 1.3 ? '#7fbf58' : '#5e9c48'), Math.max(gully, flat * 0.9));
+    }
+    out.multiplyScalar(0.93 + 0.1 * snoise(x * 2, y * 2, z * 2)); return groundAO(out, y);
+  }, 0.012, 7, (a, y) => 1 + (y > 0.1 && y < 1.6 ? 0.075 * rib(a, y) * sease((y - 0.1) / 0.3) : 0), (a, r, y) => y > 1.2 ? crown(a, r) : 0);
+  const apron = lumpy(new THREE.SphereGeometry(1.05, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2), 0.03, 4).scale(1.25, 0.62, 1.05).translate(-1.75, 0, 0.35);
+  K.add(apron, (x, y, z, nx, ny, nz, out) => {
+    grad('#4b8c40', '#bfe27a', y / 0.65 + ny * 0.2, out);
+    const zz = Math.abs(((z - 0.35 + (x + 1.75) * 0.9) * 3.2 % 1 + 1) % 1 - 0.5);                         // 지그재그 계단길
+    if (Math.abs(x + 1.4 - 0.25 * Math.sin(z * 6)) < 0.07 || (zz < 0.04 && x > -2.1 && x < -1.2)) out.lerp(scol('#e4d2a6'), 0.75);
+    return groundAO(out, y);
+  });
+  baseTrees(K, 10, 2.05, 21, 0.9);
+  g.add(K.done()); return g;
+});
+/* 산방산: 종처럼 둥글고 가파른 바위산 — 회색 바위 절벽에 세로 결, 꼭대기와 기슭은 짙은 숲 */
+const buildSanbang = softP('sanbang', p => {
+  const K = kit(), g = new THREE.Group();
+  const prof = [[1.75, 0], [1.7, 0.2], [1.56, 0.5], [1.48, 1.0], [1.38, 1.5], [1.18, 1.95], [0.86, 2.25], [0.45, 2.4], [0, 2.44]];
+  softMount(K, prof, 96, (x, y, z, nx, ny, nz, out) => {
+    if (y < 0.42) grad('#2f6d3c', '#5c9a4a', y / 0.42, out);
+    else { grad('#7a7266', '#c2b8a6', (y - 0.42) / 1.7 + 0.22 * snoise(x * 3, y * 6, z * 3), out); const top = Math.max(sease((ny - 0.5) / 0.22), sease((y - 1.95) / 0.25)); if (top > 0) out.lerp(scol(y > 2 ? '#5fa24c' : '#3f7f44'), top * 0.92); }
+    out.multiplyScalar(0.93 + 0.1 * snoise(x * 2, y * 2, z * 2)); return groundAO(out, y);
+  }, 0.018, 4, (a, y) => 1 + (y > 0.4 && y < 2.1 ? 0.045 * Math.pow(Math.abs(Math.sin(a * 9 + y * 0.7)), 0.7) : 0));
+  baseTrees(K, 14, 1.72, 31, 1);
+  [[0.3, 2.42, 0.1], [-0.25, 2.38, -0.2], [0.05, 2.43, 0.3]].forEach(([x, y, z], k) => puffs(K, [[0.16, x, y, z], [0.12, x + 0.1, y - 0.02, z + 0.06]], '#2c6e3c', '#a8d866', y - 0.1, y + 0.18, k + 40, 12));
+  g.add(K.done()); return g;
+});
+/* 용머리해안: 용이 바다로 머리를 내민 모양의 사암 언덕 — 켜켜이 쌓인 황토·갈색 지층, 위는 풀, 앞은 바닷물과 하얀 물거품 */
+const buildYongmeori = softP('yongmeori', p => {
+  const K = kit(), g = new THREE.Group();
+  const segs = [[-1.45, 0.95, 0.95, 0.9], [-0.55, 0.82, 0.8, 0.85], [0.3, 0.72, 0.66, 0.75], [1.05, 0.58, 0.52, 0.62], [1.6, 0.42, 0.42, 0.46]];
+  const strata = (x, y, z, nx, ny, nz, out) => {
+    const b = y * 9 + 0.25 * snoise(x * 2, 0, z * 2), f = b - Math.floor(b);
+    grad('#a87a4c', '#dcb67e', 0.5 + 0.5 * Math.sin(Math.floor(b) * 2.3), out);
+    if (f < 0.14) out.multiplyScalar(0.78);                                                               // 지층 사이 어두운 결
+    const grass = sease((ny - 0.82) / 0.12) * sease((y - 0.45) / 0.15); if (grass > 0) out.lerp(scol('#7cb655'), grass * 0.85);
+    out.multiplyScalar(0.93 + 0.1 * snoise(x * 3, y * 3, z * 3)); return groundAO(out, y);
+  };
+  segs.forEach(([cx, rx, ry, rz], k) => {
+    const geo = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) * ry, st = 1 + 0.07 * ((y * 9) % 1) * sease(1 - y / ry + 0.1), n = 1 + 0.05 * Math.sin(P.getX(i) * 5 + k) * Math.sin(P.getZ(i) * 4 + k * 2);
+      P.setXYZ(i, cx + P.getX(i) * rx * st * n, y, P.getZ(i) * rz * st * n); }
+    K.add(geo, strata);
+  });
+  const head = lumpy(new THREE.SphereGeometry(0.3, 24, 14), 0.06, 9).scale(1.4, 0.75, 0.9).translate(2.05, 0.22, 0);   // 바다로 내민 용 머리
+  K.add(head, strata);
+  [[-0.6, 1.05], [0.5, 0.9], [1.5, 0.75], [2.3, 0.45], [-1.6, 1.1]].forEach(([x, z], k) => foam(g, [[0.09, x, 0.05, z], [0.07, x + 0.12, 0.04, z - 0.04], [0.06, x - 0.1, 0.04, z + 0.03]], k + 50));
+  [[0.9, 1.25, 0.12], [2.4, 0.2, 0.1], [-1.1, 1.3, 0.09]].forEach(([x, z, r], k) => softStone(K, r, 1.2, 0.7, 1, x, z, k + 60, 0.2));
+  g.add(K.done());
+  waterAt(g, new THREE.CircleGeometry(1, 40).scale(2.6, 0.75, 1).translate(0.2, -1.05, 0), 0.03);      // 앞바다
+  return g;
+});
+/* 주상절리: 육각 돌기둥이 계단처럼 바다로 내려가요 — 뒤는 높고 앞은 낮게, 앞에는 바닷물과 부서지는 물거품, 뒤는 풀 언덕 */
+const buildJusang = softP('jusang', p => {
+  const K = kit(), g = new THREE.Group(), rc = 0.17;
+  for (let q = -9; q <= 9; q++) for (let r = -9; r <= 9; r++) {
+    const x = rc * 1.5 * q, z = rc * Math.sqrt(3) * (r + q / 2);
+    if ((x / 1.3) ** 2 + ((z + 0.05) / 0.85) ** 2 > 1) continue;
+    const back = sease((0.6 - z) / 1.3), h = 0.1 + 0.95 * back * (0.75 + 0.45 * shash(q, r, 3)) + 0.04 * shash(q, r, 4);
+    const tone = 0.9 + shash(q, r, 5) * 0.2, moss = back > 0.75 && shash(q, r, 6) > 0.55;
+    K.add(new THREE.CylinderGeometry(rc * 0.96, rc * 0.98, h, 6).rotateY(Math.PI / 6).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => {
+      if (ny > 0.9) grad('#6c6872', '#8d8893', shash(q, r, 7), out); else grad('#2f2d33', '#5b5761', py / 1.1 + nx * 0.05, out);
+      if (ny > 0.9 && moss) out.lerp(scol('#6fa452'), 0.75);
+      out.multiplyScalar(tone); return groundAO(out, py);
+    });
+  }
+  K.add(lumpy(new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0.04, 2).scale(1.6, 0.85, 0.5).translate(0, 0, -0.95), (x, y, z, nx, ny, nz, out) => groundAO(grad('#3f8040', '#b4dc72', y / 0.85 + ny * 0.2, out), y));
+  [[-0.9, -1.1], [0.2, -1.25], [1.0, -1.05]].forEach(([x, z], k) => { taperTube(K, [[x, 0.55, z], [x, 0.78, z]], 0.035, 0.022, bark, 3, 8); puffs(K, [[0.16, x, 0.9, z], [0.12, x + 0.1, 0.85, z + 0.05]], '#25663a', '#c3e874', 0.75, 1.1, k + 70, 12); });
+  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI - Math.PI, x = Math.cos(a) * 1.15, z = 0.5 + Math.abs(Math.sin(a)) * 0.2; foam(g, [[0.08, x, 0.07, z], [0.06, x + 0.09, 0.06, z + 0.03]], k + 80); }
+  g.add(K.done());
+  waterAt(g, new THREE.CircleGeometry(1, 40).scale(1.6, 0.55, 1).translate(0, -0.65, 0), 0.06);
+  return g;
+});
+/* 폭포: 풀 덮인 계단 절벽을 물길이 파고 내려가며, 단마다 매끈한 물줄기가 한 층씩 떨어져 아래 웅덩이로 모여요
+   (따뜻한 흙빛 절벽 + 세로 결, 위는 둥글게 덮인 풀과 꽃. 물줄기는 위는 밝고 아래로 갈수록 깊은 물빛, 결은 아래로 흘러요 — tickFlow) */
+const buildWaterfall = softP('waterfall', p => {
+  const K = kit(), g = new THREE.Group(), W = 0.56, X0 = -1.6, X1 = 1.6, DROP = 0.07;
+  const T = [{ H: 1.12, zb: -1.75, zf: -0.45 }, { H: 0.56, zb: -0.6, zf: 0.2 }, { H: 0.28, zb: 0.05, zf: 0.78 }];   // 단 높이 1 : 1/2 : 1/4 → 섬의 2단·1단 언덕 높이와 맞아요 (윗단은 뒤 언덕 속으로 길게)
+  const cliffCol = (H) => (x, y, z, nx, ny, nz, out) => {
+    const band = Math.floor((x + z) * 7), top = sease((y - (H - 0.09)) / 0.05);
+    grad('#a86f4e', '#dba57a', y / 1.3 + 0.25 + 0.15 * snoise(x * 3, y * 6, z * 3), out).multiplyScalar(0.9 + 0.16 * shash(band, 3));
+    if (y > H - 0.16 && y < H - 0.08) out.multiplyScalar(0.86);                                         // 풀 아래 그늘 띠
+    const grass = Math.max(sease((ny - 0.55) / 0.2), top); if (grass > 0) out.lerp(grad('#78ad4e', '#c6e27e', 0.5 + ny * 0.4 + 0.2 * snoise(x * 4, 0, z * 4), new THREE.Color()), grass);
+    return groundAO(out, y);
+  };
+  const slab = (x0, x1, z0, z1, H) => {                                  // 둥근 모서리 흙 절벽 한 덩이 (가장자리를 살짝 울퉁불퉁하게)
+    const geo = new RoundedBoxGeometry(x1 - x0, H, z1 - z0, 3, Math.min(0.1, (x1 - x0) * 0.3)), P = geo.attributes.position;
+    const hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
+    for (let i = 0; i < P.count; i++) { const lx = P.getX(i), lz = P.getZ(i), x = lx + (x0 + x1) / 2, y = P.getY(i) + H / 2, z = lz + (z0 + z1) / 2;
+      const w = 0.07 * Math.sin(x * 3.1 + z * 1.7 + H * 5) + 0.03 * Math.sin(x * 7.3 - z * 2.9), ex = Math.abs(lx) > hx - 0.12, ez = Math.abs(lz) > hz - 0.12;
+      const round = ex && ez ? 0.035 : 0;                                 // 모서리는 살짝만 더 둥글게 (많이 깎으면 덩이 사이에 틈이 보여요)
+      P.setXYZ(i, x + (ez ? 0 : 0) + (ex ? Math.sign(lx) * (w - round) : 0), y, z + (ez ? Math.sign(lz) * (w - round) : 0)); }
+    return K.add(geo, cliffCol(H));
+  };
+  T.forEach((t, k) => {
+    slab(X0 + k * 0.12 + 0.03, X1 - k * 0.1 - 0.03, t.zb + 0.03, t.zf - 0.05, t.H - 0.09);              // 속을 채우는 몸통: 덩이 사이 틈·물줄기 옆 구멍이 비어 보이지 않게
+    if (k) slab(X0 + k * 0.12 + 0.03, X1 - k * 0.1 - 0.03, T[k - 1].zf - 0.3, t.zb + 0.2, Math.min(t.H, T[k - 1].H) - 0.09);   // 윗단과 아랫단 사이 이음새
+    slab(X0 + k * 0.12, -W / 2, t.zb, t.zf, t.H); slab(W / 2, X1 - k * 0.1, t.zb, t.zf, t.H);           // 물길 양옆 절벽
+    slab(-W / 2 - 0.06, W / 2 + 0.06, t.zb, t.zf - 0.02, t.H - DROP);                                     // 물길 바닥 (조금 낮게 파였어요)
+  });
+  /* 꽃·덤불: 단마다 풀 위에 */
+  const deck = [[-1.05, -0.85, 0], [0.95, -0.95, 0], [-0.7, -0.15, 1], [1.05, -0.2, 1], [0.7, 0.05, 1], [-1.05, 0.45, 2], [0.9, 0.5, 2], [-0.55, 0.6, 2]];
+  deck.forEach(([x, z, k], i) => { const y = T[k].H;
+    if (i % 3 === 0) puffs(K, [[0.13, x, y + 0.08, z], [0.1, x + 0.1, y + 0.06, z + 0.05]], '#2a6b3c', '#b4e06a', y, y + 0.22, i + 130, 12);
+    else for (let f = 0; f < 3; f++) softBloom(K, x + (shash(i, f) - 0.5) * 0.25, y + 0.07, z + (shash(i, f, 2) - 0.5) * 0.2, ['#ffffff', '#c9b6f0', '#fff6d6'][(i + f) % 3], 2.2, 0.07); });
+  [[-1.3, -1.2], [1.25, -1.15]].forEach(([x, z], k) => { const y = T[0].H; taperTube(K, [[x, y - 0.02, z], [x, y + 0.24, z]], 0.045, 0.028, bark, 3, 8); puffs(K, [[0.21, x, y + 0.38, z], [0.15, x + 0.13, y + 0.31, z + 0.06], [0.15, x - 0.12, y + 0.33, z - 0.05]], '#25663a', '#c3e874', y + 0.2, y + 0.62, k + 140, 12); });
+  /* 웅덩이 둘레 돌 + 떨어지는 자리마다 하얀 물보라 */
+  for (let k = 0; k < 11; k++) { const t = 0.2 + k / 10 * (Math.PI - 0.4), x = Math.cos(t) * 0.95, z = 1.02 + Math.sin(t) * 0.36; softStone(K, 0.05 + shash(k, 3) * 0.035, 1.3, 0.7, 1, x, z, k + 150, 0.4); }
+  T.forEach((t, k) => { const y = k < 2 ? T[k + 1].H - DROP : 0, z = t.zf + 0.14; foam(g, [[0.1, 0, y + 0.03, z], [0.08, 0.15, y + 0.03, z + 0.03], [0.08, -0.15, y + 0.03, z + 0.03]], 160 + k); });
+  g.add(K.done());
+  /* 물: 단마다 물길 바닥 위 얕은 물 + 앞 가장자리에서 떨어지는 물줄기 + 맨 아래 웅덩이 */
+  const wm = new THREE.MeshStandardMaterial({ map: flowTexture(), vertexColors: true, roughness: 0.28, metalness: 0, emissive: '#2a7f9e', emissiveIntensity: 0.1, side: THREE.DoubleSide });
+  const sheet = [], cols = [], idx = [], tmp = new THREE.Color();
+  const strip = (rows, uv) => {                                          // rows: [[x0,x1,y,z,색], ...] 를 이어 붙인 띠
+    const base = sheet.length / 3;
+    rows.forEach(([x0, x1, y, z, col], i) => { sheet.push(x0, y, z, x1, y, z); tmp.set(col); cols.push(tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b); uv.push(0, i / (rows.length - 1) * 2, 1, i / (rows.length - 1) * 2);
+      if (i) idx.push(base + i * 2 - 2, base + i * 2 - 1, base + i * 2, base + i * 2 - 1, base + i * 2 + 1, base + i * 2); });
+  };
+  const uvs = [], hw = W / 2 + 0.02;
+  T.forEach((t, k) => {
+    const yTop = t.H - DROP + 0.012, yBot = k < 2 ? T[k + 1].H - DROP + 0.012 : 0.035, rows = [];
+    rows.push([-hw, hw, yTop, t.zb + 0.1, '#a9c9de'], [-hw, hw, yTop, t.zf - 0.08, '#cfe5f1']);           // 위 물길
+    for (let i = 0; i <= 12; i++) { const s = i / 12, y = yTop - (yTop - yBot) * (s < 0.12 ? (s / 0.12) ** 2 * 0.06 : 0.06 + (s - 0.12) / 0.88 * 0.94), z = t.zf - 0.04 + 0.13 * Math.sqrt(s), w = hw * (1 + 0.12 * s);
+      rows.push([-w, w, y, z, (s < 0.4 ? grad('#f2fafd', '#a9c3dc', s / 0.4, new THREE.Color()) : grad('#a9c3dc', '#7b93bd', (s - 0.4) / 0.6, new THREE.Color())).getStyle()]); }               // 둥글게 넘어가는 물마루 → 아래로 갈수록 깊은 물빛
+    strip(rows, uvs);
+  });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(sheet, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, wm));
+  waterAt(g, new THREE.CircleGeometry(1, 40).scale(0.98, 0.42, 1).translate(0, -1.05, 0), 0.03);
+  g.userData.tierTop = T[0].H;                                           // 섬에 놓을 때 뒤 언덕 높이에 윗단을 맞추는 기준
+  return g;
+});
 /* ---------- 사진으로 만든 건물에 몽글몽글 그림체 입히기 ----------
    사진에서 만든 미니어처(모양·색·창·지붕은 그대로)를 받아서 몽글 나무와 같은 붓칠 결·가장자리 햇살 재질로 한 덩어리로 합치고,
    나무처럼 위는 밝게, 아래·처마 밑은 그늘지게 칠해요. 틈·뜬 조각을 다듬고, 집이면 벽 아래에 이끼 낀 둥근 돌 몇 개를 놓아요.
    유리창·조명처럼 빛나거나 움직이는 조각은 원래대로 둬요. 특징값이 같으면 한 번만 만들어요. */
 const SOFT_B = new Map();
 function softBuilding(p, make) {
+  if (['oreum', 'hallasan', 'lighthouse', 'seongsan', 'sanbang', 'yongmeori', 'jusang', 'waterfall'].includes(p.type)) return make();   // 이미 몽글하게 만든 자연물·등대는 그대로
   const key = JSON.stringify(p);
   if (!SOFT_B.has(key)) SOFT_B.set(key, softify(make(), p));
   return SOFT_B.get(key).clone();
@@ -1153,13 +1457,14 @@ function softify(g, p) {
   return out;
 }
 
-const BUILDERS = { s_tree: buildSoftTree, s_bush: buildSoftBush, s_rock: buildSoftRock, p_picket: buildPicket, p_topiary: buildSoftTopiary, p_bed: buildBed, p_veggie: buildVeggie, p_pond: buildPond, p_pots: buildPots, p_well: buildWell, p_lamp: buildLamp, p_jars: buildJars, p_sign: buildSign, p_mail: buildMailbox, p_laundry: buildLaundry, p_bench: buildBench, bigTree: buildSoftBigTree, treeBench: buildTreeBench, hedge: buildSoftHedge, flower: buildSoftFlower, canola: buildSoftCanola, wall: buildWall, cat: buildCat, dog: buildDog, chicken: buildChicken, pony: buildPony, nat: buildNat, code: buildCode, house: buildHouse, lighthouse: buildLighthouse, oreum: buildOreum, hallasan: buildHallasan };
+const BUILDERS = { s_tree: buildSoftTree, s_bush: buildSoftBush, s_rock: buildSoftRock, p_picket: softP('p_picket', buildPicket), p_topiary: buildSoftTopiary, p_bed: softP('p_bed', buildBed), p_veggie: softP('p_veggie', buildVeggie), p_pond: softP('p_pond', buildPond), p_pots: softP('p_pots', buildPots), p_well: softP('p_well', buildWell), p_lamp: softP('p_lamp', buildLamp), p_jars: softP('p_jars', buildJars), p_sign: softP('p_sign', buildSign), p_mail: softP('p_mail', buildMailbox), p_laundry: softP('p_laundry', buildLaundry), p_bench: softP('p_bench', buildBench), bigTree: buildSoftBigTree, treeBench: softP('treeBench', buildTreeBench), hedge: buildSoftHedge, flower: buildSoftFlower, canola: buildSoftCanola, wall: buildSoftWall, cat: softLive(buildCat), dog: softLive(buildDog), chicken: softLive(buildChicken), pony: softLive(buildPony), nat: buildNat, code: buildCode, house: buildHouse, lighthouse: softP('lighthouse', buildLighthouse), oreum: buildSoftOreum, seongsan: buildSeongsan, sanbang: buildSanbang, yongmeori: buildYongmeori, jusang: buildJusang, waterfall: buildWaterfall, hallasan: buildSoftHallasan };
 
 // 섬 위 크기 규칙: span = 차지하는 칸 수(한 변), fit = 목표 너비(칸 단위), cat = 분류
 const META = {
   photoCafe: { cat: 'build', span: 1, fit: 1.05 }, kiosk: { cat: 'build', span: 1, fit: 1.05 }, stoneHouse: { cat: 'build', span: 1, fit: 1.05 },
   lighthouse: { cat: 'build', span: 1, fit: 0.85 },
   oreum: { cat: 'build', span: 2, fit: 1.9 }, hallasan: { cat: 'build', span: 2, fit: 2.0 },   // 오름·한라산은 일반 집의 2배 크기
+  seongsan: { cat: 'build', span: 2, fit: 2.0 }, sanbang: { cat: 'build', span: 2, fit: 1.75 }, yongmeori: { cat: 'build', span: 2, fit: 2.0 }, jusang: { cat: 'build', span: 2, fit: 1.9 }, waterfall: { cat: 'build', span: 2, fit: 1.9 },   // 제주 명소 지형 (그곳을 기록하면 받아요)
   // 장식은 hmax(최대 높이)로 건물보다 작게 맞춘다. 건물 높이는 약 0.55,
   flower: { cat: 'decor', span: 1, fit: 0.5, hmax: 0.17 }, canola: { cat: 'decor', span: 1, fit: 0.85, hmax: 0.2 }, wall: { cat: 'decor', span: 1, fit: 1.02, hmax: 0.3 },
   hedge: { cat: 'decor', span: 1, fit: 1.04, hmax: 0.34 },
@@ -1178,4 +1483,4 @@ const META = {
 for (const [k, v] of Object.entries(NATURE)) META[k] = { cat: 'decor', span: 1, fit: v[3], hmax: v[4] };
 const ANIMALS = new Set(['pony', 'cat', 'dog', 'chicken']);          // 섬 위를 돌아다니는 동물들
 
-export { PRESETS, sanitize, BUILDERS, META, mat, box, ANIMALS, NATURE, loadNature, softBuilding };
+export { PRESETS, sanitize, BUILDERS, META, mat, box, ANIMALS, NATURE, loadNature, softBuilding, softenProps, tickFlow };
