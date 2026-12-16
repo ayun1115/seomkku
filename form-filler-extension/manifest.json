@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "설문지.md → 구글폼 자동 입력",
+  "version": "1.0.0",
+  "description": "마크다운 설문지(설문지.md)를 업로드하면 구글폼 편집 화면에 질문과 보기를 자동으로 입력합니다.",
+  "content_scripts": [
+    {
+      "matches": ["https://docs.google.com/forms/d/*/edit*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
