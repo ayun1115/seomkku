@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 — 1차 중간평가 발표</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#fbf6ec; --card:#fffdf8; --ink:#3a3326; --muted:#7d7262; --line:#eadfcb;
+    --orange:#ef8636; --orange-soft:#fde6d2; --leaf:#6fae55; --leaf-soft:#e3f1d8; --sea:#5fb8a8; --sea-soft:#dcf1ec;
+    --W:1280px; --H:720px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#2f2a22;overflow:hidden}
+  body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+  #stage{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);transform-origin:center center}
+  .slide{position:absolute;inset:0;background:var(--bg);border-radius:6px;overflow:hidden;padding:56px 72px 64px;display:none;flex-direction:column}
+  .slide.on{display:flex;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .kicker{font-size:15px;font-weight:700;color:var(--orange);letter-spacing:.08em;margin-bottom:10px}
+  h1{font-size:54px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+  h2{font-size:38px;line-height:1.25;font-weight:800;letter-spacing:-.02em;margin-bottom:26px}
+  h3{font-size:22px;font-weight:700;margin-bottom:10px}
+  p,li{font-size:20px;line-height:1.6}
+  .muted{color:var(--muted)}
+  .small{font-size:15px;line-height:1.55}
+  ul.dots{list-style:none}
+  ul.dots li{position:relative;padding-left:22px;margin-bottom:10px}
+  ul.dots li::before{content:"";position:absolute;left:2px;top:.62em;width:9px;height:9px;border-radius:50%;background:var(--leaf)}
+  b,strong{font-weight:800}
+  .hl{background:linear-gradient(transparent 58%,var(--orange-soft) 58%)}
+  .row{display:flex;gap:28px;flex:1;min-height:0}
+  .col{flex:1;min-width:0;display:flex;flex-direction:column}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px}
+  .pill{display:inline-block;font-size:14px;font-weight:700;padding:4px 12px;border-radius:99px;background:var(--leaf-soft);color:#3f7a2b;margin-right:6px}
+  .pill.o{background:var(--orange-soft);color:#b35a17}
+  .pill.s{background:var(--sea-soft);color:#2b7c6e}
+  .pill.g{background:#eee8dc;color:#7d7262}
+  .shot{width:100%;border-radius:16px;border:1px solid var(--line);object-fit:cover;display:block;background:#cfe7dc}
+  .crop{aspect-ratio:16/8.4;object-position:center bottom}
+  figure{margin:0}
+  figcaption{font-size:14px;color:var(--muted);margin-top:8px;text-align:center}
+  .foot{position:absolute;left:72px;right:200px;bottom:22px;display:flex;justify-content:space-between;font-size:13px;color:#b3a790}
+  .num{font-size:56px;font-weight:800;color:var(--orange);line-height:1}
+  .num.l{color:var(--leaf)} .num.s{color:var(--sea)}
+  table{width:100%;border-collapse:collapse;font-size:18px}
+  th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font-size:15px;color:var(--muted);font-weight:700}
+  .flow{display:flex;align-items:stretch;gap:14px}
+  .flow .step{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:center}
+  .flow .step .ic{font-size:44px;margin-bottom:8px}
+  .flow .arrow{align-self:center;font-size:28px;color:var(--orange);font-weight:800}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  /* 표지 */
+  .cover{padding:0;color:#fff}
+  .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cover .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,34,24,.78) 0%,rgba(40,34,24,.45) 48%,rgba(40,34,24,0) 75%)}
+  .cover .txt{position:relative;padding:120px 80px;max-width:760px}
+  .cover h1{font-size:80px;color:#fff}
+  .cover .kicker{color:#ffc58f}
+  .cover p{font-size:24px;color:#f6eee0}
+  .badge{display:inline-block;margin-top:34px;font-size:16px;font-weight:700;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+  /* 꽉 찬 사진 + 설명 */
+  .full{padding:0}
+  .full img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
+  .full .cap{position:absolute;left:40px;bottom:40px;max-width:560px;background:rgba(255,253,248,.93);border-radius:20px;padding:24px 28px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+  .full .cap h2{font-size:30px;margin-bottom:10px}
+  .full .cap p{font-size:18px}
+  /* 타임라인 */
+  .tl{display:grid;grid-template-columns:1fr 1fr;gap:6px 36px}
+  .tl div{font-size:16px;line-height:1.45;padding:7px 0 7px 16px;border-left:3px solid var(--line)}
+  .tl div i{font-style:normal;font-weight:800;color:var(--orange);margin-right:8px;font-variant-numeric:tabular-nums}
+  .tl div.d2{border-left-color:var(--leaf-soft)} .tl div.d2 i{color:var(--leaf)}
+  .tl h3{grid-column:span 1}
+  a{color:#c0601a;font-weight:700}
+  .linkbtn{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;color:var(--ink);transition:transform .15s}
+  .linkbtn:hover{transform:translateY(-3px);border-color:var(--orange)}
+  .linkbtn b{display:block;font-size:22px;margin-bottom:4px}
+  .linkbtn span{font-size:15px;color:var(--muted)}
+  .linkbtn u{text-decoration:none;font-size:14px;color:#c0601a;display:block;margin-top:8px;word-break:break-all}
+  /* 조작 */
+  #ui{position:fixed;right:18px;bottom:14px;display:flex;gap:8px;align-items:center;z-index:5;opacity:.35;transition:opacity .2s;font:600 13px Pretendard,sans-serif;color:#d8ccb6}
+  #ui button{border:0;background:rgba(255,255,255,.12);color:#fff;width:38px;height:34px;border-radius:10px;font-size:16px;cursor:pointer}
+  #ui:hover{opacity:1}
+  #ui button:hover{background:rgba(255,255,255,.25)}
+  #bar{position:fixed;left:0;top:0;height:4px;background:var(--orange);z-index:5;transition:width .3s}
+  @media print{
+    html,body{overflow:visible;background:#fff}
+    #stage{position:static;transform:none!important;width:auto;height:auto}
+    .slide{display:flex!important;position:relative;width:var(--W);height:var(--H);page-break-after:always;animation:none}
+    #ui,#bar{display:none}
+    @page{size:1280px 720px;margin:0}
+  }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage">
+
+<!-- 1. 표지 -->
+<section class="slide cover">
+  <img src="img/s01_overview.jpg" alt="섬꾸 시연 섬 전체 모습">
+  <div class="veil"></div>
+  <div class="txt">
+    <div class="kicker">제주콘텐츠 AI 부트캠프 · 1차 중간평가 · 2026.12.16</div>
+    <h1>섬꾸</h1>
+    <p style="margin-top:14px">사진 한 장으로 만드는<br><b>나만의 제주 추억 섬</b></p>
+    <p class="small" style="margin-top:22px;color:#e8dcc6">여행지 사진 → 3D 미니어처 → 내 섬에 배치 → 눌러서 그날의 사진과 메모 다시 보기</p>
+    <span class="badge">🌴 웹 시연판 · 발표 자료 · 설문 리포트 함께 공개</span>
+  </div>
+</section>
+
+<!-- 2. 한 줄 소개 -->
+<section class="slide">
+  <div class="kicker">ONE LINE</div>
+  <h2>제주에서 다녀온 곳이 <span class="hl">내 섬의 건물</span>이 됩니다</h2>
+  <div class="flow" style="margin-top:18px">
+    <div class="step"><div class="ic">📷</div><h3>사진 찍기</h3><p class="small muted">카페·숙소·오름 사진 한 장<br>(외관 1~3장, 내관 최대 6장)</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="ic">🤖</div><h3>AI가 미니어처로</h3><p class="small muted">모양·색·창·지붕을 읽어<br>몽글몽글 3D 아이템으로</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="ic">🏝️</div><h3>내 섬에 배치</h3><p class="small muted">길·언덕·나무·명소로<br>마을처럼 꾸미기</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="ic">📖</div><h3>추억 다시 보기</h3><p class="small muted">건물을 누르면 그날의<br>사진·메모·날씨·기분</p></div>
+  </div>
+  <div class="card" style="margin-top:30px">
+    <p><b>핵심은 추억 기록</b>이고, 꾸미기는 기록을 계속하게 만드는 재미입니다.
+    공개를 고른 기록이 모이면 후기·대기 시간·비 오는 날 갈 곳 같은 정보가 <b>덤으로</b> 생기게 하는 것이 다음 목표입니다.</p>
+  </div>
+  <div class="foot"><span>섬꾸 · 1차 중간평가</span><span class="pg"></span></div>
+</section>
+
+<!-- 3. 목차 -->
+<section class="slide">
+  <div class="kicker">CONTENTS</div>
+  <h2>이렇게 진행했어요</h2>
+  <div class="grid2" style="gap:22px 40px;margin-top:6px">
+    <div class="card"><span class="pill o">1</span><b style="font-size:22px">왜 만드나</b><p class="small muted" style="margin-top:6px">설문으로 본 제주 여행자의 불편, 대상 그룹, 해결 방향</p></div>
+    <div class="card"><span class="pill o">2</span><b style="font-size:22px">무엇을 만들었나</b><p class="small muted" style="margin-top:6px">기록하기 화면, AI 분석 흐름, 섬 화면과 게임 요소</p></div>
+    <div class="card"><span class="pill">3</span><b style="font-size:22px">어떻게 보이게 했나</b><p class="small muted" style="margin-top:6px">그림체 실험, 몽글 그림체, 언덕 지형, 제주 명소, 폭포, 낮과 밤</p></div>
+    <div class="card"><span class="pill">4</span><b style="font-size:22px">어떻게 만들었나</b><p class="small muted" style="margin-top:6px">폰 최적화, 안전한 코드 실행, 이틀간의 작업 기록</p></div>
+    <div class="card"><span class="pill s">5</span><b style="font-size:22px">다음 할 일</b><p class="small muted" style="margin-top:6px">장소 카드, 내 위치 날씨, 실제 설문과 폰 시험</p></div>
+    <div class="card"><span class="pill s">6</span><b style="font-size:22px">직접 해 보기</b><p class="small muted" style="margin-top:6px">웹 시연판 링크 · 설문 리포트 · 메뉴 구조도</p></div>
+  </div>
+  <div class="foot"><span>섬꾸 · 1차 중간평가</span><span class="pg"></span></div>
+</section>
+
+<!-- 4. 문제 -->
+<section class="slide">
+  <div class="kicker">1 · PROBLEM</div>
+  <h2>사진은 많이 찍지만, 정리되지 않고 흩어집니다</h2>
+  <div class="grid3">
+    <div class="card"><div class="num">86%</div><h3 style="margin-top:12px">사진·SNS로 기록</h3><p class="small muted">사진·영상 46% + SNS 40%.<br>메모·일기는 10%뿐이라 사진만 쌓이고 정리가 안 됩니다.</p></div>
+    <div class="card"><div class="num l">1.8곳</div><h3 style="margin-top:12px">정보는 여러 곳에</h3><p class="small muted">평균 1.8곳에서 정보를 모읍니다.<br>흩어짐 26% · 최신 정보 불일치 22% · 광고성 후기 20%.</p></div>
+    <div class="card"><div class="num s">74%</div><h3 style="margin-top:12px">계획은 바뀝니다</h3><p class="small muted">일정을 바꾼 이유: 날씨 42% + 대기·이동 시간 32%.<br>사실상 모두(96%)가 여행 중 계획을 바꿨습니다.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:26px">⚠️ 설문은 구글폼으로 만들었고, 응답은 <b>AI로 만든 가상 응답 50건</b>입니다(실제 조사 결과가 아님). 실제 응답이 모이면 숫자를 다시 확인합니다.</p>
+  <div class="foot"><span>출처: docs/report.html · docs/기획서.md</span><span class="pg"></span></div>
+</section>
+
+<!-- 5. 대상 -->
+<section class="slide">
+  <div class="kicker">1 · TARGET</div>
+  <h2>대상: 제주 여행자 전반, 네 그룹</h2>
+  <table>
+    <tr><th>그룹</th><th>비율</th><th>가장 큰 불편</th><th>가장 원하는 기능</th></tr>
+    <tr><td><b>A. SNS 드라이브 동행족</b><br><span class="small muted">렌터카, 20대 커플·친구</span></td><td><b>40%</b></td><td>높은 물가 45%</td><td><span class="pill o">사진 기록</span>·현지인 후기 각 30%</td></tr>
+    <tr><td><b>C. 뚜벅이 혼행족</b><br><span class="small muted">버스·자전거, 혼자</span></td><td><b>22%</b></td><td>날씨·물가·정보 부족 각 45%</td><td>통합 이동 안내 36%</td></tr>
+    <tr><td><b>B. 가족 드라이버 여행단</b><br><span class="small muted">렌터카, 아이 동반</span></td><td><b>20%</b></td><td>대기·날씨·물가 각 30%</td><td>날씨 맞춤 일정·혼잡 정보 각 40%</td></tr>
+    <tr><td><b>D. 말 안 통하는 뚜벅이 외국인</b><br><span class="small muted">버스·투어</span></td><td><b>18%</b></td><td>언어 소통 56%</td><td>실시간 번역 56%</td></tr>
+  </table>
+  <div class="card" style="margin-top:22px;padding:16px 22px"><p style="font-size:18px"><b>결론</b> · 사진 기록은 A·B·C 세 그룹 모두에서 필요 기능 3위 안 → <b>모두가 쓰는 공통 기능인 "기록"을 중심</b>에 둡니다. 1차는 내국인(82%), 2차는 외국인.</p></div>
+  <div class="foot"><span>출처: docs/기획서.md · 페르소나 5명(이정훈·최민재·김서윤·박준호·Emma)</span><span class="pg"></span></div>
+</section>
+
+<!-- 6. 해결 -->
+<section class="slide">
+  <div class="kicker">1 · SOLUTION</div>
+  <h2>중심은 추억 저장, 정보는 따라오는 덤</h2>
+  <div class="row" style="flex:0 0 auto">
+    <div class="col card" style="border:2px solid var(--orange)">
+      <span class="pill o" style="align-self:flex-start">중심 · 이미 있음</span>
+      <h3 style="margin-top:12px;font-size:26px">📷 추억 저장</h3>
+      <p style="font-size:18px">현장 사진과 한 줄 메모로 그 장소를 닮은 3D 아이템을 만들고, 모아서 나만의 섬을 꾸밉니다. 완성한 섬은 링크로 공유합니다.</p>
+    </div>
+    <div class="col card">
+      <span class="pill s" style="align-self:flex-start">부수 효과 1 · 다음</span>
+      <h3 style="margin-top:12px;font-size:26px">🗂️ 장소 카드</h3>
+      <p style="font-size:18px">공개를 고른 기록이 같은 장소에 모여 <b>후기 · 대기 시간 · 비 오는 날 많이 간 곳</b>이 한 곳에 보입니다.</p>
+    </div>
+    <div class="col card">
+      <span class="pill s" style="align-self:flex-start">부수 효과 2 · 다음</span>
+      <h3 style="margin-top:12px;font-size:26px">🌦️ 내 위치 날씨</h3>
+      <p style="font-size:18px">GPS로 지금 날씨를 보여 주고, 기록의 날씨 칸을 자동으로 채우고, 섬의 하늘에도 반영합니다.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:22px;background:var(--leaf-soft);border-color:#cfe5bf">
+    <p style="font-size:18px"><b>원칙</b> · 후기·대기 시간은 이용자가 남긴 기록만 씁니다. <b>AI가 지어낸 후기는 넣지 않고</b>, AI는 사진에서 아이템을 만드는 데에만 씁니다.</p>
+  </div>
+  <div class="foot"><span>출처: docs/기획서.md · docs/기능목록.md</span><span class="pg"></span></div>
+</section>
+
+<!-- 7. 기능 목록 -->
+<section class="slide">
+  <div class="kicker">1 · FEATURES</div>
+  <h2>기능 목록 (설문 근거로 순서 정하기)</h2>
+  <table>
+    <tr><th style="width:150px">구분</th><th>기능</th><th>근거</th></tr>
+    <tr><td><span class="pill o">중심</span></td><td><b>사진 기록 → 섬 꾸미기 · 공유</b></td><td>기록의 86%가 사진·SNS, 필요 기능 2위(22%). 프로토타입으로 검증 중</td></tr>
+    <tr><td><span class="pill s">부수 효과</span></td><td><b>장소 카드</b> (후기 · 대기 시간 · 비 오는 날 갈 곳)</td><td>필요 기능 1위 후기(24%) + 3위 대기 정보(18%)를 하나로</td></tr>
+    <tr><td><span class="pill s">부수 효과</span></td><td><b>내 위치 날씨</b></td><td>일정 변경 이유 1위가 날씨(42%)</td></tr>
+    <tr><td><span class="pill g">나중에</span></td><td>가격 필터</td><td>불편 1위 물가 40%지만 필요도는 아직 확인 안 됨</td></tr>
+    <tr><td><span class="pill g">나중에</span></td><td>통합 이동 안내 · 다국어 번역</td><td>혼행 그룹 36%, 외국인 그룹 56%가 1위 (전체로는 각 10%)</td></tr>
+    <tr><td><span class="pill g">제외</span></td><td class="muted">실시간 혼잡 제보, 방문 인증, AI가 지어낸 후기, 거래</td><td class="muted">주제(기록)에서 벗어나거나 신뢰를 해침</td></tr>
+  </table>
+  <div class="foot"><span>출처: docs/기능목록.md · 메뉴 구조도 docs/flow.html</span><span class="pg"></span></div>
+</section>
+
+<!-- 8. 프로토타입 한눈에 -->
+<section class="slide full">
+  <img src="img/s02_village.jpg" alt="시연 섬 마을">
+  <div class="cap">
+    <div class="kicker">2 · PROTOTYPE</div>
+    <h2>프로토타입: 이틀 동안 만든 나만의 섬</h2>
+    <p>브라우저에서 바로 열리는 3D 섬입니다(Three.js). 사진으로 만든 건물 30곳, 길·언덕·나무·명소가 들어간 시연 섬을 그대로 공개했어요.</p>
+  </div>
+</section>
+
+<!-- 9. 기록하기 -->
+<section class="slide">
+  <div class="kicker">2 · RECORD</div>
+  <h2>📷 기록하기: 사진에서 3D 아이템까지</h2>
+  <div class="row">
+    <div class="col" style="flex:0 0 380px"><img class="shot" src="img/ui_record.jpg" style="height:100%;object-fit:cover;object-position:top" alt="기록하기 화면"></div>
+    <div class="col">
+      <ul class="dots">
+        <li><b>외관 1~3장</b>(여러 방향일수록 정확) + <b>내관 최대 6장</b>(3D에는 안 쓰고, 섬에서 건물을 누르면 보여요)</li>
+        <li>AI가 사진 속 건물의 <b>층수 · 지붕 모양 · 벽 재질 · 색 · 창 · 소품</b>을 읽어 미니어처를 만듭니다</li>
+        <li>이름 · 지역 · 날짜 · 한 줄 메모 · 기분 · 날씨 · 함께 간 사람을 같이 저장</li>
+        <li>만든 아이템은 보관함으로 → 원하는 칸에 놓기</li>
+        <li>사람 · 얼굴 · 상표는 무시하도록 지시</li>
+      </ul>
+      <div class="card" style="margin-top:auto"><p class="small"><b>웹 시연판 안내</b> · 사진 분석은 내 PC의 분석 서버가 맡아서, 공개 웹에서는 사진→3D 변환 대신 <b>이미 만든 섬을 둘러보고 꾸미는 것</b>까지 해 볼 수 있어요.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>index.html</span><span class="pg"></span></div>
+</section>
+
+<!-- 10. AI 흐름 -->
+<section class="slide">
+  <div class="kicker">2 · AI PIPELINE</div>
+  <h2>🤖 유료 API 없이 돌아가는 사진 분석</h2>
+  <div class="flow">
+    <div class="step"><div class="ic">🖼️</div><h3>웹앱</h3><p class="small muted">사진을 내 PC의<br>분석 서버로 보냄</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="ic">📥</div><h3>분석 대기열</h3><p class="small muted">agent_server.mjs가<br>사진·요청을 폴더에 둠</p></div>
+    <div class="arrow">→</div>
+    <div class="step" style="border:2px solid var(--orange)"><div class="ic">🧠</div><h3>Claude Code<br>하위 에이전트</h3><p class="small muted">사진을 보고 건물을<br>그리는 코드 작성</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="ic">🧪</div><h3>안전 작업자</h3><p class="small muted">코드를 따로 떨어진 곳에서<br>돌려 모양 데이터만 받음</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="ic">🏠</div><h3>몽글 그림체</h3><p class="small muted">붓칠 재질·틈 메우기·<br>이끼 돌을 입혀 섬에</p></div>
+  </div>
+  <div class="grid2" style="margin-top:26px">
+    <div class="card"><h3>💸 비용 0원으로</h3><p class="small">유료 API 키 없이 <b>내 Claude 로그인</b>으로 동작합니다. API 키를 넣는 칸은 선택 사항으로만 남겨 두었어요.</p></div>
+    <div class="card"><h3>🔒 남의 코드도 안전하게</h3><p class="small">AI가 쓴 코드는 <b>인터넷·저장소 접근을 막은 별도 작업자</b>(sandbox_worker.js)에서만 돌리고, 코드는 버리고 모양만 씁니다. 공유 섬 구경도 같은 방식.</p></div>
+  </div>
+  <div class="foot"><span>agent_server.mjs · sandbox_worker.js · index.html의 CODE_PROMPT</span><span class="pg"></span></div>
+</section>
+
+<!-- 11. 섬 화면 -->
+<section class="slide">
+  <div class="kicker">2 · ISLAND</div>
+  <h2>🏝️ 섬 화면: 누르면 그날의 추억</h2>
+  <div class="row">
+    <div class="col"><img class="shot" src="img/ui_item.jpg" style="height:100%;object-position:center 12%" alt="건물을 누르면 나오는 추억 카드"><figcaption>건물을 누르면 사진·이름·지역·메모가 나와요</figcaption></div>
+    <div class="col"><img class="shot" src="img/ui_deco.jpg" style="height:100%;object-position:center 70%" alt="꾸미기 도구"><figcaption>꾸미기: 보관함 · 상점 · 길 · 땅 · 하늘</figcaption></div>
+    <div class="col" style="flex:.9">
+      <ul class="dots" style="margin-top:4px">
+        <li class="small"><b>하단 버튼</b> 추억 · 미션 · <b>기록하기</b> · 꾸미기 · 이웃·저장</li>
+        <li class="small"><b>상단 현황</b> 레벨 · 기록한 곳 · 지역 수 · 연속 기록일 · 코인</li>
+        <li class="small"><b>꾸미기</b> 끌어서 놓기, 회전, 대각선 배치, 화살표로 미세 이동, 되돌리기</li>
+        <li class="small"><b>추억 타임라인 · 앨범</b> 날짜순으로 다시 보기</li>
+        <li class="small"><b>여러 섬</b> 여행마다 새 섬, 이름 바꾸기</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>island.html</span><span class="pg"></span></div>
+</section>
+
+<!-- 12. 게임 요소 -->
+<section class="slide">
+  <div class="kicker">2 · MOTIVATION</div>
+  <h2>계속 기록하고 싶게 만드는 장치</h2>
+  <div class="grid3">
+    <div class="card"><h3>⭐ 레벨과 섬 크기</h3><p class="small">기록할수록 섬이 넓어져요. 돌멩이 섬에서 시작해 최대 레벨엔 <b>제주도 모양 253칸</b>.</p></div>
+    <div class="card"><h3>🪙 코인과 상점</h3><p class="small">기록하면 코인 → 나무·꽃·소품·명소 지형을 사서 꾸미기.</p></div>
+    <div class="card"><h3>🗓️ 미션</h3><p class="small">"오름 한 곳 기록하기"처럼 <b>밖에 나가서 기록</b>하는 미션만 둡니다.</p></div>
+    <div class="card"><h3>🗻 명소 보상</h3><p class="small">성산일출봉·폭포 등 명소를 기록하면 같은 이름의 <b>명소 지형</b>을 한 번 받아요.</p></div>
+    <div class="card"><h3>🐴 걸어 다니기</h3><p class="small">내 캐릭터가 섬을 걷고, 말을 타고, <b>1인칭</b>으로 건물 앞에 서 볼 수 있어요.</p></div>
+    <div class="card"><h3>🚤 공유 · 놀러가기</h3><p class="small">공개 범위를 <b>나만 보기 · 링크 · 목록</b>에서 고르고, 장소별로 숨길 수도 있어요.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:18px">기준: 모든 보상·기능은 <b>"밖에 나가 기록하고 나누기"</b>와 이어져야 한다 (주제에서 벗어난 게임 요소는 넣지 않음)</p>
+  <div class="foot"><span>island.html</span><span class="pg"></span></div>
+</section>
+
+<!-- 13. 그림체 실험 -->
+<section class="slide">
+  <div class="kicker">3 · ART STYLE</div>
+  <h2>그림체 실험: 같은 사진, 세 가지 퀄리티</h2>
+  <div class="row">
+    <div class="col">
+      <img class="shot" src="img/h_high.jpg" style="height:330px;object-position:20% 60%" alt="고퀄 버전">
+      <h3 style="margin-top:14px">고퀄 <span class="pill g">너무 고퀄</span></h3>
+      <p class="small">기와를 0.14 간격 물결 줄로. 사진과 아주 비슷하지만 <b>꼭짓점 약 17만 개</b> — 섬에 30채를 놓기엔 무거움.</p>
+    </div>
+    <div class="col">
+      <div class="shot" style="height:330px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#eee8dc;color:var(--muted)"><span style="font-size:56px">🧊</span><span class="small">비교 후 정리해서 지금은 섬에 없어요</span></div>
+      <h3 style="margin-top:14px">로우폴리 <span class="pill g">너무 단순</span></h3>
+      <p class="small">각진 면, <b>꼭짓점 약 1,200개</b>. 가볍지만 사진 속 특징이 사라져 "내 장소" 느낌이 약함.</p>
+    </div>
+    <div class="col">
+      <img class="shot" src="img/h_mid.jpg" style="height:330px;object-position:30% 55%" alt="중간 버전">
+      <h3 style="margin-top:14px">중간 <span class="pill">✅ 확정</span></h3>
+      <p class="small">몽글 나무 그림체 + 기와 0.2 간격. <b>꼭짓점 약 9만 개</b>로 사진의 특징은 모두 살림.</p>
+    </div>
+  </div>
+  <div class="foot"><span>실험 사진: 「시인의 집」 · 이어하기_정리.md 그림체 실험 기록</span><span class="pg"></span></div>
+</section>
+
+<!-- 14. 사진 건물 -->
+<section class="slide">
+  <div class="kicker">3 · PHOTO BUILDINGS</div>
+  <h2>다른 사진으로도 같은 수준이 나오는지</h2>
+  <div class="row">
+    <div class="col"><img class="shot crop" src="img/h_cafe.jpg" style="object-position:35% 60%" alt="현무암 돌집 카페"><figcaption>서귀포 카페 사진 → 「현무암 돌집 카페」</figcaption></div>
+    <div class="col"><img class="shot crop" src="img/h_villa.jpg" style="object-position:35% 60%" alt="벽돌 루프탑 풀빌라"><figcaption>숙소 사진 → 「벽돌 루프탑 풀빌라」</figcaption></div>
+  </div>
+  <div class="grid3" style="margin-top:18px">
+    <div class="card"><p class="small"><b>구조·소품이 살아요</b> · 루프탑 난간, 수영장, 데크, 벤치, 사다리, 화분</p></div>
+    <div class="card"><p class="small"><b>지시문 규칙</b> · 틈·뜬 조각 금지, 둥근 면, 메쉬 200개 이하, 지붕 위 이끼 금지</p></div>
+    <div class="card"><p class="small"><b>남은 과제</b> · 현무암·벽돌 같은 벽 무늬는 아직 밋밋한 판</p></div>
+  </div>
+  <div class="foot"><span>원본 사진은 저작권 때문에 공개 저장소에 올리지 않았어요</span><span class="pg"></span></div>
+</section>
+
+<!-- 15. 몽글 그림체 -->
+<section class="slide full">
+  <img src="img/s03_plaza.jpg" alt="광장의 큰 나무">
+  <div class="cap">
+    <div class="kicker">3 · SOFT STYLE</div>
+    <h2>"몽글" 그림체로 통일</h2>
+    <p>붓칠 같은 얼룩, 가장자리 햇살, 덩이 사이 그늘. 나무·덤불·바위·꽃·가로등·울타리·텐트·동물·캐릭터까지 <b>모든 꾸밈 요소</b>를 같은 그림체로 바꿨어요. 섬 가운데엔 가장 큰 나무와 둥근 광장.</p>
+  </div>
+</section>
+
+<!-- 16. 지형 -->
+<section class="slide">
+  <div class="kicker">3 · TERRAIN</div>
+  <h2>평평한 섬 → 언덕 · 돌계단 · 올레길</h2>
+  <div class="row">
+    <div class="col" style="flex:1.5"><img class="shot" src="img/s04_village2.jpg" style="height:100%;object-position:center 70%" alt="언덕과 돌계단"></div>
+    <div class="col">
+      <ul class="dots">
+        <li class="small"><b>단 지형</b> 칸마다 높이 0~2단, 부드럽게 흐려서 둥근 언덕으로</li>
+        <li class="small"><b>돌계단 자동 생성</b> 언덕 위로 가는 길에</li>
+        <li class="small"><b>건물 받침</b> 공중에 뜬 집이 없게</li>
+        <li class="small"><b>길 겹침 정리</b> 광장 &gt; 넓은 길 &gt; 좁은 길 순서로</li>
+        <li class="small"><b>올레</b> 가까운 길에 이어 붙이고 땅 높이에 맞추기</li>
+        <li class="small"><b>미니어처 효과</b> 초점 흐림(틸트시프트) + 따뜻한 색감</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>island.html · cliffAt / heightAt / paintRoads</span><span class="pg"></span></div>
+</section>
+
+<!-- 17. 명소 -->
+<section class="slide">
+  <div class="kicker">3 · JEJU LANDMARKS</div>
+  <h2>제주 명소 지형</h2>
+  <div class="grid4" style="flex:1;min-height:0">
+    <figure><img class="shot" src="img/lm_seongsan.jpg" style="height:390px;object-position:58% 40%" alt="성산일출봉"><figcaption><b>성산일출봉</b> · 왕관 같은 분화구 테두리와 골</figcaption></figure>
+    <figure><img class="shot" src="img/lm_sanbang.jpg" style="height:390px;object-position:50% 45%" alt="산방산"><figcaption><b>산방산</b> · 둥근 종 모양 바위산</figcaption></figure>
+    <figure><img class="shot" src="img/lm_yongmeori.jpg" style="height:390px;object-position:55% 45%" alt="용머리해안"><figcaption><b>용머리해안</b> · 겹겹이 쌓인 지층</figcaption></figure>
+    <figure><img class="shot" src="img/lm_jusang.jpg" style="height:390px;object-position:52% 50%" alt="주상절리"><figcaption><b>주상절리</b> · 육각 돌기둥과 물보라</figcaption></figure>
+  </div>
+  <div class="card" style="margin-top:8px;padding:14px 22px"><p class="small">명소를 실제로 다녀와 기록하면 같은 명소 지형을 <b>한 번 선물</b>로 받아요 → 꾸미기 보상도 "밖에 나가서 기록하기"와 연결.</p></div>
+  <div class="foot"><span>buildings.js · buildSeongsan / buildSanbang / buildYongmeori / buildJusang</span><span class="pg"></span></div>
+</section>
+
+<!-- 18. 폭포 -->
+<section class="slide">
+  <div class="kicker">3 · WATERFALL</div>
+  <h2>계단 폭포: 땅 높이와 자연스럽게 이어지게</h2>
+  <div class="row">
+    <div class="col" style="flex:1.25"><img class="shot" src="img/lm_waterfall.jpg" style="height:100%;object-position:center 60%" alt="계단 폭포 가까이"></div>
+    <div class="col">
+      <img class="shot crop" src="img/lm_waterfall2.jpg" style="object-position:center 70%" alt="폭포 뒤 언덕">
+      <ul class="dots" style="margin-top:16px">
+        <li class="small">3단 흙 절벽 + 흘러내리는 물결 무늬 + 흰 물거품</li>
+        <li class="small">놓으면 <b>뒤쪽 땅이 언덕으로 솟아</b> 폭포 꼭대기와 높이가 맞아요</li>
+        <li class="small">돌리거나 옮겨도 언덕이 따라와요</li>
+        <li class="small">층 사이 빈틈을 메우는 받침 추가</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>buildings.js buildWaterfall · island.html waterfallHill / fitWaterfall</span><span class="pg"></span></div>
+</section>
+
+<!-- 19. 낮과 밤 -->
+<section class="slide">
+  <div class="kicker">3 · SKY &amp; TIME</div>
+  <h2>하늘과 시간: 해 질 녘과 밤</h2>
+  <div class="row">
+    <div class="col"><img class="shot crop" src="img/s06_sunset.jpg" alt="해 질 녘"><figcaption>시간대별 햇빛 색 · 그림자</figcaption></div>
+    <div class="col"><img class="shot crop" src="img/s05_night.jpg" alt="밤"><figcaption>밤에는 가로등 빛 번짐과 발치의 빛 웅덩이</figcaption></div>
+  </div>
+  <p class="small muted" style="margin-top:18px">지금은 실제 시간에 맞춰 하늘이 바뀌어요. 다음 단계에서 <b>내 위치 날씨</b>를 섬의 하늘(비·구름)에 반영할 예정입니다.</p>
+  <div class="foot"><span>island.html · SKY 표 · buildLampFx</span><span class="pg"></span></div>
+</section>
+
+<!-- 20. 폰 최적화 -->
+<section class="slide">
+  <div class="kicker">4 · PERFORMANCE</div>
+  <h2>📱 폰에서도 돌아가게</h2>
+  <div class="grid3">
+    <div class="card"><div class="num">299만 → 99만</div><h3 style="margin-top:12px">삼각형 수</h3><p class="small muted">시험 섬 전체 보기 기준.<br>폰 모드에서 약 1/3로.</p></div>
+    <div class="card"><div class="num l">28~30채</div><h3 style="margin-top:12px">한 섬 수용량</h3><p class="small muted">최대 레벨(253칸)에<br>마당까지 꾸밀 때.</p></div>
+    <div class="card"><div class="num s">~4,900줄</div><h3 style="margin-top:12px">코드</h3><p class="small muted">HTML·JS 파일 7개.<br>설치 없이 브라우저에서.</p></div>
+  </div>
+  <div class="card" style="margin-top:22px">
+    <h3>폰 모드(LITE)에서 하는 일</h3>
+    <p class="small">작은 터치 화면이면 자동으로 켜져요 · 화면 배율 1.5배까지 · 그림자 해상도 1024 · 작은 장식 그림자 끄기 ·
+    <b>먼 모형은 격자로 합친 간단한 모양</b>으로 그리기 · 주소 뒤에 <code>?fps=1</code>을 붙이면 속도 표시.</p>
+    <p class="small muted" style="margin-top:6px">아직 못 한 것: 실제 폰에서 fps 측정</p>
+  </div>
+  <div class="foot"><span>island.html · LITE / lowGeo / liteItems</span><span class="pg"></span></div>
+</section>
+
+<!-- 21. 작업 기록 -->
+<section class="slide">
+  <div class="kicker">4 · TIMELINE</div>
+  <h2>이틀간의 작업 기록 (커밋 19개)</h2>
+  <div class="tl">
+    <div><i>12.15 11:30</i>프로토타입 첫 저장</div>
+    <div class="d2"><i>12.16 10:21</i>설문·리포트·기획서, 구글폼 자동 입력 도구</div>
+    <div><i>12.15 13:38</i>섬 공유·놀러가기, 사진 여러 장, 저장 서버</div>
+    <div class="d2"><i>12.16 13:41</i>언덕 지형·돌계단, 마을 꾸미기, 미니어처 효과</div>
+    <div><i>12.15 14:33</i>레벨·코인, 말 타기, 1인칭</div>
+    <div class="d2"><i>12.16 14:03</i>사진 건물 퀄리티 "중간" 확정</div>
+    <div><i>12.15 14:58</i>공유 섬 격리 실행, 공개 범위, 미션·앨범, 폰 화면</div>
+    <div class="d2"><i>12.16 14:11</i>나무·덤불·바위·꽃을 몽글 그림체로</div>
+    <div><i>12.15 15:23</i>도구바·카탈로그, 추억 타임라인, 대각선 배치</div>
+    <div class="d2"><i>12.16 14:27</i>밤 가로등, 풀색, 길 겹침 정리</div>
+    <div><i>12.15 15:33</i>상단 현황 바 · 하단 기능 버튼으로 화면 재구성</div>
+    <div class="d2"><i>12.16 14:35</i>폰 최적화 · 속도 표시</div>
+    <div><i>12.15 15:44</i>공개 범위 선택, 장소별 숨기기</div>
+    <div class="d2"><i>12.16 14:41</i>기획서·기능목록·메뉴 구조도 정리</div>
+    <div><i>12.15 15:50</i><b>추억 기록 중심</b>으로 문구 정리</div>
+    <div class="d2"><i>12.16 14:45</i>올레 잇기, 계단·길 높이 맞추기</div>
+    <div><i>12.15 15:55</i>섬 이름 바꾸기 · 여러 섬</div>
+    <div class="d2"><i>12.16 15:14</i>모든 꾸밈 요소·캐릭터 몽글, 제주 명소 지형</div>
+  </div>
+  <div class="foot"><span>git log · 매 단계 확인 후 커밋·푸시</span><span class="pg"></span></div>
+</section>
+
+<!-- 22. AI와 일하는 방식 -->
+<section class="slide">
+  <div class="kicker">4 · HOW I WORKED</div>
+  <h2>AI와 함께 만든 방식</h2>
+  <div class="grid2" style="gap:20px">
+    <div class="card"><h3>🗣️ 말로 요구하고 눈으로 확인</h3><p class="small">"오름이 너무 밤티야", "폭포가 땅 높이랑 이어졌으면" 처럼 요구 → Claude Code가 고치고 → 브라우저에서 화면을 찍어 확인 → 마음에 들면 커밋.</p></div>
+    <div class="card"><h3>🧪 자체 검사</h3><p class="small">고칠 때마다 문법 검사와 <code>검사.mjs</code>(자체 시험)를 돌려 "모두 통과"일 때만 올렸어요.</p></div>
+    <div class="card"><h3>📝 이어하기 문서</h3><p class="small">대화가 길어져도 이어갈 수 있게 규칙·구조·실험 결과를 <code>이어하기_정리.md</code>에 계속 기록.</p></div>
+    <div class="card"><h3>🛡️ 지킨 규칙</h3><p class="small">유료 API 안 쓰기 · 실제 섬 데이터는 건드리지 않고 시험용 섬에서만 시험 · 저작권 있는 사진은 공개하지 않기.</p></div>
+  </div>
+  <div class="foot"><span>Claude Code · 하위 에이전트 · 브라우저 자동 확인</span><span class="pg"></span></div>
+</section>
+
+<!-- 23. 문서 -->
+<section class="slide">
+  <div class="kicker">4 · DOCUMENTS</div>
+  <h2>함께 만든 기획 문서</h2>
+  <div class="row">
+    <div class="col" style="flex:0 0 420px"><img class="shot" src="img/ui_report.jpg" style="height:100%;object-position:top" alt="설문 리포트"></div>
+    <div class="col">
+      <ul class="dots">
+        <li><b>설문지 · 구글폼 생성 스크립트</b> (docs/설문지.md, 구글폼_생성.gs)</li>
+        <li><b>설문 리포트</b> 그래프 · 대표 그룹 4개 · 인사이트 5가지 (Word · Excel · PDF로도)</li>
+        <li><b>페르소나 5명</b> 이정훈 · 최민재 · 김서윤 · 박준호 · Emma</li>
+        <li><b>기획서 · 기능 목록 · 기능 후보</b></li>
+        <li><b>메뉴 구조도</b> (flow.html, 이전안·탐색탭안 비교)</li>
+      </ul>
+      <div class="grid2" style="margin-top:auto">
+        <a class="linkbtn" href="docs/report.html" target="_blank"><b>📊 설문 리포트</b><span>docs/report.html</span></a>
+        <a class="linkbtn" href="docs/flow.html" target="_blank"><b>🧭 메뉴 구조도</b><span>docs/flow.html</span></a>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>설문 응답은 AI로 만든 가상 응답 50건</span><span class="pg"></span></div>
+</section>
+
+<!-- 24. 다음 할 일 -->
+<section class="slide">
+  <div class="kicker">5 · NEXT</div>
+  <h2>다음 할 일</h2>
+  <div class="grid2" style="gap:20px">
+    <div class="card" style="border:2px solid var(--orange)"><span class="pill o">1순위</span><h3 style="margin-top:10px">🗂️ 장소 카드</h3><p class="small">공개 기록을 장소별로 모아 후기·"보통 N분 기다려요"·비 오는 날 많이 간 곳. 기록 화면에 "기다린 시간" 칸 추가, 장소는 지도/GPS로 묶기.</p></div>
+    <div class="card" style="border:2px solid var(--orange)"><span class="pill o">1순위</span><h3 style="margin-top:10px">🌦️ 내 위치 날씨</h3><p class="small">GPS → 무료 날씨 서비스(Open-Meteo·기상청). 좌표는 약 1km 단위로 줄여 보내고, 거부하면 지역 선택. 섬 하늘에 비·구름.</p></div>
+    <div class="card"><span class="pill s">검증</span><h3 style="margin-top:10px">📋 실제 설문 · 📱 실제 폰</h3><p class="small">가상 응답 대신 실제 여행자 응답으로 숫자 다시 확인. 실제 폰에서 fps 측정.</p></div>
+    <div class="card"><span class="pill s">다듬기</span><h3 style="margin-top:10px">🧱 벽 무늬 · ☁️ 저장</h3><p class="small">현무암·벽돌 벽 질감 살리기. 사진이 많아지면 브라우저 저장 공간(약 5MB)을 넘으니 서버 저장 정리.</p></div>
+  </div>
+  <div class="foot"><span>docs/기획서.md 일정 · 위험 요소</span><span class="pg"></span></div>
+</section>
+
+<!-- 25. 직접 해 보기 -->
+<section class="slide">
+  <div class="kicker">6 · TRY IT</div>
+  <h2>직접 해 보기</h2>
+  <div class="grid3">
+    <a class="linkbtn" href="app/island.html" target="_blank"><b>🏝️ 시연 섬 열기</b><span>사진 건물 30곳이 있는 「제주 추억 마을」. 건물을 눌러 보고, 꾸미기에서 옮겨 보세요.</span><u class="lnk" data-p="app/island.html"></u></a>
+    <a class="linkbtn" href="app/index.html" target="_blank"><b>📷 기록하기 화면</b><span>사진을 올리는 화면. 사진 분석은 내 PC 서버(또는 본인 API 키)가 있어야 동작해요.</span><u class="lnk" data-p="app/index.html"></u></a>
+    <a class="linkbtn" href="docs/report.html" target="_blank"><b>📊 설문 리포트</b><span>가상 응답 50건으로 만든 리포트와 인사이트.</span><u class="lnk" data-p="docs/report.html"></u></a>
+  </div>
+  <div class="card" style="margin-top:22px">
+    <p class="small"><b>웹 시연판 안내</b> · 바꾼 내용은 <b>내 브라우저에만</b> 저장돼요(다른 사람에게 안 보임). 섬 목록에서 「폭포 언덕」으로 바꾸면 폭포만 따로 볼 수 있어요.
+    저장 서버·공유 링크·사진 분석은 내 PC에서 실행하는 기능이라 웹 시연판에서는 꺼져 있습니다. 폰에서도 열려요(자동으로 폰 모드).</p>
+  </div>
+  <div style="margin-top:auto;text-align:center"><p style="font-size:30px;font-weight:800">감사합니다 🍊</p></div>
+  <div class="foot"><span>←/→ 키 또는 화면 오른쪽 아래 버튼으로 넘겨요</span><span class="pg"></span></div>
+</section>
+
+</div>
+
+<div id="ui"><span id="count" style="display:none"></span><button id="prev" title="이전 (←)">‹</button><button id="next" title="다음 (→)">›</button><button id="fs" title="전체 화면 (F)">⤢</button></div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')], stage = document.getElementById('stage');
+let cur = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+slides.forEach((s, i) => { const p = s.querySelector('.pg'); if (p) p.textContent = (i + 1) + ' / ' + slides.length; });
+document.querySelectorAll('.lnk').forEach(u => { u.textContent = new URL(u.dataset.p, location.href).href; });
+function fit() { const k = Math.min(innerWidth / 1280, innerHeight / 720) * 0.98; stage.style.transform = `translate(-50%,-50%) scale(${k})`; }
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, j) => s.classList.toggle('on', j === cur));
+  document.getElementById('count').textContent = (cur + 1) + ' / ' + slides.length;
+  document.getElementById('bar').style.width = ((cur + 1) / slides.length * 100) + '%';
+  history.replaceState(null, '', '#' + (cur + 1));
+}
+addEventListener('resize', fit);
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key === 'f' || e.key === 'F') toggleFs();
+});
+function toggleFs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+document.getElementById('fs').onclick = toggleFs;
+let tx = null;
+addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+addEventListener('touchend', e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(cur + (d < 0 ? 1 : -1)); tx = null; });
+fit(); show(cur);
+</script>
+</body>
+</html>

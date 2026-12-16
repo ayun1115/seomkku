@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 – 사진으로 아이템 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root { --cream: #fff8ee; --ink: #34404a; --sub: #8d8a86; --line: #f1e6d3; --orange: #ff9a3c; --orange-d: #f07f1a; --teal: #2fb5ab; --teal-l: #dff5f1; --pink: #ff7a93; --yellow: #ffd66b; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { color: var(--ink); font-family: "Gowun Dodum", "Malgun Gothic", sans-serif; overflow: hidden;
+         background: linear-gradient(180deg, #b8e8f0 0%, #dff6ee 55%, #fff1d9 100%); }
+  button, .btn { font-family: inherit; cursor: pointer; border: none; border-radius: 999px; font-size: 15px; padding: 12px 22px; color: var(--ink); background: #fff1da; text-decoration: none; display: inline-block; transition: transform .08s, background .15s; }
+  button:hover, .btn:hover { background: #ffe5bd; } button:active { transform: scale(.96); }
+  button.main, .btn.main { background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-d); } button.main:hover, .btn.main:hover { background: #ffa853; }
+  button.teal { background: var(--teal-l); color: #1d8a82; }
+  button.ghost { background: transparent; color: var(--sub); padding: 6px 10px; font-size: 13px; text-decoration: underline; }
+  button[disabled] { opacity: .45; cursor: default; box-shadow: none; }
+  .top { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; z-index: 30; }
+  .top a { color: #1d8a82; font-size: 14px; text-decoration: none; background: rgba(255,255,255,.7); padding: 7px 14px; border-radius: 99px; }
+  .logo { font-family: "Jua", sans-serif; font-size: 20px; color: var(--orange-d); }
+  .dots { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 30; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.7); transition: all .3s; }
+  .dots i.on { background: var(--orange); width: 28px; border-radius: 99px; }
+  .step { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 90px 20px 30px; flex-direction: column; text-align: center; overflow-y: auto; }
+  .step.on { display: flex; animation: fade .45s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  h1 { font-family: "Jua", sans-serif; font-weight: normal; font-size: 30px; margin: 0 0 6px; }
+  .lead { color: var(--sub); font-size: 15px; margin-bottom: 20px; line-height: 1.5; }
+  #drop { width: min(420px, 90vw); aspect-ratio: 4 / 3; border: 3px dashed #f0cf98; border-radius: 28px; background: rgba(255,255,255,.72); display: grid; place-items: center; overflow: hidden; position: relative; cursor: pointer; transition: border-color .2s, transform .2s; flex: none; }
+  #drop:hover, #drop.over { border-color: var(--orange); transform: scale(1.01); }
+  #drop .ph { color: var(--sub); line-height: 1.7; } #drop .ph b { font-size: 46px; display: block; }
+  #drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+  #dupWarn { color: #d9506c; font-size: 14px; margin-top: 12px; min-height: 20px; }
+  .note { width: min(430px, 92vw); background: #fff6b8; border-radius: 6px 6px 18px 6px; padding: 26px 24px 20px; box-shadow: 0 14px 30px rgba(120,80,20,.2); position: relative; transform: rotate(-1.2deg); text-align: left; flex: none; }
+  .note::before { content: ""; position: absolute; top: -14px; left: 50%; width: 110px; height: 28px; background: rgba(255,154,60,.55); transform: translateX(-50%) rotate(2deg); border-radius: 3px; }
+  .note .pol { float: right; width: 112px; background: #fff; padding: 6px 6px 22px; box-shadow: 0 4px 10px rgba(0,0,0,.18); transform: rotate(3deg); margin: 0 0 8px 12px; }
+  .note .pol img { width: 100%; height: 86px; object-fit: cover; display: block; }
+  .note label { font-family: "Jua", sans-serif; font-size: 14px; color: #b0841a; display: block; margin: 8px 0 4px; }
+  .note input, .note textarea { width: 100%; border: none; border-bottom: 2px dashed #e0c75c; background: transparent; font-family: inherit; font-size: 16px; color: var(--ink); padding: 6px 2px; outline: none; }
+  .note textarea { height: 110px; resize: none; line-height: 1.7; background-image: repeating-linear-gradient(transparent, transparent 26px, #ecd97a 27px); border-bottom: none; }
+  .polo { width: 210px; background: #fff; padding: 10px 10px 36px; box-shadow: 0 14px 30px rgba(0,0,0,.2); transform: rotate(-2deg); position: relative; }
+  .polo .im { height: 160px; overflow: hidden; position: relative; background: #eee; } .polo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .polo .scan { position: absolute; left: 0; right: 0; height: 36px; background: linear-gradient(180deg, transparent, rgba(47,181,171,.55), transparent); animation: scan 1.6s ease-in-out infinite; }
+  @keyframes scan { 0% { top: -36px; } 50% { top: 160px; } 100% { top: -36px; } }
+  .cubes { display: flex; gap: 10px; margin: 30px 0 14px; height: 40px; align-items: flex-end; }
+  .cubes i { width: 26px; height: 26px; border-radius: 8px; animation: hop .9s ease-in-out infinite; }
+  .cubes i:nth-child(1) { background: var(--orange); } .cubes i:nth-child(2) { background: var(--teal); animation-delay: .15s; } .cubes i:nth-child(3) { background: var(--pink); animation-delay: .3s; } .cubes i:nth-child(4) { background: var(--yellow); animation-delay: .45s; }
+  @keyframes hop { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-26px) rotate(90deg); } }
+  #loadMsg { font-family: "Jua", sans-serif; font-size: 20px; height: 30px; }
+  .pbar { width: 260px; height: 10px; background: rgba(255,255,255,.7); border-radius: 99px; overflow: hidden; margin-top: 12px; } .pbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--orange), var(--yellow)); transition: width .4s; }
+  #s4 { padding: 0; justify-content: flex-start; background: radial-gradient(circle at 50% 55%, #fffbe6 0%, #d9f4ee 45%, #b8e8f0 100%); overflow: hidden; }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.go { animation: flash 1.1s ease-out; } @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+  #title4 { position: absolute; top: 96px; left: 0; right: 0; font-family: "Jua", sans-serif; font-size: 34px; color: var(--orange-d); text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(240,127,26,.35); opacity: 0; }
+  #title4.show { animation: pop 0.9s cubic-bezier(.2,1.6,.4,1) forwards; } @keyframes pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+  #info { position: absolute; left: 50%; bottom: 22px; transform: translate(-50%, 30px); width: min(620px, 94vw); background: rgba(255,255,255,.93); border-radius: 26px; padding: 16px 20px 18px; box-shadow: 0 14px 34px rgba(60,40,10,.2); opacity: 0; pointer-events: none; transition: all .7s; text-align: left; }
+  #info.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #info h2 { font-family: "Jua", sans-serif; font-weight: normal; font-size: 24px; margin: 0; } #info h2 small { font-family: "Gowun Dodum", sans-serif; font-size: 13px; color: #1d8a82; background: var(--teal-l); padding: 2px 10px; border-radius: 99px; margin-left: 8px; vertical-align: middle; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; max-height: 92px; overflow-y: auto; } .chips span { background: #fff4de; border-radius: 99px; padding: 4px 11px; font-size: 13px; }
+  .chips .sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #e3d5bd; }
+  #obs { font-size: 13px; color: #1d6f69; background: var(--teal-l); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; line-height: 1.55; display: none; } #obs.on { display: block; }
+  #memoView { background: #fff6b8; border-radius: 6px 6px 14px 6px; padding: 10px 14px; font-size: 14px; line-height: 1.6; max-height: 70px; overflow: auto; white-space: pre-wrap; }
+  #src { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
+  dialog { border: none; border-radius: 24px; padding: 22px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.3); width: min(440px, 92vw); font-family: inherit; color: var(--ink); }
+  .sec { font-family: Jua, sans-serif; font-size: 16px; margin: 4px 0 6px; } .sec small { font-family: inherit; font-size: 11px; color: var(--sub); display: block; font-weight: normal; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; } .thumbs:empty { display: none; }
+  .thumbs .th { position: relative; width: 74px; height: 74px; border-radius: 12px; overflow: hidden; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--line); }
+  .thumbs .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumbs .th b { position: absolute; left: 3px; top: 3px; background: #ff9a3c; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: normal; }
+  .thumbs .th button { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 1; background: rgba(40,30,10,.65); color: #fff; }
+  .chipRow { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; } .chipRow button { padding: 5px 10px; font-size: 13px; border-radius: 999px; border: 1.5px solid var(--line, #f3dcb8); background: #fff; cursor: pointer; }
+  .chipRow button.on { background: #ffe9c7; border-color: var(--orange, #ff9a3c); font-weight: bold; }
+  #inCaps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } #inCaps:empty { display: none; }
+  #inCaps .cap { display: flex; gap: 8px; align-items: center; } #inCaps img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; } #inCaps input { font-size: 14px !important; }
+  dialog::backdrop { background: rgba(40,30,10,.4); } dialog input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 14px; font-family: inherit; margin: 8px 0; }
+  dialog p { font-size: 13px; color: var(--sub); line-height: 1.6; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="island.html">← 내 섬으로</a><div class="logo">🍊 섬꾸</div><button class="ghost" id="aiBtn">⚙️ AI 연결</button></div>
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+
+<section class="step on" id="s1">
+  <h1>📷 어떤 장소를 담을까요?</h1>
+  <div class="lead">사진 한 장이면 돼요. AI가 건물의 모양과 색을 살펴서<br>나만의 3D 아이템으로 만들어 줘요.</div>
+  <div class="sec">🏠 외관 사진 <small>1~3장 · 여러 방향에서 찍을수록 3D가 사진과 닮아요</small></div>
+  <div id="drop"><div class="ph"><b>🏞️</b>여기를 누르거나 사진을 끌어다 놓으세요</div></div>
+  <div class="thumbs" id="outThumbs"></div>
+  <div id="dupWarn"></div>
+  <div class="row" style="margin-top:6px">
+    <button class="teal" id="camBtn">📷 사진 촬영</button>
+    <button class="teal" id="galBtn">🖼️ 앨범에서 고르기</button>
+  </div>
+  <div class="sec" style="margin-top:14px">🛋️ 내관 사진 <small>선택 · 최대 6장 · 3D에는 쓰이지 않고 섬에서 건물을 누르면 보여요</small></div>
+  <div class="thumbs" id="inThumbs"></div>
+  <div class="row"><button class="teal" id="inBtn">＋ 내관 사진 추가</button></div>
+  <div class="row"><button class="main" id="to2" disabled>다음 →</button></div>
+  <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fGal" accept="image/*" multiple hidden>
+  <input type="file" id="fIn" accept="image/*" multiple hidden>
+</section>
+
+<section class="step" id="s2">
+  <h1>📝 추억을 적어 두세요</h1>
+  <div class="lead">나중에 섬에서 이 아이템을 누르면 이 메모지가 나와요.</div>
+  <div class="note">
+    <div class="pol"><img id="polImg" alt=""></div>
+    <label>🏷️ 이름 <small style="color:var(--sub)">(이 건물의 이름은 직접 정해 주세요)</small></label><input type="text" id="bname" placeholder="예) 세화 바다 앞 카페" maxlength="20">
+    <label>📍 장소</label><input type="text" id="region" placeholder="예) 구좌읍 세화리" maxlength="30">
+    <label>✨ 오늘의 한 줄 <small style="color:var(--sub)">(나중에 목록에 제일 먼저 보여요)</small></label><input type="text" id="line" placeholder="예) 바람이 시원했던 오후" maxlength="40">
+    <label>🙂 기분</label><div class="chipRow" id="moodRow" data-k="mood"><button type="button" data-v="😍">😍 최고</button><button type="button" data-v="😊">😊 좋음</button><button type="button" data-v="😌">😌 평온</button><button type="button" data-v="😮‍💨">😮‍💨 지침</button><button type="button" data-v="🥲">🥲 뭉클</button></div>
+    <label>🌤️ 날씨</label><div class="chipRow" id="wxRow" data-k="weather"><button type="button" data-v="☀️">☀️ 맑음</button><button type="button" data-v="⛅">⛅ 구름</button><button type="button" data-v="🌧️">🌧️ 비</button><button type="button" data-v="💨">💨 바람</button><button type="button" data-v="🌫️">🌫️ 안개</button></div>
+    <label>👥 함께한 사람 <small style="color:var(--sub)">(선택)</small></label><input type="text" id="who" placeholder="예) 혼자, 엄마, 친구 지은" maxlength="30">
+    <label>💬 메모</label><textarea id="memo" placeholder="여기서 무엇을 했나요? 무엇이 기억에 남나요?"></textarea>
+    <div id="inCaps"></div>
+    <div style="clear:both"></div>
+  </div>
+  <div class="row"><button id="back1">← 사진 다시</button><button class="main" id="make">✨ 아이템 만들기</button></div>
+</section>
+
+<section class="step" id="s3">
+  <div class="polo"><div class="im"><img id="loadImg" alt=""><div class="scan"></div></div></div>
+  <div class="cubes"><i></i><i></i><i></i><i></i></div>
+  <div id="loadMsg">사진을 살펴보는 중…</div>
+  <div class="pbar"><i id="pfill"></i></div>
+</section>
+
+<section class="step" id="s4">
+  <canvas id="stage"></canvas><div id="flash"></div>
+  <div id="title4">✨ 새 아이템이 태어났어요!</div>
+  <div id="info">
+    <h2><span id="itName"></span><small id="itPlace"></small></h2>
+    <div class="chips" id="chips"></div>
+    <div id="obs"></div>
+    <div id="memoView"></div>
+    <div class="row" id="acts" style="justify-content:flex-start;margin-top:12px"></div>
+    <div id="src"></div>
+  </div>
+</section>
+
+<dialog id="aiDlg">
+  <h2 style="font-family:Jua,sans-serif;font-weight:normal;margin:0 0 6px">⚙️ AI 연결</h2>
+  <p>Claude API 키를 넣으면 사진을 진짜 AI(비전)로 분석해요. 키가 없으면 사진의 색을 읽는 <b>데모 분석</b>으로 대신해요.</p>
+  <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+  <p>키는 이 브라우저(localStorage)에만 저장되고, 사진을 분석할 때 api.anthropic.com으로만 전송돼요. 공용 컴퓨터에서는 쓰지 마세요.</p>
+  <div class="row" style="justify-content:flex-end"><button id="keyDel" class="ghost">키 지우기</button><button id="keyClose">닫기</button><button class="main" id="keySave">저장</button></div>
+</dialog>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { BUILDERS, sanitize } from './buildings.js';
+import { PRE } from './사전분석.js';
+
+const $ = id => document.getElementById(id);
+const STORE = 'seomkku_v2', KEYNAME = 'seomkku_ai_key';
+const TYPE2PRESET = { code: 'stoneHouse', house: 'stoneHouse', lighthouse: 'lighthouse', oreum: 'oreum', hallasan: 'hallasan', tree: 'tree' };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const st = { photo: '', photoAI: '', hash: '', feats: null, src: '', out: [], inn: [] };      // out: 외관 사진(3D 분석에 써요) / inn: 내관 사진(섬에서 보여 줘요)
+const MAX_OUT = 3, MAX_IN = 6;
+
+function show(n) { document.querySelectorAll('.step').forEach(s => s.classList.toggle('on', s.id === 's' + n)); [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === n - 1)); }
+
+/* ---------- 1. 사진 ---------- */
+$('drop').onclick = () => $('fGal').click();
+$('camBtn').onclick = () => $('fCam').click(); $('galBtn').onclick = () => $('fGal').click();
+['dragover', 'dragenter'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+$('drop').addEventListener('drop', e => { if (e.dataTransfer.files.length) takeFiles([...e.dataTransfer.files]); });
+$('fCam').onchange = $('fGal').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) takeFiles(fs); };
+$('inBtn').onclick = () => $('fIn').click();
+$('fIn').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; let skipped = 0;
+  for (const f of fs) { if (st.inn.length >= MAX_IN) { skipped++; continue; } try { const im = await loadImg(f); st.inn.push({ photo: shrink(im, 520, 0.72), cap: '' }); } catch (err) { skipped++; } }
+  if (skipped) $('dupWarn').textContent = `내관 사진은 ${MAX_IN}장까지예요. ${skipped}장은 넣지 못했어요.`;
+  renderThumbs();
+};
+
+function loadImg(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => res(im); im.src = fr.result; }; fr.readAsDataURL(file); }); }
+function shrink(im, max, q) { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); }
+function dHash(im) {                                                  // 같은 사진인지 알아보는 지문 (살짝 달라져도 비슷하게 나와요)
+  const c = document.createElement('canvas'); c.width = 9; c.height = 8; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 9, 8);
+  const d = x.getImageData(0, 0, 9, 8).data, g = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; let h = '';
+  for (let y = 0; y < 8; y++) for (let k = 0; k < 8; k++) h += g(y * 9 + k) > g(y * 9 + k + 1) ? '1' : '0';
+  return h;
+}
+const ham = (a, b) => { let n = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) n++; return n; };
+function readDB() { try { const d = JSON.parse(localStorage.getItem(STORE)); if (d && d.users && d.users[d.current]) { const u = d.users[d.current]; u.items = u.items || []; return d; } } catch (e) {} return null; }
+
+function syncMain() { const o = st.out[0]; st.photo = o ? o.photo : ''; st.photoAI = o ? o.photoAI : ''; st.hash = o ? o.hash : ''; st.im = o ? o.im : null; }
+function renderThumbs() {
+  $('drop').innerHTML = st.photo ? `<img src="${st.photo}" alt="">` : '<div class="ph"><b>🏞️</b>여기를 누르거나 사진을 끌어다 놓으세요</div>';
+  $('outThumbs').innerHTML = st.out.length > 1 || st.out.length === 1 ? st.out.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>${i === 0 ? '대표' : '외관 ' + (i + 1)}</b><button data-o="${i}" title="빼기">✕</button></div>`).join('') : '';
+  $('inThumbs').innerHTML = st.inn.map((o, i) => `<div class="th"><img src="${o.photo}" alt=""><b>내관 ${i + 1}</b><button data-i="${i}" title="빼기">✕</button></div>`).join('');
+  $('to2').disabled = !st.out.length || !readDB();
+}
+$('outThumbs').onclick = e => { const i = e.target.dataset && e.target.dataset.o; if (i === undefined) return; st.out.splice(+i, 1); syncMain(); $('dupWarn').textContent = ''; renderThumbs(); };
+$('inThumbs').onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i === undefined) return; st.inn.splice(+i, 1); renderThumbs(); };
+
+async function takeFiles(files) {
+  $('dupWarn').textContent = ''; const db = readDB(), msgs = [];
+  if (!db) { $('dupWarn').innerHTML = '먼저 <a href="island.html">섬 화면</a>을 한 번 열어 주세요. (내 섬 데이터가 아직 없어요)'; return; }
+  for (const f of files) {
+    if (st.out.length >= MAX_OUT) { msgs.push(`외관 사진은 ${MAX_OUT}장까지예요.`); break; }
+    let o; try { const im = await loadImg(f); o = { photo: shrink(im, 520, 0.72), photoAI: shrink(im, 1024, 0.88), hash: dHash(im), im }; }
+    catch (e) { msgs.push('사진을 읽지 못한 파일이 있어요.'); continue; }
+    const dup = db.users[db.current].items.find(it => it.hash && ham(it.hash, o.hash) <= 5);
+    if (dup) { msgs.push(`이미 "${dup.name}" 아이템으로 만든 사진은 뺐어요. 사진 한 장으로는 아이템을 하나만 만들 수 있어요.`); continue; }
+    if (st.out.some(x => ham(x.hash, o.hash) <= 5)) { msgs.push('같은 사진은 한 번만 넣어요.'); continue; }
+    st.out.push(o);
+  }
+  syncMain(); $('dupWarn').textContent = [...new Set(msgs)].join(' '); renderThumbs();
+}
+document.querySelectorAll('.chipRow').forEach(row => row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const was = b.classList.contains('on'); row.querySelectorAll('button').forEach(x => x.classList.remove('on')); if (!was) b.classList.add('on'); }));
+$('to2').onclick = () => {
+  $('polImg').src = st.photo;
+  $('inCaps').innerHTML = st.inn.length ? '<label>🛋️ 내관 사진 설명 <small style="color:var(--sub)">(선택 · 다른 사람에게 알려 줄 정보나 추억)</small></label>' + st.inn.map((o, i) => `<div class="cap"><img src="${o.photo}" alt=""><input type="text" data-c="${i}" maxlength="80" placeholder="예) 창가 자리, 아메리카노 5,000원"></div>`).join('') : '';
+  show(2);
+};
+$('back1').onclick = () => show(1);
+
+/* ---------- AI 분석 ---------- */
+const SYSTEM = '너는 사진 속 건물과 풍경을 귀여운 저폴리 3D 모델의 조립 값으로 옮기는 전문가야. 사진을 꼼꼼히 관찰하고, 지시한 JSON만 출력해. JSON 밖의 글은 쓰지 마.';
+const PROMPT = `사진에서 가장 눈에 띄는 대상 하나를 골라 관찰한 뒤, 아래 형식의 JSON으로만 답하세요. 사람, 얼굴, 상표는 무시하세요.
+
+[관찰] "observations": 눈에 보이는 것을 한국어 4~6문장으로 먼저 자세히 적으세요. (건물이 몇 개의 덩어리로 이뤄졌는지와 각 덩어리의 높이 차이와 가로세로 비율, 지붕 모양과 방향과 색, 벽 재질과 색, 창과 문의 개수와 위치와 모양, 유리 면적, 발코니·계단·간판·배관·사다리·차양·화단 같은 부속물, 옆면이 보이는 쪽)
+[규칙] 1) 사진에 보이는 부분은 최대한 사진과 똑같이 옮기세요. 창과 문과 유리의 개수, 위치, 크기, 비율, 색을 사진에서 눈대중으로 재서 u, v, w, h에 반영하고, 보이는 장식은 하나도 빼먹지 말고, 없는 것을 새로 만들지 마세요. 색은 사진에 실제로 보이는 색을 #rrggbb로 적고 파스텔로 바꾸지 마세요.
+2) 사진에 보이지 않는 부분(뒷면, 반대쪽 옆면, 가려진 곳, 지붕 위)은 보이는 면의 재질, 색, 창의 양식, 층 높이, 지붕 모양을 이어받아 건축적으로 자연스럽게 추정해서 채우세요. 비워 두지 마세요. 예를 들어 한쪽 옆면에 같은 간격의 창이 있으면 반대쪽에도 비슷하게, 앞면이 유리벽이면 뒷면은 벽과 작은 문 정도로 둡니다. 추정해서 넣은 특징(parts 항목)에는 반드시 "guess":true를 붙이세요. 사진에서 확인한 항목에는 guess를 붙이지 마세요. 건물 전체 깊이와 보이지 않는 덩어리의 크기도 사진의 원근에서 추정하세요.
+
+type: "house"(집·카페·상점), "lighthouse"(등대·탑), "oreum"(오름·언덕·작은 산), "hallasan"(눈 덮이거나 거대한 산), "tree"(나무) 중 하나.
+공통: "name"(한국어 이름 10자 이내), "color"(대표색)
+
+house는 정해진 틀(상자 하나 + 지붕 하나)에 끼우지 마세요. 실제 건물은 모양이 제각각입니다. 사진을 아주 자세히 보고, 건물을 이루는 "덩어리"들을 모두 찾아 나열하고, 덩어리마다 생김새와 특징을 나열하세요.
+[덩어리] "volumes": 덩어리 1~8개. 본채, 옆으로 이어 붙인 증축부, 낮은 부속채, 튀어나온 현관, 탑이나 굴뚝 몸통, 계단식으로 낮아지는 부분, 2층만 튀어나온 부분 등 눈에 보이는 입체 덩어리를 전부 따로 적으세요. 같은 크기 상자 하나로 뭉뚱그리지 마세요. 덩어리가 하나뿐이어도 volumes에 하나를 적으세요.
+ {"label":"이름(본채, 오른쪽 증축부…)","x":좌우 위치,"z":앞뒤 위치,"y":바닥 높이(보통 0, 위에 얹힌 덩어리만 올림),"w":가로,"d":깊이,"h":벽 높이,"wallColor":"#rrggbb","wallMaterial":"stone|plaster","roof":"gable|shed|hip|flat|none","roofColor":"#rrggbb","roofH":지붕 높이 0.1~1.8,"ridge":"z|x","shedHigh":"left|right","eave":0~0.4,"parts":[…]}
+ - 좌표: 사진에서 가장 크게 보이는 면이 앞(front, +z)이고, 사진 오른쪽이 +x, 건물 안쪽(뒤)이 -z입니다. x, z는 본채 중심을 0으로 한 위치이고 w, d, h와 같은 단위(본채 가로 약 3 안팎)로 적으세요. 옆으로 붙은 덩어리는 x에, 앞으로 튀어나온 덩어리는 z에 값을 주세요.
+ - 사진에서 읽은 실제 비율을 쓰세요. 가늘고 긴 건물은 w를 작게 d를 크게, 높고 좁은 건물은 h를 크게 하세요. w와 d는 0.5~6, h는 0.4~4.5까지 쓸 수 있고 덩어리마다 높이가 달라도 됩니다.
+ - roof: gable(박공), shed(한쪽으로만 기운 지붕), hip(사방이 기운 지붕), flat(평지붕), none(지붕 없음, 옥상이나 테라스). 지붕이 벽에서 바로 이어져 있으면 eave를 0에 가깝게, 처마가 튀어나와 있으면 크게 하세요. ridge는 지붕 마루 방향(z=앞뒤로 긴 마루, x=좌우로 긴 마루)입니다.
+[특징 목록] 각 덩어리의 "parts": 그 덩어리의 면에 붙은 특징을 하나도 빠짐없이 적으세요. 정해 둔 문, 창, 계단 같은 기본 장식은 없으니 보이는 것은 전부 적어야 합니다. 덩어리당 5~30개, 전체로 15~60개가 알맞아요.
+ {"label":"한국어 이름(10자 안팎)","kind":"box|glass|frame|cylinder|ball|rock|gable","face":"front|back|left|right|roof|ground","u":0~1,"v":0~1,"w":0~1,"h":0~1,"t":튀어나온 두께 0.02~0.9,"o":벽에서 띄운 거리 0~1,"color":"#rrggbb","guess":사진에 안 보여서 추정한 것이면 true}
+ - face: 그 특징이 붙은 면. front는 그 덩어리의 앞면, left/right는 왼쪽·오른쪽 옆면, back은 뒷면, roof는 지붕 위, ground는 덩어리 앞 바닥.
+ - u: 그 면을 바깥에서 봤을 때 왼쪽 0 ~ 오른쪽 1 위치의 중심. v: 바닥 0 ~ 벽 꼭대기 1 높이의 중심. w, h: 그 면의 가로와 벽 높이에 대한 크기 비율. ground의 w는 바닥 물체 크기(0.05~0.2)입니다.
+ - kind: box(일반 덩어리: 문, 패널, 계단, 발코니 바닥, 간판, 차양, 처마), glass(유리창, 유리문, 유리 난간), frame(창틀, 격자, 구분 띠, 문틀), cylinder(배관, 기둥), ball(덤불, 화분), rock(바위), gable(지붕 아래 삼각형 박공면, v=1, h는 지붕 높이 비율).
+ - 창이 여러 개면 개수만큼 따로 적고, 창틀과 격자, 문틀, 문 손잡이 자리, 간판과 그 글자색 판, 에어컨 실외기, 배관, 사다리, 계단, 난간, 화분, 자전거, 바위, 울타리, 야자수 같은 주변 물건까지 보이는 것은 전부 목록에 넣으세요. 모양이 규칙적이지 않아도 보이는 대로 적으세요.
+ - 색은 사진에서 실제로 보이는 색을 #rrggbb로 적고, 벽 색과 지붕 색, 문 색, 창틀 색을 각각 따로 읽으세요.
+lighthouse: "height"3~6, "stripeColor"
+oreum: "height"1~3, "peakColor", "cloud" bool
+hallasan: "peakColor", "cloud" bool
+tree: "height"1.5~3, "fruit" bool, "fruitColor"
+
+[형식 예시] (사진 없이 모양만 참고하세요)
+예) 2층 본채에 낮은 평지붕 증축부가 오른쪽에 붙은 흰 카페: {"observations":"2층 흰 박공지붕 본채. 오른쪽에 1층 높이의 낮은 평지붕 증축부가 붙어 있고, 정면에 큰 유리문과 위층 창 2개, 증축부 앞에 화분이 있다.","type":"house","name":"하얀 증축 카페","color":"#f3efe6","volumes":[{"label":"본채","x":0,"z":0,"y":0,"w":2.6,"d":2.8,"h":2.4,"wallColor":"#f3efe6","wallMaterial":"plaster","roof":"gable","roofColor":"#8d8a84","roofH":0.8,"ridge":"z","eave":0.05,"parts":[{"label":"1층 유리문","kind":"glass","face":"front","u":0.5,"v":0.2,"w":0.4,"h":0.36,"t":0.06,"color":"#8cc4d6"},{"label":"2층 창","kind":"glass","face":"front","u":0.3,"v":0.72,"w":0.22,"h":0.22,"t":0.06,"color":"#8cc4d6"},{"label":"2층 창","kind":"glass","face":"front","u":0.7,"v":0.72,"w":0.22,"h":0.22,"t":0.06,"color":"#8cc4d6"}]},{"label":"오른쪽 증축부","x":2.1,"z":0.4,"y":0,"w":1.6,"d":2.0,"h":1.2,"wallColor":"#d8cfc0","wallMaterial":"plaster","roof":"flat","roofColor":"#6f6a62","roofH":0.3,"eave":0.08,"parts":[{"label":"증축부 큰 창","kind":"glass","face":"front","u":0.5,"v":0.55,"w":0.6,"h":0.4,"t":0.06,"color":"#8cc4d6"},{"label":"앞 화분","kind":"ball","face":"ground","u":0.3,"v":1.0,"w":0.12,"h":0.1,"t":0.1,"color":"#6fb35f"}]}]}`;
+
+async function analyzeAI(key, memo) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 6000, temperature: 0.2, system: SYSTEM, messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: st.photoAI.split(',')[1] } },
+      { type: 'text', text: PROMPT + (memo ? `\n\n(사용자가 적은 메모: ${memo.slice(0, 200)})` : '') }] }] })
+  });
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw new Error(`AI 응답 오류 ${r.status}${m ? ' – ' + m.slice(0, 80) : ''}`); }
+  const j = await r.json(), txt = (j.content || []).map(c => c.text || '').join(''), m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('AI 답변을 읽을 수 없어요');
+  const raw = JSON.parse(m[0]); st.obs = typeof raw.observations === 'string' ? raw.observations.slice(0, 600) : '';
+  return sanitize(raw);
+}
+
+/* 키가 없을 때: 사진의 색을 읽어 만드는 데모 분석 (진짜 AI가 아니에요) */
+const hsv = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; };
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function colorName(c) { const [h, s, v] = hsv(...c); if (v < 0.25) return '검은'; if (s < 0.14) return v > 0.8 ? '하얀' : v > 0.5 ? '회색' : '짙은 회색';
+  if (h < 15 || h >= 340) return '빨간'; if (h < 40) return v < 0.6 ? '갈색' : '주황'; if (h < 70) return '노란'; if (h < 170) return '초록'; if (h < 200) return '청록'; if (h < 260) return '파란'; if (h < 300) return '보라'; return '분홍'; }
+function demoAnalyze(im) {
+  const S = 48, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d');
+  let sw = im.width, sh = im.height, sx = 0, sy = 0; if (sw > sh) { sw = sh; sx = (im.width - sw) / 2; } else { sh = sw; sy = (im.height - sh) / 2; }
+  x.drawImage(im, sx, sy, sw, sh, 0, 0, S, S); const d = x.getImageData(0, 0, S, S).data, B = {}; let total = 0, green = 0;
+  for (let y = 0; y < S; y++) for (let k = 0; k < S; k++) {
+    const i = (y * S + k) * 4, r = d[i], g = d[i + 1], b = d[i + 2], [h, s, v] = hsv(r, g, b);
+    if (y < S * 0.45 && ((h > 185 && h < 255 && s > 0.12 && v > 0.45) || (v > 0.85 && s < 0.12 && y < S * 0.3))) continue;   // 하늘·구름은 빼요
+    total++; if (h > 65 && h < 175 && s > 0.22 && v > 0.18) green++;
+    const key = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5), o = B[key] || (B[key] = { n: 0, up: 0, r: 0, g: 0, b: 0 }); o.n++; if (y < S / 2) o.up++; o.r += r; o.g += g; o.b += b;
+  }
+  const L = Object.values(B).map(o => ({ n: o.n, up: o.up, c: [o.r / o.n, o.g / o.n, o.b / o.n] })).sort((a, b) => b.n - a.n);
+  const ar = im.width / im.height;
+  if (!L.length) return sanitize({ type: 'house', name: '작은 집' });
+  if (green / Math.max(1, total) > 0.5) {
+    const gc = L.find(o => { const [h, s] = hsv(...o.c); return h > 65 && h < 175 && s > 0.2; }) || L[0], oc = L.find(o => { const [h, s] = hsv(...o.c); return h > 15 && h < 55 && s > 0.55 && o.n > total * 0.03; });
+    return ar > 1.25 ? sanitize({ type: 'oreum', name: '초록 오름', color: hex(gc.c), height: 2, peakColor: '#8cc77d', cloud: true })
+                     : sanitize({ type: 'tree', name: '푸른 나무', color: hex(gc.c), height: 2.3, fruit: !!oc, fruitColor: oc ? hex(oc.c) : '#ff9f1c' });
+  }
+  const wall = L.find(o => hsv(...o.c)[2] > 0.4) || L[0];
+  const roof = [...L].sort((a, b) => b.up - a.up).find(o => dist(o.c, wall.c) > 80) || { c: wall.c.map(v => v * 0.6) };
+  const door = L.find(o => dist(o.c, wall.c) > 70 && dist(o.c, roof.c) > 60 && hsv(...o.c)[1] > 0.25) || { c: [138, 90, 58] };
+  const [, ws, wv] = hsv(...wall.c), tall = ar < 0.9;
+  return sanitize({ type: 'house', name: `${colorName(roof.c)} 지붕 ${colorName(wall.c)} 집`, color: hex(wall.c), floors: tall ? 2 : 1, width: Math.min(4.2, 2.4 + ar * 0.8), depth: 2.6,
+    roof: 'gable', wallColor: hex(wall.c), roofColor: hex(roof.c), wallMaterial: ws < 0.2 && wv < 0.45 ? 'stone' : 'plaster', windows: 2, chimney: wv < 0.5, doorColor: hex(door.c), steps: true, bushes: true });
+}
+const HOSTNAME = /^[\w.-]+$/.test(location.hostname) && location.hostname !== 'localhost' ? location.hostname : '127.0.0.1';   // 폰에서 PC 주소(예: 192.168.0.5)로 열면 같은 주소의 서버로 이어져요
+const BRIDGE = `http://${HOSTNAME}:5174`;                                // 내 PC의 Claude Code에 분석을 맡기는 로컬 서버 (agent_server.mjs)
+async function bridgeUp() { try { const r = await fetch(BRIDGE + '/health', { signal: AbortSignal.timeout(800) }); return r.ok; } catch (e) { return false; } }
+/* ---- 사진 전용 코드 방식: AI가 사진의 건물을 그대로 만드는 Three.js 코드를 직접 써요 ---- */
+const CODE_PROMPT = `당신은 Three.js 모델러입니다. 사진 속 건물(또는 가장 눈에 띄는 대상 하나)을 **그 사진과 똑같이 생긴 귀여운 미니어처**로 만드는 Three.js 코드를 쓰세요. 사람, 얼굴, 상표는 무시합니다.
+
+먼저 사진을 꼼꼼히 관찰하세요: 덩어리 구성과 비율(가로:깊이:높이), 층수, 지붕 모양과 처마·차양이 얼마나 튀어나왔는지, 벽 재질과 색, 창문·문의 위치와 크기와 틀, 간판, 계단, 난간, 발코니, 배관, 기둥, 앞마당 소품. 사진에 보이는 부분은 최대한 똑같이 만들고, 안 보이는 면은 보이는 스타일로 유추해서 채우세요. 정형화된 집 모양으로 단순화하지 말고 이 건물만의 특징을 살리세요.
+
+답변 형식(이 형식 그대로, 다른 말 없이):
+이름: 짧은 한국어 이름
+관찰: 3~6문장으로 본 것(덩어리, 지붕, 창, 문, 재질, 색, 눈에 띄는 특징)
+그리고 아래처럼 \`\`\`js 코드블록 하나.
+
+코드 규칙:
+- 코드블록은 **함수 본문**입니다. 전역 THREE 만 쓸 수 있고(import, DOM, 네트워크, 텍스처 파일 금지), 마지막에 THREE.Group 을 return 합니다.
+- 좌표: y가 위, 바닥은 y=0. 사진에서 보이는 정면이 +z, 사진의 오른쪽이 +x, 중심은 원점 근처. 크기는 가로·깊이 최대 약 4.6, 높이 최대 약 4.2 안쪽에서 실제 비율을 지키세요.
+- 지붕: 박공지붕은 THREE.Shape(삼각형)을 ExtrudeGeometry 로 만들고, 한쪽 경사·평지붕·처마 돌출도 사진처럼 표현하세요. 지붕 아랫면이 벽 윗면보다 0.02 낮게 겹쳐 얹히게 하세요.
+- **틈·뜬 조각 금지**: 맞닿는 부품은 경계에서 0.01~0.02씩 서로 겹치게 놓으세요(딱 맞추면 실금 같은 틈이 보여요). 모든 부품은 땅(y=0)이나 다른 부품에 붙어 있어야 하고, 공중에 떠 있는 부품이 없어야 합니다. 굴뚝·간판·차양·조명은 붙는 면 안으로 0.02 파고들게 하세요.
+- 벽에 붙이는 창·문·간판·프레임은 벽 표면에서 0.02~0.05 정도만 튀어나오게 하고 떠 있거나 파묻히지 않게 하세요. 창 유리는 MeshStandardMaterial({color:'#8fc9dc', roughness:0.15, metalness:0.2}) 처럼 하나의 색으로 통일하세요.
+- 재질은 MeshStandardMaterial({color, roughness:0.9}) (flatShading 쓰지 마세요: 매끈하게 둥근 면이어야 해요). 색은 사진에서 읽은 색 그대로 쓰세요. 벽 질감용 줄눈·작은 박스 반복은 하지 마세요.
+- 쓸 수 있는 도형: BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, ExtrudeGeometry, Shape, LatheGeometry, TorusGeometry, PlaneGeometry.
+- 반복되는 작업은 helper 함수(예: const box=(w,h,d,color,x,y,z)=>{...})로 줄이세요. 메쉬는 200개 이하, 코드는 220줄 이하, 무한 루프 금지.
+- **그림체(몽글몽글 미니어처, 세부는 중간)**: 동화책 속 미니어처처럼 통통하고 둥글게. 건물의 구조·비율·창 배치·색은 사진 그대로 두고 표현만 이렇게 하세요.
+  · 덩어리는 단순하고 통통하게: 얇은 판은 조금 두툼하게, 기둥·관은 CylinderGeometry(세그먼트 10~12), 둥근 것은 SphereGeometry(r,12,8).
+  · 나무·덤불은 구 4~8개를 겹친 뭉게구름 덩이(위 구는 밝은 연두, 아래 구는 짙은 초록)와 살짝 굽은 줄기로. 돌은 납작하게 누른 구.
+  · 기와 지붕이면 아래 helper 로 처마와 나란한 줄을 얹으세요(기와 하나가 0.2 간격, 줄 하나가 메쉬 하나).
+    const tileRow=(len,w,color)=>{const n=Math.max(3,Math.round(len/0.2)),r=len/n/2,s=new THREE.Shape();s.moveTo(-len/2,-0.03);s.lineTo(-len/2,0);for(let i=0;i<n;i++)s.absarc(-len/2+r+2*r*i,0,r,Math.PI,0,true);s.lineTo(len/2,-0.03);s.lineTo(-len/2,-0.03);const geo=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelSize:0.008,bevelThickness:0.008,bevelSegments:1,curveSegments:4});geo.translate(0,0,-w/2);return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:0.9}));};
+    (len: 줄 길이, 물결이 x 방향 / w: 줄 폭 0.24 / 반원 볼록면이 +y) 지붕면마다 Group 을 경사각만큼 기울이고, 처마부터 줄을 w×0.7 간격으로 놓아 윗줄이 아랫줄을 30% 덮게, 줄마다 반 칸씩 엇갈리게. 줄 길이는 그 높이의 지붕면 폭에 맞춰 밖으로 삐져나오지 않게(모임지붕·박공 끝은 위로 갈수록 짧게). 줄마다 밝기를 ±6% 정도만 바꾸고, 용마루·모서리 마루는 둥근 원통으로 덮으세요. 슬레이트·평지붕이면 두툼한 판 하나로 충분해요.
+  · 창·문·차양·간판 같은 사진 속 특징은 모두 살리고, 소품은 사진에서 눈에 띄는 것 3~6개를 둥근 덩이로 넣으세요.
+  · 세월감은 살짝만: 건물 바닥 모서리에 둥근 돌 몇 개. 지붕 위에는 이끼·풀을 올리지 마세요.
+  · 색은 사진 색을 기준으로 아주 살짝 밝고 따뜻하게(채도는 살리고, 회색은 따뜻한 회색으로).`;
+async function analyzeBridge(memo) {
+  const r = await fetch(BRIDGE + '/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(170000),
+    body: JSON.stringify({ image: st.photoAI, extra: st.out.slice(1).map(o => o.photoAI),
+      prompt: CODE_PROMPT + (st.out.length > 1 ? `\n\n[여러 장] 같은 건물을 여러 방향에서 찍은 외관 사진 ${st.out.length}장이에요. 첫 장이 대표 사진이고, 나머지 사진에서 보이는 다른 면(뒷면·옆면·지붕·출입구)의 모양과 색도 함께 반영해 한 건물로 만드세요.` : '') + (memo ? `\n\n(사용자가 적은 메모: ${memo.slice(0, 200)})` : '') }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || '분석 서버 오류');
+  let txt = j.text || ''; window.lastRaw = txt;
+  if (txt.trim().startsWith('{"text"')) { try { txt = JSON.parse(txt).text; } catch (e) {} }       // 답이 {"text":"..."}로 싸여 와도 풀어요
+  const cm = txt.match(/```(?:js|javascript)?\s*\n([\s\S]*?)```/);
+  if (cm) {
+    const nm = (txt.match(/이름\s*[:：]\s*(.+)/) || [])[1], ob = (txt.match(/관찰\s*[:：]\s*([\s\S]*?)(?=\n```|$)/) || [])[1];
+    const f = sanitize({ type: 'code', name: (nm || '').trim().replace(/^["'`*]+|["'`*]+$/g, ''), code: cm[1] });
+    const g = BUILDERS.code(f); if (g.userData.error) throw new Error('AI가 쓴 코드를 실행하지 못했어요: ' + g.userData.error);
+    const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); let meshes = 0; g.traverse(o => { if (o.isMesh) meshes++; });
+    if (!isFinite(sz.x + sz.y + sz.z) || meshes < 3 || Math.max(sz.x, sz.y, sz.z) < 0.3) throw new Error('AI가 쓴 코드로 모양이 만들어지지 않았어요');
+    st.obs = (ob || '').trim().slice(0, 700); return f;
+  }
+  return analyzeBridgeJSON(j);
+}
+async function analyzeBridgeJSON(j) {
+  const m = (j.text || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('분석 답변을 읽을 수 없어요');
+  let raw = JSON.parse(m[0]); window.lastRaw = j.text;
+  if (typeof raw.text === 'string' && !raw.volumes) { const m2 = raw.text.match(/\{[\s\S]*\}/); if (m2) raw = JSON.parse(m2[0]); }   // 답이 {"text":"{...}"}로 한 겹 더 싸여 와도 풀어서 읽어요
+  if ((raw.type || 'house') === 'house' && !(Array.isArray(raw.volumes) && raw.volumes.length)) throw new Error('AI가 건물 덩어리 목록(volumes)을 적지 않았어요. 다시 만들어 주세요.');
+  st.obs = typeof raw.observations === 'string' ? raw.observations.slice(0, 600) : '';
+  return sanitize(raw);
+}
+async function analyze(memo) {
+  // 테스트 중에는 미리 적어 둔 값(PRE)이나 색만 읽는 분석을 쓰지 않아요. 사진마다 하위 에이전트가 형태와 특징을 직접 분석해요.
+  if (!(await bridgeUp())) return { f: null, err: '지금은 3D를 만들어 줄 분석 서버가 꺼져 있어요. 켜진 뒤에 다시 눌러 주세요. (사진은 그대로 남아 있어요)' };
+  try { return { f: await analyzeBridge(memo), src: 'agent' }; } catch (e) { return { f: null, err: e.message }; }
+}
+
+/* ---------- 2→3 만들기 (로딩) ---------- */
+const MSGS = ['사진을 살펴보는 중…', '건물의 모양을 찾는 중…', '색깔을 고르는 중…', '지붕과 창문을 만드는 중…', '귀엽게 다듬는 중…', '특징을 하나씩 확인하는 중… (조금 더 걸려요)'];
+$('make').onclick = async () => {
+  st.name = $('bname').value.trim().slice(0, 20);
+  if (!st.name) { $('bname').focus(); $('bname').style.borderColor = '#d9453d'; $('bname').placeholder = '이름을 꼭 적어 주세요 (예: 세화 바다 앞 카페)'; return; }
+  $('bname').style.borderColor = '';
+  const memo = $('memo').value.trim(), region = $('region').value.trim(); st.memo = memo; st.region = region; st.obs = '';
+  st.line = $('line').value.trim().slice(0, 40); st.who = $('who').value.trim().slice(0, 30);
+  st.mood = (document.querySelector('#moodRow .on') || {}).dataset?.v || ''; st.weather = (document.querySelector('#wxRow .on') || {}).dataset?.v || '';
+  document.querySelectorAll('#inCaps input').forEach(inp => { const o = st.inn[+inp.dataset.c]; if (o) o.cap = inp.value.trim().slice(0, 80); });
+  $('loadImg').src = st.photo; show(3);
+  let mi = 0, pr = 6; $('loadMsg').textContent = MSGS[0]; $('pfill').style.width = pr + '%';
+  const t0 = performance.now();
+  const tm = setInterval(() => {
+    mi = Math.min(MSGS.length - 1, mi + 1); pr = Math.min(92, pr + (pr < 70 ? 17 : 0.4)); $('pfill').style.width = pr + '%';
+    const sec = Math.round((performance.now() - t0) / 1000);
+    $('loadMsg').textContent = sec < 25 ? MSGS[mi] : sec < 110 ? `분석 에이전트가 사진을 꼼꼼히 보는 중이에요… ${sec}초 (보통 1~2분 걸려요)` : `${sec}초째 기다리는 중이에요. 에이전트가 꺼져 있다면 곧 알려 드릴게요`;
+  }, 900);
+  const res = await analyze(memo);
+  await sleep(Math.max(0, 4300 - (performance.now() - t0)));
+  clearInterval(tm);
+  if (!res.f) { show(1); $('dupWarn').textContent = '사진을 분석하지 못했어요: ' + res.err + ' 다시 시도해 주세요.'; return; }
+  $('pfill').style.width = '100%'; await sleep(350);
+  res.f.name = st.name;                                                  // 건물 이름은 AI가 아니라 사용자가 적은 이름만 써요
+  st.feats = res.f; st.src = res.src; st.err = res.err; reveal();
+};
+
+/* ---------- 4. 완성 연출 ---------- */
+const canvas = $('stage'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight('#fff7ea', '#bfe6d8', 1.9));
+const sun = new THREE.DirectionalLight('#fff0cf', 2.2); sun.position.set(4, 8, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(sun);
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.15, 0.3, 56), new THREE.MeshStandardMaterial({ color: '#fff0d4', roughness: 1 })); ped.position.y = -0.15; ped.receiveShadow = true; scene.add(ped);
+const grass = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.04, 56), new THREE.MeshStandardMaterial({ color: '#a4dc84', roughness: 1 })); grass.position.y = 0.01; grass.receiveShadow = true; scene.add(grass);
+let pivot = new THREE.Group(); scene.add(pivot);
+const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color: '#ffd66b', transparent: true, opacity: 0, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.06; scene.add(m); return m; });
+const N = 260, pPos = new Float32Array(N * 3), pCol = new Float32Array(N * 3), pVel = [], pLife = new Float32Array(N), pCalm = new Uint8Array(N);
+const sparks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 1, depthWrite: false }));
+sparks.geometry.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); sparks.geometry.setAttribute('color', new THREE.BufferAttribute(pCol, 3)); sparks.frustumCulled = false; scene.add(sparks);
+const PAL = ['#ff9a3c', '#ffd66b', '#ff7a93', '#2fb5ab', '#ffffff', '#9b7bd0'].map(c => new THREE.Color(c));
+function burst(i, calm) {                                             // 팡! 터지는 반짝이 / 이후엔 은은하게 올라가는 반짝이
+  const a = Math.random() * 6.283, sp = 2.2 + Math.random() * 3.2, c = PAL[i % PAL.length]; pCalm[i] = calm ? 1 : 0;
+  if (calm) { pPos.set([Math.cos(a) * 1.7 * Math.random(), 0.1, Math.sin(a) * 1.7 * Math.random()], i * 3); pVel[i] = [0, 0.5 + Math.random() * 0.7, 0]; pLife[i] = 1.5 + Math.random(); }
+  else { pPos.set([Math.cos(a) * 0.3, 0.5, Math.sin(a) * 0.3], i * 3); pVel[i] = [Math.cos(a) * sp, 2.5 + Math.random() * 3.5, Math.sin(a) * sp]; pLife[i] = 1.6 + Math.random() * 1.2; }
+  pCol.set([c.r, c.g, c.b], i * 3);
+}
+for (let i = 0; i < N; i++) { pLife[i] = 0; pVel[i] = [0, 0, 0]; pPos.set([0, -9, 0], i * 3); }
+let t0 = 0, running = false, last = 0;
+const easeOutBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function sizeStage() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', sizeStage);
+
+function reveal() {
+  const f = st.feats; scene.remove(pivot); pivot = new THREE.Group(); scene.add(pivot);
+  const g = BUILDERS[f.type](f); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), s = 2.6 / Math.max(sz.x, sz.z, sz.y * 0.9);
+  g.scale.setScalar(s); g.position.set(-c.x * s, -bb.min.y * s + 0.03, -c.z * s); pivot.add(g); const H = sz.y * s;
+  camera.position.set(0, H * 0.75 + 2.2, 8.2); camera.lookAt(0, H * 0.4, 0);
+  show(4); sizeStage();
+  $('title4').classList.remove('show'); $('info').classList.remove('show'); $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  setTimeout(() => $('title4').classList.add('show'), 500);
+  setTimeout(() => $('info').classList.add('show'), 2600);
+  $('itName').textContent = f.name; $('itPlace').textContent = '📍 ' + (st.region || '장소 미정') + (st.mood || st.weather ? '  ' + (st.mood || '') + (st.weather || '') : '') + (st.line ? ' · ' + st.line : ''); $('memoView').textContent = st.memo || '(메모 없음)';
+  $('chips').innerHTML = describe(f).map(([t, col]) => `<span>${col ? `<i class="sw" style="background:${col}"></i>` : ''}${t}</span>`).join('');
+  const seen = st.src === 'ai' || st.src === 'pre' || st.src === 'agent';
+  $('obs').textContent = seen && st.obs ? '🔎 AI가 본 것: ' + st.obs : ''; $('obs').classList.toggle('on', seen && !!st.obs);
+  $('src').textContent = st.src === 'agent' ? '🤖 이 PC의 Claude Code가 사진을 직접 보고 분석했어요.' : st.src === 'pre' ? '🤖 Claude가 이 사진을 직접 보고 적어 둔 분석이에요. (테스트 사진용, API 없음)' : st.src === 'ai' ? '🤖 Claude 비전 AI가 사진을 분석했어요.' : `🎨 데모 분석이에요 (사진의 색을 읽어서 만들었어요). ⚙️ AI 연결에서 API 키를 넣으면 진짜 AI가 분석해요.${st.err ? ' · AI 호출 실패: ' + st.err : ''}`;
+  $('acts').innerHTML = '<button class="main" id="saveBtn">📦 인벤토리에 저장</button><button id="again">다시 만들기</button>'; $('saveBtn').onclick = save; $('again').onclick = reset;
+  pivot.scale.setScalar(0.001); rings.forEach(r => { r.material.opacity = 0; }); for (let i = 0; i < N; i++) burst(i, false);
+  t0 = performance.now() / 1000; last = t0; running = true; ctl.on = false; ctl.off = 0;
+}
+const KO = { gable: '박공지붕', hip: '네모지붕', none: '지붕 없음', flat: '평지붕', shed: '한쪽 경사 지붕', stone: '돌벽', plaster: '매끈한 벽' };
+function describe(f) {
+  const a = [];
+  if (f.type === 'house' && f.volumes && f.volumes.length) {                      // 덩어리와 특징을 나열해서 보여줘요
+    f.volumes.forEach(v => a.push([`▣ ${v.label || '덩어리'} · ${v.wallHeight.toFixed(1)}높이 · ${KO[v.roof] || '지붕 없음'}`, v.wallColor]));
+    const seen = new Set(); let nGuess = 0;
+    f.volumes.forEach(v => v.parts.forEach(q => { const lb = q.label + (q.guess ? ' (추정)' : ''); if (q.guess) nGuess++; if (q.label && !seen.has(lb)) { seen.add(lb); a.push([lb, q.kind === 'box' || q.kind === 'cylinder' ? null : q.color]); } }));
+    if (nGuess) a.push([`※ 사진에 안 보여서 추정한 부분 ${nGuess}개`]);
+  } else if (f.type === 'house' && f.parts && f.parts.length) {                          // AI가 나열한 특징 목록 그대로 보여줘요
+    a.push([`${f.floors}층 · ${KO[f.roof] || f.roof}`, f.roofColor], [KO[f.wallMaterial], f.wallColor]); const seen = new Set();
+    f.parts.forEach(q => { if (q.label && !seen.has(q.label)) { seen.add(q.label); a.push([q.label, q.kind === 'glass' || q.kind === 'frame' || q.kind === 'rock' || q.kind === 'ball' ? q.color : null]); } });
+  } else if (f.type === 'house') { a.push([`${f.floors}층 건물`], [KO[f.roof], f.roofColor], [KO[f.wallMaterial], f.wallColor], [`창문 ${f.windows}개`]); if (f.panels) a.push(['장식 패널', f.panelColor]); if (f.chimney) a.push(['굴뚝']); if (f.steps) a.push(['문 앞 계단']); if (f.bushes) a.push(['앞 화단']); a.push(['문', f.doorColor]); }
+  else if (f.type === 'tree') { a.push(['나무', f.color]); if (f.fruit) a.push(['열매', f.fruitColor]); }
+  else if (f.type === 'oreum') { a.push(['오름', f.color]); if (f.cloud) a.push(['구름 모자']); }
+  else if (f.type === 'hallasan') { a.push(['큰 산', f.color], ['눈 덮인 꼭대기', f.peakColor]); }
+  else if (f.type === 'lighthouse') { a.push(['등대', f.color], ['줄무늬', f.stripeColor]); }
+  else if (f.type === 'code') { a.push(['이 사진 전용으로 AI가 쓴 3D 코드']); }
+  return a;
+}
+/* 결과 화면에서 끌어서 돌리고, 휠이나 두 손가락으로 확대·축소 */
+const ctl = { on: false, rot: 0, off: 0 }, ptrs = new Map(); let pinch0 = 0, lastX = 0;
+const cvs = renderer.domElement; cvs.style.touchAction = 'none'; cvs.style.cursor = 'grab';
+function zoomBy(k) { const d = camera.position.length(); const nd = Math.min(16, Math.max(4, d * k)); camera.position.multiplyScalar(nd / d); camera.lookAt(0, 1, 0); }
+cvs.addEventListener('pointerdown', e => { if (!running) return; cvs.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, e); lastX = e.clientX; if (ptrs.size === 1) { ctl.on = true; ctl.rot = pivot.rotation.y; } if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
+cvs.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, e);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch0) zoomBy(pinch0 / d); pinch0 = d; }
+  else { ctl.rot += (e.clientX - lastX) * 0.012; lastX = e.clientX; } });
+const endPtr = e => { ptrs.delete(e.pointerId); if (!ptrs.size) { ctl.on = false; ctl.off = ctl.rot - ((performance.now() / 1000 - t0) < 8.5 ? ((performance.now() / 1000 - t0) / 8.5) * Math.PI * 2 : ((performance.now() / 1000 - t0) - 8.5) * 0.35); } else { lastX = [...ptrs.values()][0].clientX; } };
+cvs.addEventListener('pointerup', endPtr); cvs.addEventListener('pointercancel', endPtr);
+cvs.addEventListener('wheel', e => { if (!running) return; e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.08 : 0.93); }, { passive: false });
+renderer.setAnimationLoop(() => {
+  if (!running) return; const now = performance.now() / 1000, t = now - t0, dt = Math.min(0.05, now - last); last = now;
+  const k = Math.min(1, Math.max(0, (t - 0.25) / 1.0)); pivot.scale.setScalar(Math.max(0.001, easeOutBack(k))); pivot.position.y = (1 - k) * 1.2;
+  if (!ctl.on) pivot.rotation.y = (t < 8.5 ? (t / 8.5) * Math.PI * 2 : (t - 8.5) * 0.35) + ctl.off;   // 천천히 한 바퀴, 그 뒤엔 살랑살랑 (손으로 잡으면 멈춰요)
+  else pivot.rotation.y = ctl.rot;
+  rings.forEach((r, i) => { const u = (t - i * 0.28) / 1.5; if (u > 0 && u < 1) { r.scale.setScalar(0.3 + u * 3.6); r.material.opacity = (1 - u) * 0.85; } else r.material.opacity = 0; });
+  for (let i = 0; i < N; i++) {
+    if (pLife[i] > 0) { pLife[i] -= dt; const v = pVel[i]; if (!pCalm[i]) v[1] -= 6 * dt; pPos[i * 3] += v[0] * dt; pPos[i * 3 + 1] += v[1] * dt; pPos[i * 3 + 2] += v[2] * dt; if (pPos[i * 3 + 1] < 0.05 && v[1] < 0) pLife[i] = 0; }
+    else if (t > 3 && Math.random() < 0.02) burst(i, true); else pPos[i * 3 + 1] = -9;
+  }
+  sparks.geometry.attributes.position.needsUpdate = true; sparks.geometry.attributes.color.needsUpdate = true;
+  renderer.render(scene, camera);
+});
+
+/* ---------- 저장 ---------- */
+function save() {
+  if (!st.hash || !st.feats) return;
+  const db = readDB(); if (!db) { $('src').innerHTML = '내 섬 데이터를 찾을 수 없어요. <a href="island.html">섬 화면</a>을 먼저 열어 주세요.'; return; }
+  const u = db.users[db.current], f = st.feats;
+  if (u.items.some(it => it.hash && ham(it.hash, st.hash) <= 5)) { $('src').textContent = '이미 만든 사진이에요.'; return; }
+  const item = { id: 'it' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), preset: TYPE2PRESET[f.type] || 'stoneHouse', name: f.name, photo: st.photo, hash: st.hash,
+    photos: [...st.out.map(o => ({ s: o.photo, k: 'out', c: '' })), ...st.inn.map(o => ({ s: o.photo, k: 'in', c: o.cap || '' }))],
+    memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), ts: Date.now(), day: dayKey(new Date()), line: st.line || '', mood: st.mood || '', weather: st.weather || '', who: st.who || '', opts: { ...f, _full: true } };
+  const rw = rewardFor(u, item); u.items.push(item); u.collected = (u.collected || 0) + 1; u.coins = (u.coins || 0) + rw.total;
+  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { $('src').textContent = '저장 공간이 부족해요. 섬에서 아이템 몇 개를 정리해 주세요.'; return; }
+  $('acts').innerHTML = '<a class="btn main" href="island.html">🏝️ 섬에서 설치하기</a><button id="again2">하나 더 만들기</button>'; $('again2').onclick = reset;
+  $('src').innerHTML = `✅ 인벤토리에 저장했어요! 섬 화면의 🎒 보관함에서 꺼내 놓을 수 있어요.<br><b>🪙 +${rw.total}</b> <small>(${rw.parts.join(' · ')})</small>${rw.streak > 1 ? `<br>🔥 ${rw.streak}일 연속 기록 중!` : ''}`;
+  for (let i = 0; i < N; i++) burst(i, false);                        // 저장하면 한 번 더 팡!
+}
+/* 코인은 "밖에 나가 기록하는 행동"에만 보상해요: 사진 + 새 지역 + 메모와 내관 사진 + 연속 기록 */
+const REWARD_COIN = { photo: 10, newRegion: 10, memo: 5, interior: 5 };
+// 지역명 비교용: "구좌읍 세화리", "구좌읍", "구좌 읍"이 같은 지역으로 묶이게 읍·면·동 이름만 뽑아요
+const normRegion = s => { const t = String(s || '').replace(/제주특별자치도|제주도|제주시|서귀포시/g, '').replace(/\s+/g, ''); const m = t.match(/[가-힣]{1,6}?(?:읍|면|동)/); return (m ? m[0] : t).toLowerCase(); };
+const dayKey = d => d.toLocaleDateString('sv');                                   // yyyy-mm-dd (이 기기의 오늘)
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+function rewardFor(u, item) {
+  const parts = [`사진 ${REWARD_COIN.photo}`]; let total = REWARD_COIN.photo;
+  const region = (item.region || '').trim(), seen = new Set(u.items.map(i => normRegion(i.region)).filter(Boolean));
+  if (region && !seen.has(normRegion(region))) { total += REWARD_COIN.newRegion; parts.push(`새 지역 "${region}" +${REWARD_COIN.newRegion}`); }
+  if ((item.memo || '').trim().length >= 15) { total += REWARD_COIN.memo; parts.push(`메모 +${REWARD_COIN.memo}`); }
+  if ((item.photos || []).some(p => p.k === 'in')) { total += REWARD_COIN.interior; parts.push(`내관 사진 +${REWARD_COIN.interior}`); }
+  // 연속 기록: 하루 걸러도 이어져요(쉬는 날이 있어도 부담 없게). 오늘 첫 기록에만 보너스
+  const today = dayKey(new Date()), s = u.streak || { last: '', n: 0 }; let streak = s.n || 0;
+  if (s.last !== today) {
+    streak = s.last && dayDiff(s.last, today) <= 2 ? streak + 1 : 1;
+    const bonus = streak > 1 ? 3 * Math.min(streak, 8) : 0; if (bonus) { total += bonus; parts.push(`${streak}일 연속 +${bonus}`); }
+    u.streak = { last: today, n: streak };
+  }
+  return { total, parts, streak };
+}
+function reset() {
+  running = false; st.feats = null; st.photo = st.photoAI = st.hash = ''; st.out = []; st.inn = []; $('memo').value = ''; $('region').value = ''; $('line').value = ''; $('who').value = ''; $('bname').value = ''; document.querySelectorAll('.chipRow .on').forEach(b => b.classList.remove('on')); $('dupWarn').textContent = '';
+  renderThumbs(); show(1);
+}
+
+/* ---------- AI 설정 ---------- */
+$('aiBtn').onclick = () => { $('apiKey').value = localStorage.getItem(KEYNAME) || ''; $('aiDlg').showModal(); };
+$('keySave').onclick = () => { const v = $('apiKey').value.trim(); if (v) localStorage.setItem(KEYNAME, v); $('aiDlg').close(); };
+$('keyDel').onclick = () => { localStorage.removeItem(KEYNAME); $('apiKey').value = ''; };
+$('keyClose').onclick = () => $('aiDlg').close();
+window.gen = { rewardFor, normRegion, st, show, takeFiles, takeFile: f => takeFiles([f]), ctl, get rotY() { return pivot.rotation.y; } };
+</script>
+</body>
+</html>
