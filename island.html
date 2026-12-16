@@ -665,10 +665,10 @@ function clipCircle(m, r) {                                            // 타일
 }
 /* ---------- 땅의 굴곡: 격자 꼭짓점마다 높이를 저장하고, 칸 안에서는 부드럽게 이어 줘요 ---------- */
 let tileByKey = new Map();
-const TN = 8, MAXH = 1.0, GREEN_HI = new THREE.Color('#d9f2a6');
+const TN = 8, MAXH = 1.0, GREEN_HI = new THREE.Color('#e2f0a4');
 const vH = (vi, vj) => (U().terrain || {})[vi + ',' + vj] || 0;
 /* 층진 언덕: 칸마다 0~2단을 저장하고, 둘레로 부드럽게 번진 값이 문턱을 넘는 곳에서 가파르게 솟아요 → 네모가 아닌 둥글고 구불구불한 절벽 */
-const CL = 0.34, CN = 40, ROCK = new THREE.Color('#6fae4f'); let cliffC = null, cliffVer = 0;
+const CL = 0.34, CN = 40, ROCK = new THREE.Color('#6ea84a'); let cliffC = null, cliffVer = 0;
 function cliffGrid() {
   const cl = U().cliff || {}; if (cliffC && cliffC.obj === cl && cliffC.ver === cliffVer) return cliffC;
   const a = new Uint8Array((2 * CN + 1) ** 2); let any = false;
@@ -714,6 +714,8 @@ function tileGeo(i, j, base) {
     tmp.copy(c0).lerp(GREEN_HI, Math.min(1, h / MAXH) * 0.55);
     const sk = Math.max(0, Math.min(1, (g - 0.3) / 0.9));                // 비탈은 조금 짙은 풀색 (덤불·나무 잎과 같은 결, 얼룩 없이)
     if (sk > 0) tmp.lerp(ROCK, sk * 0.8);
+    const mn = 0.5 * Math.sin(x * 0.83 + z * 0.37) + 0.3 * Math.sin(z * 1.71 - x * 1.13 + 1.7) + 0.2 * Math.sin((x + z) * 2.9);   // 넓고 은은한 얼룩 (붓칠처럼, 칸을 넘어 이어져요)
+    tmp.offsetHSL(mn * 0.012, mn * 0.03, mn * 0.028);
     col.push(tmp.r, tmp.g, tmp.b);
   }
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const p = a * w + b; idx.push(p, p + 1, p + w, p + 1, p + w + 1, p + w); }
@@ -752,12 +754,12 @@ function buildIsland() {
     m.rotation.x = -Math.PI / 2; m.position.y = y - h / 2; m.receiveShadow = true; islandG.add(m);
   };
   cyl(70, 70, 0.2, '#72d3d0', -0.62);
-  if (jeju) { prism(2.6, 0.2, '#9fe6dc', -0.5); prism(1.05, 0.4, '#f9e6c0', -0.3); prism(0.15, 0.45, '#a4dc84', -0.2); }
-  else { cyl(R + 2.6, R + 2.6, 0.2, '#9fe6dc', -0.5); cyl(R + 0.9, R + 1.2, 0.4, '#f9e6c0', -0.3); cyl(R, R + 0.3, 0.45, '#a4dc84', -0.2); }
+  if (jeju) { prism(2.6, 0.2, '#9fe6dc', -0.5); prism(1.05, 0.4, '#f9e6c0', -0.3); prism(0.15, 0.45, '#a3d16d', -0.2); }
+  else { cyl(R + 2.6, R + 2.6, 0.2, '#9fe6dc', -0.5); cyl(R + 0.9, R + 1.2, 0.4, '#f9e6c0', -0.3); cyl(R, R + 0.3, 0.45, '#a3d16d', -0.2); }
   tileByKey = new Map();
   for (let i = -half; i < half; i++) for (let j = -half; j < half; j++) {
     if (jeju ? landSD(i + 0.5, j + 0.5) > 0.6 : !cellOk(i, j)) continue;   // 섬 모양에 걸치는 칸만 (제주도는 해안선에 맞춰 잘라내요)
-    const base = (i + j) % 2 ? '#a4dc85' : '#a9df8a', t = new THREE.Mesh(tileGeo(i, j, base), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
+    const base = (i + j) % 2 ? '#a3d16d' : '#a7d472', t = new THREE.Mesh(tileGeo(i, j, base), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
     if (jeju) clipShape(t.material, shape); else clipCircle(t.material, R - 0.15);
     t.position.set(i + 0.5, 0, j + 0.5); t.receiveShadow = true; t.castShadow = !jeju || landSD(i + 0.5, j + 0.5) < -0.8;
     t.userData = { tile: true, i, j, base }; islandG.add(t); tileMeshes.push(t); tileByKey.set(i + ',' + j, t);   // 해안선에 걸친 칸은 잘려 나간 부분의 그림자가 모래 위에 지지 않게 그림자를 만들지 않아요
@@ -773,8 +775,8 @@ function buildIsland() {
 /* ---------- 길: 끌어서 그리는 곡선 (폭 조절 가능) ---------- */
 const cream = new THREE.Color('#fff6e8');
 const roadMats = {};
-const rmat = c => roadMats[c] || (roadMats[c] = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(cream, 0.1), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-function ribbon(S, w, y, color, P) {                                   // S: 곡선 위의 점들 → 폭 w의 띠 (P: 계단 높이)
+const rmat = (c, L = 0) => roadMats[c + '|' + L] || (roadMats[c + '|' + L] = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(cream, 0.1), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 - L * 3 }));   // L: 겹침 층 (위층일수록 앞으로)
+function ribbon(S, w, y, color, P, L = 0) {                                   // S: 곡선 위의 점들 → 폭 w의 띠 (P: 계단 높이)
   const pos = [], idx = [];
   S.forEach((p, k) => {
     const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)];
@@ -783,9 +785,13 @@ function ribbon(S, w, y, color, P) {                                   // S: 곡
     pos.push(p.x - tz * w / 2, y + (lift ? P[k] : heightAt(p.x - tz * w / 2, p.z + tx * w / 2)), p.z + tx * w / 2, p.x + tz * w / 2, y + (lift ? P[k] : heightAt(p.x + tz * w / 2, p.z - tx * w / 2)), p.z - tx * w / 2);
     if (k) { const o = k * 2; idx.push(o - 2, o, o - 1, o - 1, o, o + 1); }
   });
+  /* 급하게 꺾인 곳에서 띠 안쪽이 뒤집혀 접힌 삼각형은 빼요 (뒤집힌 면은 어둡게 보여서 얼룩이 생겨요 · 그 자리는 둥근 판이 메워요) */
+  const area = (a, b, d) => (pos[b * 3] - pos[a * 3]) * (pos[d * 3 + 2] - pos[a * 3 + 2]) - (pos[b * 3 + 2] - pos[a * 3 + 2]) * (pos[d * 3] - pos[a * 3]);
+  let sg = 0; for (let t = 0; t < idx.length; t += 3) sg += Math.sign(area(idx[t], idx[t + 1], idx[t + 2]));
+  for (let t = idx.length - 3; t >= 0; t -= 3) if (Math.sign(area(idx[t], idx[t + 1], idx[t + 2])) !== Math.sign(sg)) idx.splice(t, 3);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, rmat(color)); m.receiveShadow = true; roadG.add(m);
+  const m = new THREE.Mesh(g, rmat(color, L)); m.receiveShadow = true; roadG.add(m);
 }
 function stairs(S, P, h, zone, w) {                                    // 돌계단: 높이를 한 칸씩 끊어 네모 돌판을 쌓아요 (아래까지 받쳐서 절벽에서 내민 계단처럼)
   const SH = 0.075, list = [];
@@ -806,13 +812,34 @@ function stairs(S, P, h, zone, w) {                                    // 돌계
 }
 function paintRoads() {
   roadG.clear(); const roads = U().roads || [];
+  /* 길이 서로 겹치는 곳 정리: 둥근 마당 > 넓은 길 > 좁은 길 > (같으면) 나중에 그린 길 순서로 위층이 돼요.
+     아래층 길은 위층 길 자리에 돌판·무늬를 깔지 않고, 바닥도 위층 길 밑으로 들어가요 → 돌판이 엇갈려 겹치거나 줄무늬가 비치지 않아요 */
+  const G = roads.map(r => {
+    if (!ROADS[r.t] || !r.p || !r.p.length) return null;
+    const PP = r.p.map(([x, z]) => { const q = toLand(x, z, 0.3); return new THREE.Vector3(q[0], 0, q[1]); });   // 섬 모양이 바뀌어도 길이 바다 위로 나가지 않게
+    let S = null;
+    if (PP.length >= 2) { const len = PP.reduce((s, p, k) => s + (k ? p.distanceTo(PP[k - 1]) : 0), 0); S = (PP.length === 2 ? new THREE.LineCurve3(PP[0], PP[1]) : new THREE.CatmullRomCurve3(PP, false, 'centripetal')).getSpacedPoints(Math.max(2, Math.ceil(len / 0.1))); }
+    const pts = S || [PP[0]], e = r.w / 2 + 0.2;
+    return { PP, S, w: r.w, box: [Math.min(...pts.map(p => p.x)) - e, Math.max(...pts.map(p => p.x)) + e, Math.min(...pts.map(p => p.z)) - e, Math.max(...pts.map(p => p.z)) + e] };
+  });
+  const rank = []; G.map((g, ri) => ri).filter(ri => G[ri]).sort((a, b) => (!G[a].S - !G[b].S) || (G[a].w - G[b].w) || (a - b)).forEach((ri, n) => rank[ri] = n);
+  const segD = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2)); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };
+  const under = (ri, x, z, pad) => G.some((g, rj) => {                  // (x,z)가 이 길보다 위층인 길 자리 안이면 true
+    if (!g || rj === ri || rank[rj] < rank[ri] || x < g.box[0] || x > g.box[1] || z < g.box[2] || z > g.box[3]) return false;
+    const lim = g.w / 2 + pad;
+    if (!g.S) return Math.hypot(x - g.PP[0].x, z - g.PP[0].z) < lim;
+    for (let k = 1; k < g.S.length; k++) if (segD(x, z, g.S[k - 1], g.S[k]) < lim) return true;
+    return false;
+  });
   roads.forEach((r, ri) => {
-    const R = ROADS[r.t]; if (!R) return; const w = r.w, PP = r.p.map(([x, z]) => { const q = toLand(x, z, 0.3); return new THREE.Vector3(q[0], 0, q[1]); }), P0 = PP[0];   // 섬 모양이 바뀌어도 길이 바다 위로 나가지 않게
+    const R = ROADS[r.t]; if (!R || !G[ri]) return; const w = r.w, PP = G[ri].PP, P0 = PP[0], L = Math.min(12, rank[ri] + 1), BY = 0.072 + L * 0.0004;
     const dark = R.edge || new THREE.Color(R.color).lerp(new THREE.Color('#a4dc84'), 0.45).getStyle();   // 가장자리는 잔디와 섞인 색 → 길이 땅에 스며들어 보여요
-    const cap = (p, rad, y, c) => { const m = new THREE.Mesh(new THREE.CircleGeometry(rad, 28), rmat(c)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y + heightAt(p.x, p.z), p.z); m.receiveShadow = true; roadG.add(m); };
-    let S;
-    if (PP.length < 2) S = null;
-    else { const len = PP.reduce((s, p, k) => s + (k ? p.distanceTo(PP[k - 1]) : 0), 0); S = (PP.length === 2 ? new THREE.LineCurve3(PP[0], PP[1]) : new THREE.CatmullRomCurve3(PP, false, 'centripetal')).getSpacedPoints(Math.max(2, Math.ceil(len / 0.1))); }
+    const cap = (p, rad, y, c, LL = 0) => {                            // 둥근 판: 땅 굴곡을 따라 휘어요 (비탈에서 띠 아래로 묻히지 않게)
+      const g = new THREE.RingGeometry(0.001, rad, 28, 3).rotateX(-Math.PI / 2), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) pos.setY(i, y + heightAt(p.x + pos.getX(i), p.z + pos.getZ(i)));
+      g.computeVertexNormals(); const m = new THREE.Mesh(g, rmat(c, LL)); m.position.set(p.x, 0, p.z); m.receiveShadow = true; roadG.add(m);
+    };
+    const S = G[ri].S;
     const ends = S ? [S[0], S[S.length - 1]] : [P0];
     let P = null;
     if (S) {                                                           // 절벽을 넘는 곳: 길 높이가 너무 가파르게 바뀌지 않게 아래쪽으로 비탈을 내밀고, 그 자리에 돌계단
@@ -821,9 +848,14 @@ function paintRoads() {
       for (let k = S.length - 2; k >= 0; k--) P[k] = Math.max(P[k], P[k + 1] - 0.6 * S[k].distanceTo(S[k + 1]));
       const zone = P.map((v, k) => v - h[k] > 0.01 || Math.abs(P[Math.min(S.length - 1, k + 1)] - P[Math.max(0, k - 1)]) > 0.07);
       if (zone.some(Boolean)) stairs(S, P, h, zone, w); else P = null;
-      ribbon(S, w + 0.05, 0.066, dark, P); ribbon(S, w, 0.072, R.color, P);
+      ribbon(S, w + 0.05, 0.066, dark, P); ribbon(S, w, BY, R.color, P, L);
     }
-    ends.forEach(p => { if (S) cap(p, w / 2 + 0.025, 0.066, dark); cap(p, w / 2, 0.072, R.color); });   // 점 하나짜리 둥근 마당은 테두리 없이 (겹친 원끼리 줄무늬가 비쳐 보여서)
+    ends.forEach(p => { if (S) cap(p, w / 2 + 0.025, 0.066, dark); cap(p, w / 2, BY, R.color, L); });
+    if (S) {                                                           // 급하게 꺾인 곳: 띠 안쪽이 접혀 생기는 들쭉날쭉한 틈을 둥근 판으로 메워요
+      const sharp = new Set();
+      for (let k = 1; k < S.length - 1; k++) { const a1 = Math.atan2(S[k].z - S[k - 1].z, S[k].x - S[k - 1].x), a2 = Math.atan2(S[k + 1].z - S[k].z, S[k + 1].x - S[k].x); let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d; if (d * w / 2 > S[k].distanceTo(S[k - 1]) * 0.6) for (let q = -3; q <= 3; q++) sharp.add(Math.max(0, Math.min(S.length - 1, k + q))); }
+      sharp.forEach(k => { if (P && P[k] > heightAt(S[k].x, S[k].z) + 0.005) return; cap(S[k], w / 2 + 0.025, 0.066, dark); cap(S[k], w / 2, BY, R.color, L); });
+    }   // 점 하나짜리 둥근 마당은 테두리 없이 (겹친 원끼리 줄무늬가 비쳐 보여서)
     // 무늬: 길 위에 놓이는 작은 장식들 (인스턴싱)
     const pts = S || [P0], items = [], sd = n => { const v = Math.sin((ri * 97 + n) * 12.9898) * 43758.5453; return v - Math.floor(v); };
     if (r.t === 'pave') {                                              // 마을 돌길: 엇갈려 깐 네모 돌 (둥근 마당은 동심원으로)
@@ -838,9 +870,12 @@ function paintRoads() {
       } else {
         for (let rr = 0.14, ring = 0; rr < w / 2 - 0.08; rr += 0.17, ring++) { const m = Math.max(5, Math.round(2 * Math.PI * rr / 0.2)); for (let q = 0; q < m; q++) { const a = (q + (ring % 2) * 0.5) / m * Math.PI * 2; stones.push({ x: P0.x + Math.cos(a) * rr, z: P0.z + Math.sin(a) * rr, ang: a + Math.PI / 2, sx: 2 * Math.PI * rr / m * 0.8, sz: 0.14, c: sd(q * 7 + ring * 131) }); } }
       }
+      const hashS = new Map(), cell = 0.15;                              // 급하게 꺾인 곳에서 같은 길의 돌판끼리 포개지는 것도 빼요
+      const free = s => { const ci = Math.floor(s.x / cell), cj = Math.floor(s.z / cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of hashS.get((ci + a) + ',' + (cj + b)) || []) if (Math.hypot(o.x - s.x, o.z - s.z) < 0.13) return false; const k = ci + ',' + cj; (hashS.get(k) || hashS.set(k, []).get(k)).push(s); return true; };
+      const keep = stones.filter(s => !under(ri, s.x, s.z, 0.07) && free(s));   // 위층 길 자리에 놓일 돌판은 빼요 (교차로·마당에서 돌판이 엇갈려 겹치지 않게)
       cols.forEach((col, ci) => {
-        const sub = stones.filter(s => Math.min(2, Math.floor(s.c * 3)) === ci); if (!sub.length) return;
-        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 1), rmat(col), sub.length), m4 = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0);
+        const sub = keep.filter(s => Math.min(2, Math.floor(s.c * 3)) === ci); if (!sub.length) return;
+        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 1), rmat(col, 13), sub.length), m4 = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0);
         sub.forEach((s, n) => m4.compose(new THREE.Vector3(s.x, 0.078 + heightAt(s.x, s.z), s.z), new THREE.Quaternion().setFromAxisAngle(Y, -s.ang), new THREE.Vector3(s.sx, 1, s.sz)) && im.setMatrixAt(n, m4));
         im.receiveShadow = true; roadG.add(im);
       });
@@ -854,15 +889,17 @@ function paintRoads() {
       const cnt = 2;
       for (let c = 0; c < cnt; c++) { const o = (sd(k * 7 + c) - 0.5) * w * 0.86; items.push({ x: p.x + nx * o, z: p.z + nz * o, s: 0.6 + sd(k * 3 + c + 50) * 0.8, k: sd(k * 5 + c + 80) }); }
     });
+    for (let n = items.length - 1; n >= 0; n--) if (under(ri, items[n].x, items[n].z, 0.04)) items.splice(n, 1);   // 나무판·꽃잎 무늬도 위층 길 자리는 빼요
+    if (!items.length) return;
     if (r.t === 'plank') {
-      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 0.03), rmat('#a07140'), items.length), m4 = new THREE.Matrix4();
+      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 0.03), rmat('#a07140', 13), items.length), m4 = new THREE.Matrix4();
       items.forEach((it, n) => { m4.compose(new THREE.Vector3(it.x, 0.08 + heightAt(it.x, it.z), it.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -it.ang - Math.PI / 2), new THREE.Vector3(it.sx, 1, 1)); im.setMatrixAt(n, m4); });
       roadG.add(im);
     } else {
       const base = r.t === 'stone' ? 0.065 : r.t === 'canola' ? 0.045 : 0.035, cols = r.t === 'stone' ? ['#7d828b', '#aeb3ba'] : r.t === 'canola' ? ['#ffd93b', '#fff3a8'] : r.t === 'sand' ? ['#e6d19b'] : ['#c4a273'];
       cols.forEach((col, ci) => {
         const sub = items.filter((it, n) => n % cols.length === ci); if (!sub.length) return;
-        const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), rmat(col), sub.length), m4 = new THREE.Matrix4();
+        const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), rmat(col, 13), sub.length), m4 = new THREE.Matrix4();
         sub.forEach((it, n) => { const s = base * it.s; m4.compose(new THREE.Vector3(it.x, 0.074 + heightAt(it.x, it.z), it.z), new THREE.Quaternion(), new THREE.Vector3(s, s * 0.4, s)); im.setMatrixAt(n, m4); });
         roadG.add(im);
       });
@@ -1981,7 +2018,7 @@ function initLife() {                                                   // 아�
   });
   if (ride) { const a = wild.get(ride.key); if (a) ride.a = a; else { ride = null; $('dismount').style.display = 'none'; } }      // 다시 그려도 말을 탄 채로 있어요
   lamps = []; itemsGroup.traverse(o => { if (o.userData.bulb) lamps.push({ bulb: o }); });     // 마을 가로등도 밤이 되면 켜져요
-  placePlayer(); skyNow();
+  buildLampFx(); placePlayer(); skyNow();
 }
 function pickTarget(a) {
   for (let k = 0; k < 8; k++) {
@@ -2161,6 +2198,26 @@ function skyAt(h) {
   const C = k => new THREE.Color(a[k]).lerp(new THREE.Color(b[k]), t), N = k => a[k] + (b[k] - a[k]) * t;
   return { top: C(1), mid: C(2), low: C(3), sun: C(4), sunI: N(5), hs: C(6), hg: C(7), hI: N(8), night: N(9) };
 }
+/* 밤 가로등 빛: 등 둘레로 번지는 따뜻한 빛 + 발치 땅을 동그랗게 밝히는 빛 웅덩이 + 가까운 나무·담을 비추는 작은 불빛(가로등 8개까지) */
+const lampFx = new THREE.Group(); lampFx.visible = false; scene.add(lampFx);
+const lampTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,238,196,1)'); g.addColorStop(0.22, 'rgba(255,208,128,0.6)'); g.addColorStop(0.55, 'rgba(255,182,96,0.2)'); g.addColorStop(1, 'rgba(255,170,80,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const haloMat = new THREE.SpriteMaterial({ map: lampTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });
+const poolMat = new THREE.MeshBasicMaterial({ map: lampTex, color: "#ffc77a", blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+const LAMP_I = 1.7, LAMP_MAX = 8;
+function buildLampFx() {
+  lampFx.children.slice().forEach(o => { lampFx.remove(o); if (o.geometry) o.geometry.dispose(); });
+  itemsGroup.updateMatrixWorld(true); const p = new THREE.Vector3();
+  lamps.forEach((l, k) => {
+    l.bulb.getWorldPosition(p);
+    const s = new THREE.Sprite(haloMat); s.position.copy(p); s.scale.setScalar(0.85); s.renderOrder = 5; lampFx.add(s);
+    const R = 1.3, geo = new THREE.RingGeometry(0.001, R, 28, 6).rotateX(-Math.PI / 2), pos = geo.attributes.position;   // 땅 굴곡을 따라 휘는 빛 웅덩이
+    for (let i = 0; i < pos.count; i++) pos.setY(i, surfaceY(p.x + pos.getX(i), p.z + pos.getZ(i)) + 0.02);
+    const pool = new THREE.Mesh(geo, poolMat); pool.position.set(p.x, 0, p.z); pool.renderOrder = 4; lampFx.add(pool);
+    if (k < LAMP_MAX) { const L = new THREE.PointLight('#ffbd6e', 0, 2.8, 1.6); L.position.set(p.x, p.y - 0.08, p.z); lampFx.add(L); l.light = L; }
+  });
+}
 let lamps = [], skyAuto = true, skyManual = 12, skyAcc = 99, skyCols = ['#87d3ee', '#c2f0ef', '#fff6e0'];
 const hex = c => '#' + c.getHexString();
 const periodName = h => h < 5 ? '밤' : h < 6.5 ? '새벽' : h < 8 ? '아침' : h < 16.5 ? '낮' : h < 17.8 ? '오후' : h < 19.5 ? '노을' : h < 21 ? '저녁' : '밤';
@@ -2192,7 +2249,8 @@ function applySky(h) {
   sunSp.position.copy(dir); moonSp.position.copy(dir);
   sunSp.material.opacity = isDay ? Math.min(1, Math.sin(Math.PI * f) * 4) : 0; moonSp.material.opacity = isDay ? 0 : Math.min(1, Math.sin(Math.PI * f) * 4);
   sunSp.material.color.copy(s.sun).lerp(new THREE.Color('#ffffff'), 0.5);
-  lamps.forEach(l => { l.bulb.material.emissiveIntensity = 0.15 + 1.7 * night; if (l.light) l.light.intensity = 1.6 * night; });   // 밤이 되면 가로등이 켜져요
+  lamps.forEach(l => { l.bulb.material.emissiveIntensity = 0.15 + 1.7 * night; if (l.light) l.light.intensity = LAMP_I * night; });
+  lampFx.visible = night > 0.02; haloMat.opacity = 0.95 * night; poolMat.opacity = 0.6 * night;   // 밤이 되면 가로등이 켜져요
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   $('skyInfo').textContent = `🕒 ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${periodName(h)}${skyAuto ? ' (지금 시각)' : ' (미리보기)'}`;
 }
