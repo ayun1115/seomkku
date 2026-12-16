@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 – 현재 앱 기준 메뉴 구조 제안</title>
+<style>
+  :root{--bg:#f6f5fb;--card:#fff;--ink:#1f1b2e;--muted:#6a6580;--line:#e6e3f0;--p:#5b3fd1;--p-dark:#3b2790;--p-soft:#ece8fb;--g:#2a9d8f;--o:#ef8a1f;--o-soft:#fff1de;--gray:#8d86a6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+  .wrap{max-width:1500px;margin:0 auto;padding:28px 20px 64px}
+  header.hero{background:linear-gradient(135deg,#3b2790,#6a4fe0);color:#fff;border-radius:20px;padding:28px 30px;margin-bottom:18px}
+  .hero h1{margin:0 0 6px;font-size:28px;letter-spacing:-.5px}
+  .hero p{margin:0;opacity:.92}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:18px}
+  .box h2{margin:0 0 4px;font-size:19px;letter-spacing:-.3px}
+  .sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .why{margin:14px 0 0;padding:12px 15px;background:#faf9ff;border-left:4px solid var(--p);border-radius:6px;font-size:14.5px}
+  .why b{color:var(--p-dark)}
+  /* 범례 */
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;align-items:center;margin:0 0 12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  /* 노드 공통 */
+  .n{display:block;border-radius:10px;padding:6px 10px;margin:0 0 7px;font-size:13.5px;line-height:1.35;border:2px solid var(--gray);background:#fff}
+  .n b{display:block;font-size:13.5px}
+  .n small{display:block;font-size:11.5px;color:var(--muted)}
+  .n.keep{background:#f3f2f7;border:2px solid #b9b4cf;color:#4a4562}
+  .n.chg{background:var(--o-soft);border:2px solid var(--o)}
+  .n.new{background:var(--p-soft);border:2px solid var(--p)}
+  .n.new small{color:#4a4366}
+  .n.nice{background:#fff;border:2px dashed var(--gray)}
+  .sw{display:inline-block;width:28px;height:16px;border-radius:5px;vertical-align:middle}
+  .sw.keep{background:#f3f2f7;border:2px solid #b9b4cf}.sw.chg{background:var(--o-soft);border:2px solid var(--o)}.sw.new{background:var(--p-soft);border:2px solid var(--p)}.sw.nice{background:#fff;border:2px dashed var(--gray)}
+  .miss{background:#fff;border:2px solid #d1495b;color:#a3263a}
+  .sw.miss{background:#fff;border:2px solid #d1495b}
+  /* 1. 현재 앱 */
+  .asis{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+  .page{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfbff}
+  .page h3{margin:0 0 2px;font-size:15.5px}
+  .page .f{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+  .cols{display:grid;gap:8px}
+  .c5{grid-template-columns:repeat(5,1fr)}
+  .col h4{margin:0 0 6px;font-size:13.5px;text-align:center;background:#e8e4f7;border-radius:8px;padding:4px}
+  .steps{display:flex;flex-direction:column;gap:0}
+  .steps .n{position:relative}
+  .steps .n:not(:last-child)::after{content:"▼";position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:10px;color:var(--gray)}
+  .steps .n:not(:last-child){margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:#faf9ff}
+  thead th{background:var(--p);color:#fff;text-align:center}
+  td.k{background:#faf9ff;font-weight:600;white-space:nowrap}
+  .st{display:inline-block;border-radius:999px;padding:0 10px;font-size:12.5px;font-weight:700}
+  .st.ok{background:#dff3ee;color:#1b6f65}.st.no{background:#fde4e8;color:#a3263a}.st.pt{background:var(--o-soft);color:#a8560a}
+  /* 2. 새 구성 */
+  .panels{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .panel .tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 9px;margin-right:6px;background:var(--p-soft);color:var(--p-dark)}
+  .panel .tag.rec{background:var(--p);color:#fff}
+  .panel h2{margin:6px 0 2px;font-size:19px;letter-spacing:-.3px}
+  .phonebar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .phonebar .col{background:#f7f5fd;border:1px solid var(--line);border-radius:12px;padding:8px 7px}
+  .tabbtn{border-radius:12px;text-align:center;padding:6px 2px;margin-bottom:8px;font-weight:700;font-size:14px;line-height:1.25;border:2px solid #b9b4cf;background:#f3f2f7}
+  .tabbtn small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+  .tabbtn.new{background:var(--p);border-color:var(--p-dark);color:#fff}.tabbtn.new small{color:#e3dcff}
+  .tabbtn.chg{background:var(--o-soft);border-color:var(--o)}
+  .tabbtn.rec{background:linear-gradient(180deg,#ffad5c,#ef8a1f);border-color:#c96a0f;color:#fff;font-size:15px;padding:9px 2px}.tabbtn.rec small{color:#fff3e0}
+  .grp{margin:0 0 4px;font-size:11.5px;color:var(--muted);font-weight:700}
+  .arrowrow{margin:10px 0 0;font-size:13.5px;color:var(--p-dark);background:var(--p-soft);border-radius:8px;padding:6px 12px}
+  /* B 목업 */
+  .mock{border:2px solid #c9c4de;border-radius:18px;background:#fbfaff;padding:10px;margin-bottom:10px}
+  .mock .bar{font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:700}
+  .hud{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+  .hud span{font-size:12px;border-radius:999px;padding:1px 9px;background:#f3f2f7;border:1.5px solid #b9b4cf}
+  .hud span.new{background:var(--p);color:#fff;border-color:var(--p-dark);font-weight:700}
+  .mini{display:flex;gap:4px;margin-top:6px}
+  .mini span{flex:1;text-align:center;font-size:11px;background:#f3f2f7;border:1.5px solid #b9b4cf;border-radius:8px;padding:2px 0}
+  .down{text-align:center;color:var(--p);font-size:13px;margin:2px 0 8px;font-weight:700}
+  /* 비교표 */
+  .pro::before{content:"＋ ";color:var(--g);font-weight:700}
+  .con::before{content:"－ ";color:#d1495b;font-weight:700}
+  ul.pc{margin:0;padding:0;list-style:none}ul.pc li{margin:3px 0}
+  .verdict{margin-top:14px;padding:14px 18px;background:#fff;border:2px solid var(--p);border-radius:12px}
+  .verdict b{color:var(--p-dark)}
+  footer{color:var(--muted);font-size:13px;margin-top:22px;text-align:center}
+  @media (max-width:1150px){.asis,.panels{grid-template-columns:1fr}.phonebar{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>섬꾸 — 현재 웹앱을 기준으로 다시 짠 메뉴 구조</h1>
+    <p>지금 만들고 있는 섬꾸(<code style="color:#fff">island.html</code> · <code style="color:#fff">index.html</code>)에 설문에서 나온 '꼭 필요' 기능 5개를 어디에, 어떻게 얹을지 두 가지로 제안합니다.</p>
+  </header>
+
+  <section class="box">
+    <h2>보는 법</h2>
+    <div class="legend">
+      <span><i class="sw keep"></i>현재 앱에 이미 있음 (그대로)</span>
+      <span><i class="sw chg"></i>있지만 바꿔야 함</span>
+      <span><i class="sw new"></i>새로 추가 — 꼭 필요 (실선)</span>
+      <span><i class="sw nice"></i>새로 추가 — 있으면 좋음 (점선)</span>
+      <span><i class="sw miss"></i>현재 앱에 없음</span>
+    </div>
+    <p class="sub" style="margin:0">꼭 필요 5개: 기능 1 날씨 대체 코스 · 기능 2 대기 시간 정보 · 기능 3 사진 기록·섬 꾸미기·공유 · 기능 4 장소 통합 카드 · 기능 5 검증된 후기 · 번호와 근거는 <a href="기능목록.md">기능목록.md</a> 참고</p>
+  </section>
+
+  <!-- 1. 현재 앱 -->
+  <section class="box">
+    <h2>1. 지금 앱은 이렇게 생겼습니다</h2>
+    <p class="sub">저장소 코드(<code>island.html</code>의 하단 메뉴·상단 현황 바, <code>index.html</code>의 4단계 기록 흐름)를 읽고 정리했습니다.</p>
+    <div class="asis">
+      <div class="page">
+        <h3>🏝️ 섬 화면 (island.html)</h3>
+        <p class="f">상단 현황 바: 섬 이름(내 섬들) · 레벨 · 연속 기록 · 코인(상점) · 저장 상태 / 하단 메뉴 5칸</p>
+        <div class="cols c5">
+          <div class="col"><h4>📖 추억</h4>
+            <span class="n keep"><b>추억 모아 보기</b><small>지역별 타임라인</small></span>
+            <span class="n keep"><b>앨범 저장</b><small>.html 한 장</small></span></div>
+          <div class="col"><h4>🗓️ 미션</h4>
+            <span class="n keep"><b>추억 미션</b><small>기록하면 코인</small></span></div>
+          <div class="col"><h4>📷 기록하기</h4>
+            <span class="n keep"><b>→ 기록 화면으로</b><small>가운데, 가장 큰 버튼</small></span></div>
+          <div class="col"><h4>🎨 꾸미기</h4>
+            <span class="n keep"><b>보관함·상점</b></span>
+            <span class="n keep"><b>길·땅·하늘</b></span>
+            <span class="n keep"><b>내 캐릭터</b><small>말 타기·1인칭</small></span></div>
+          <div class="col"><h4>🚤 이웃·저장</h4>
+            <span class="n keep"><b>놀러가기</b><small>남의 섬 구경</small></span>
+            <span class="n keep"><b>공유 링크·섬 사진</b><small>공개 범위 선택</small></span>
+            <span class="n keep"><b>열쇠 저장·불러오기</b></span></div>
+        </div>
+      </div>
+      <div class="page">
+        <h3>📷 기록 화면 (index.html)</h3>
+        <p class="f">4단계 흐름 — 장소를 다녀온 뒤 사진을 올려 아이템을 만듭니다</p>
+        <div class="steps">
+          <span class="n keep"><b>① 사진 고르기</b><small>촬영·앨범, 외관/내관</small></span>
+          <span class="n keep"><b>② 추억 적기</b><small>이름·장소·한 줄·기분·날씨·함께한 사람·메모 (모두 직접 입력)</small></span>
+          <span class="n keep"><b>③ 아이템 만들기</b><small>AI가 사진을 보고 3D 건물 생성</small></span>
+          <span class="n keep"><b>④ 인벤토리 저장 → 섬에서 설치</b></span>
+        </div>
+      </div>
+    </div>
+    <div class="why"><b>한 줄 진단:</b> 지금 앱은 <b>여행이 끝난 뒤 ‘기록하고 꾸미는’ 쪽(기능 3)</b>은 거의 완성돼 있지만, 설문에서 가장 필요하다고 나온 <b>여행 중 ‘정보’ 기능(날씨·대기 시간·장소 카드·후기)은 하나도 없습니다.</b> 그래서 이번 구조 제안은 새 앱을 짜는 게 아니라 <b>기존 메뉴 위에 정보 기능을 어디에 얹을지</b>를 정하는 일입니다.</div>
+  </section>
+
+  <section class="box">
+    <h2>꼭 필요 5개 × 현재 앱 비교</h2>
+    <table>
+      <thead><tr><th>기능</th><th>현재 상태</th><th>현재 앱에 있는 것</th><th>해야 할 일</th></tr></thead>
+      <tbody>
+        <tr><td class="k">기능 3 · 사진 기록·섬 꾸미기·공유</td><td><span class="st ok">있음</span></td><td>사진→아이템 4단계, 섬 배치, 추억 타임라인·앨범, 공유 링크·섬 사진 저장·공개 범위</td><td>그대로 유지. 장소 카드에서 기록 화면으로 이어 주는 연결만 추가</td></tr>
+        <tr><td class="k">기능 1 · 날씨 대체 코스</td><td><span class="st no">없음</span></td><td>기록 화면에 날씨를 <b>직접 고르는</b> 칸만 있음 (과거 기록용)</td><td>GPS 날씨 연결, 대체 코스 화면 신설. 기록 화면 날씨 칸은 자동 입력으로, 섬 하늘도 날씨와 연동</td></tr>
+        <tr><td class="k">기능 2 · 대기 시간 정보</td><td><span class="st no">없음</span></td><td>—</td><td>신설. 실시간이 아니라 "보통 N분" 평균(후기 기반)으로 가볍게. 기록 화면에 "기다린 시간" 칸 추가</td></tr>
+        <tr><td class="k">기능 4 · 장소 통합 카드</td><td><span class="st no">없음</span></td><td>기록 화면에 장소(지역)를 <b>직접 적는</b> 칸만 있음</td><td>장소 카드 신설 + 기록 화면의 장소 칸과 연결</td></tr>
+        <tr><td class="k">기능 5 · 검증된 후기</td><td><span class="st no">없음</span></td><td>이웃 섬 구경 기능(놀러가기)이 가장 가까움</td><td>신설. 사진을 올린 기록만 후기가 되므로 별도 인증 없이 '다녀온 사람의 후기'가 됨</td></tr>
+      </tbody>
+    </table>
+    <div class="why"><b>알아 둘 점:</b> 현재 앱의 꾸미기 쪽(레벨·코인·상점·길·땅·하늘·말 타기)은 설문에서 요구가 나온 기능이 아닙니다. 섬꾸의 재미 요소라 유지하되, 설문 근거가 있는 정보 기능이 들어갈 때까지는 <b>더 키우지 않는 것</b>을 권합니다. 또 하단 메뉴가 이미 5칸이라 새 메뉴를 그냥 더하면 칸이 너무 좁아집니다.</div>
+  </section>
+
+  <!-- 2. 새 구성 -->
+  <div class="panels">
+    <section class="panel">
+      <span class="tag rec">추천</span><span class="tag">구성 A</span>
+      <h2>하단 메뉴 5칸 유지 · '탐색' 신설, '미션'은 '추억'에 합치기</h2>
+      <p class="sub">그림 모양: <b>메뉴 바 + 펼침 목록</b> — 폰 하단 메뉴 5칸과, 칸마다 열리는 화면 내용을 그대로 그렸습니다.</p>
+      <div class="phonebar">
+        <div class="col">
+          <div class="tabbtn new">🧭 탐색<small>새 메뉴</small></div>
+          <div class="grp">오늘</div>
+          <span class="n new"><b>📍 내 위치 날씨</b><small>GPS로 자동 · 기능 1</small></span>
+          <span class="n new"><b>날씨 대체 코스</b><small>기능 1 · 비 오면 실내로</small></span>
+          <span class="n new"><b>대기 시간 정보</b><small>기능 2 · 보통 N분 (후기 기반)</small></span>
+          <span class="n nice"><b>이동·막차 안내</b><small>기능 6</small></span>
+          <div class="grp">장소</div>
+          <span class="n new"><b>장소 통합 카드</b><small>기능 4 · 휴무·가격·주차</small></span>
+          <span class="n new"><b>검증된 후기</b><small>기능 5 · 기록에서 온 후기</small></span>
+          <span class="n nice"><b>가격 필터</b><small>기능 8</small></span>
+          <span class="n nice"><b>주차·편의시설</b><small>기능 9</small></span>
+          <span class="n nice"><b>번역 카드</b><small>기능 7 · 목적지 보여 주기</small></span>
+        </div>
+        <div class="col">
+          <div class="tabbtn chg">📖 추억·미션<small>두 메뉴를 합침</small></div>
+          <span class="n keep"><b>추억 모아 보기</b></span>
+          <span class="n chg"><b>추억 미션</b><small>미션 메뉴에서 이사</small></span>
+          <span class="n keep"><b>앨범 저장</b></span>
+        </div>
+        <div class="col">
+          <div class="tabbtn rec">📷 기록하기<small>가운데·가장 큼</small></div>
+          <span class="n keep"><b>사진 → 추억 → 아이템 → 보관함</b><small>기능 3 · 4단계 그대로</small></span>
+          <span class="n chg"><b>장소 칸 자동 채우기</b><small>장소 카드에서 '여기 기록하기'로 들어오면 이름·장소·날씨 미리 입력</small></span>
+        </div>
+        <div class="col">
+          <div class="tabbtn">🎨 꾸미기<small>그대로</small></div>
+          <span class="n keep"><b>보관함·상점</b></span>
+          <span class="n chg"><b>길·땅·하늘</b><small>하늘이 내 위치 날씨를 따라감</small></span>
+          <span class="n keep"><b>내 캐릭터</b></span>
+        </div>
+        <div class="col">
+          <div class="tabbtn">🚤 이웃·저장<small>그대로</small></div>
+          <span class="n keep"><b>놀러가기</b></span>
+          <span class="n keep"><b>공유 링크·섬 사진</b></span>
+          <span class="n keep"><b>열쇠 저장</b></span>
+          <span class="n nice"><b>함께 꾸미는 섬</b><small>기능 10 · 공동 기록</small></span>
+        </div>
+      </div>
+      <div class="arrowrow">🔗 연결: <b>탐색의 장소 카드 → [여기 기록하기] → 📷 기록하기(장소 자동 입력) → 섬</b> · 정보 기능과 기록 기능이 하나의 흐름으로 이어집니다.</div>
+      <p class="why"><b>왜 이렇게 했나:</b> 가장 큰 그룹(김서윤)은 조수석에서 다음 장소를 고르므로 <b>정보 기능을 '탐색' 한 칸에 모았습니다.</b> 메뉴 칸 수를 늘리지 않으려고 기록과 가장 가까운 '미션'을 '추억'에 합쳤고, 섬꾸의 얼굴인 가운데 📷 기록 버튼과 꾸미기·이웃은 손대지 않아 지금까지 만든 화면을 그대로 씁니다. 장소 카드에서 바로 기록으로 넘어가게 해, 정보 앱이 아니라 '섬꾸의 한 부분'으로 느껴지게 했습니다.</p>
+    </section>
+
+    <section class="panel">
+      <span class="tag">구성 B</span>
+      <h2>메뉴는 그대로 · 기존 화면 두 곳에 정보를 얹기</h2>
+      <p class="sub">그림 모양: <b>화면 목업 + 화살표</b> — 지금 화면에 무엇이 붙는지 그렸습니다.</p>
+      <div class="mock">
+        <p class="bar">🏝️ 섬 화면</p>
+        <div class="hud"><span>🏝️ 내 섬 ▾</span><span>Lv.1</span><span>3일째</span><span class="new">📍 지금 내 위치 🌧️ ▸</span><span>🪙 120</span></div>
+        <div class="mini"><span>📖 추억</span><span>🗓️ 미션</span><span>📷 기록</span><span>🎨 꾸미기</span><span>🚤 이웃</span></div>
+      </div>
+      <div class="down">▼ 상단 '오늘' 칩을 누르면 시트가 열림</div>
+      <div class="mock" style="background:#f6f2ff">
+        <p class="bar">오늘의 제주 (시트)</p>
+        <span class="n new"><b>내 위치 날씨 + 날씨 대체 코스</b><small>기능 1 · GPS 기준, 비 예보면 실내 코스를 제안. 섬 하늘에도 반영</small></span>
+        <span class="n new"><b>대기 시간 정보</b><small>기능 2 · 보통 N분 (후기 기반)</small></span>
+        <span class="n nice"><b>이동·막차 안내</b><small>기능 6</small></span>
+      </div>
+      <div class="mock">
+        <p class="bar">📷 기록 화면 ① 사진 고르기 (기존) → <b style="color:var(--p)">'근처 장소 카드' 추가</b></p>
+        <span class="n new"><b>장소 통합 카드 + 검증된 후기</b><small>기능 4·5 · 사진을 올리기 전 '어디 다녀오셨나요?' 장소를 고르면 정보와 후기가 보임</small></span>
+        <span class="n nice"><b>가격 · 주차·편의시설 · 번역 카드</b><small>기능 8·9·7 · 카드 안의 접이식 항목</small></span>
+      </div>
+      <p class="why"><b>왜 이렇게 했나:</b> 지금 화면과 하단 메뉴를 <b>하나도 바꾸지 않고</b> 정보를 얹는 가장 가벼운 방법입니다. 이정훈이 아침에 앱을 열면 상단 칩에서 날씨가 바로 보이고, 장소 정보는 기록 화면 안에서 만납니다. 만드는 양이 가장 적어 먼저 시험해 보기에 좋습니다.</p>
+    </section>
+  </div>
+
+  <!-- 정보 출처 -->
+  <section class="box" style="margin-top:18px">
+    <h2>정보는 어디서 채워지나 (어느 구성이든 공통)</h2>
+    <p class="sub">날씨는 GPS로 바로 가져오고, 후기·대체 코스·대기 시간은 <b>이용자가 남긴 기록만</b> 쓰고, AI가 내용을 지어내 넣지 않습니다. 기록이 없으면 "아직 없어요"로 보여 줍니다.</p>
+    <table>
+      <thead><tr><th>정보</th><th>채워지는 방식</th><th>현재 앱에서 더해야 할 것</th></tr></thead>
+      <tbody>
+        <tr><td class="k">📍 날씨</td><td>GPS 위치 → 무료 날씨 서비스. 상단 칩·기록 화면 날씨 칸·섬 하늘에 같은 값을 씀</td><td>위치 권한 요청(거부하면 지역 선택), 기록 화면 날씨 칸 자동 입력, 섬 하늘 연동</td></tr>
+        <tr><td class="k">날씨 대체 코스</td><td><b>비 오는 날 이용자가 많이 기록한 장소</b>를 후보로 올림 (기록 전엔 "아직 추천이 없어요")</td><td>기록의 날씨 값을 신뢰할 수 있게(자동 입력)</td></tr>
+        <tr><td class="k">후기</td><td>이용자가 <b>공개를 고른</b> 기록의 한 줄·메모·기분</td><td>후기 공개 동의, 기록을 서버로 모으기 (지금은 기기별 저장)</td></tr>
+        <tr><td class="k">대기 시간</td><td>이용자가 적은 <b>'기다린 시간'만</b> 모아 시간대별 평균. 없으면 "아직 대기 후기가 없어요". <b>실시간 혼잡·현장 제보는 만들지 않음</b></td><td>기록 화면에 '기다린 시간' 선택 칸 추가, 추억 미션·코인으로 기록 유도</td></tr>
+        <tr><td class="k">후기의 신뢰</td><td>사진을 올려 만든 기록만 후기가 됨 → <b>별도 방문 인증(GPS 확인)은 하지 않음</b></td><td>없음 (복잡도를 줄이려고 뺐고, 필요해지면 나중에 추가)</td></tr>
+      </tbody>
+    </table>
+    <div class="why"><b>주의:</b> ① 사용자가 적은 초기에는 탐색 화면이 비어 보입니다. <b>가짜 내용으로 채우지 않고</b> "아직 없어요, 첫 기록을 남겨 보세요"로 안내하며, 기존 추억 미션·코인으로 기록을 유도합니다. ② 장소를 직접 타이핑하면 같은 곳이 다르게 적혀 정보가 갈라지므로 <b>지도에서 고르거나 좌표로 묶어야</b> 합니다. ③ 위치는 권한 거부 시 대체 수단을 두고, 외부로 보내는 좌표는 대략 1km 단위로 줄입니다.</div>
+  </section>
+
+  <!-- 3. 비교 -->
+  <section class="box" style="margin-top:18px">
+    <h2>세 가지 비교 (현재 / A / B)</h2>
+    <table>
+      <thead><tr><th></th><th>현재 앱</th><th>구성 A · 탐색 탭 신설 (추천)</th><th>구성 B · 기존 화면에 얹기</th></tr></thead>
+      <tbody>
+        <tr><td class="k">정보 기능의 위치</td><td>없음</td><td>하단 메뉴 '탐색' 한 곳</td><td>상단 '오늘' 칩 + 기록 화면 1단계</td></tr>
+        <tr><td class="k">장점</td><td><ul class="pc"><li class="pro">기록·꾸미기 흐름이 이미 완성됨</li></ul></td>
+          <td><ul class="pc">
+            <li class="pro">정보를 <b>계획할 때</b>(여행 전·이동 중) 바로 찾을 수 있다.</li>
+            <li class="pro">장소 정보가 한 곳에 모여 <b>정보 흩어짐(26%)</b> 문제를 직접 푼다.</li>
+            <li class="pro">장소 카드 → 기록으로 이어져 섬꾸의 핵심 경험과 연결된다.</li>
+            <li class="pro">기존 4칸은 그대로라 사용자가 새로 배울 것이 적다.</li></ul></td>
+          <td><ul class="pc">
+            <li class="pro"><b>만드는 양이 가장 적다.</b> 하단 메뉴 코드를 건드리지 않는다.</li>
+            <li class="pro">앱을 열자마자 날씨 요약이 보인다.</li>
+            <li class="pro">기록하는 순간에 장소 정보가 자연스럽게 따라온다.</li></ul></td></tr>
+        <tr><td class="k">단점</td><td><ul class="pc"><li class="con">설문 상위 요구(후기·대기·날씨)에 답하지 못함</li></ul></td>
+          <td><ul class="pc">
+            <li class="con"><b>'탐색' 화면을 새로 만들어야 한다</b> (날씨 데이터 연결 포함).</li>
+            <li class="con">'미션'이 사라진 줄 알고 헷갈릴 수 있어 합친 안내가 필요하다.</li></ul></td>
+          <td><ul class="pc">
+            <li class="con">정보는 '기록하려는 순간'에야 보여서 <b>다음 장소를 고르는 때</b>에는 쓰기 어렵다.</li>
+            <li class="con">정보 기능이 두 화면에 흩어져 있어 '여기서 찾으면 된다'는 인식이 약하다.</li>
+            <li class="con">기능이 늘면 기록 화면이 무거워진다.</li></ul></td></tr>
+        <tr><td class="k">핵심 페르소나 적합성</td><td>—</td>
+          <td>김서윤(조수석에서 다음 장소 고르기) ◎<br>이정훈(아침 날씨) ◎<br>박준호(이동·후기) ○</td>
+          <td>김서윤 △ (장소를 고르는 순간에 정보가 없음)<br>이정훈 ◎ (상단 칩)<br>박준호 △</td></tr>
+        <tr><td class="k">현재 코드 변경량</td><td>—</td><td>중간 — 하단 메뉴 1칸 교체, 탐색 시트/화면 신설, 기록 화면에 장소 전달</td><td>작음 — 상단 칩 1개, 기록 1단계에 카드 영역 추가</td></tr>
+      </tbody>
+    </table>
+    <div class="verdict"><b>추천: 구성 A로 만들고, 구성 B의 '오늘 날씨 칩'을 상단에 함께 넣기.</b> 정보 기능을 쓸 때는 '탐색' 탭이 가장 찾기 쉽고, 이정훈처럼 아침에 날씨만 보는 사람에게는 상단 칩이 지름길이 됩니다. 시간이 부족하면 <b>B를 먼저 만들고(칩 + 기록 화면 카드), 나중에 같은 내용을 A의 탐색 탭으로 옮기는</b> 순서도 가능합니다.<br>
+    <b>데이터 방침(위 표):</b> 날씨는 GPS로, 후기·대체 코스·대기 시간은 기록에서 쌓는 방향으로 정했고, 실시간 혼잡은 만들기 어려워 뺐습니다. 아직 남은 것은 기록을 유도하는 방법(미션·코인 연결)과, 기록을 서버로 모을 때의 공개 동의 방식입니다.</div>
+  </section>
+  <footer>근거: 저장소 island.html·index.html 코드 확인 + 설문 리포트(가상 응답 50건) · 페르소나.md · 기능목록.md — 실제 조사 결과가 아닙니다. 이전 버전(앱과 무관하게 그린 두 구성)은 flow_이전안.html에 있습니다.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>섬꾸 – 현재 앱에 얹는 구조</title>
+<style>
+  :root{--bg:#f6f5fb;--card:#fff;--ink:#1f1b2e;--muted:#6a6580;--line:#e6e3f0;--p:#5b3fd1;--p-dark:#3b2790;--p-soft:#ece8fb;--g:#2a9d8f;--gray:#8d86a6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+  .wrap{max-width:1400px;margin:0 auto;padding:28px 20px 64px}
+  header.hero{background:linear-gradient(135deg,#3b2790,#6a4fe0);color:#fff;border-radius:20px;padding:28px 30px;margin-bottom:18px}
+  .hero h1{margin:0 0 6px;font-size:28px;letter-spacing:-.5px}
+  .hero p{margin:0;opacity:.92}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:18px}
+  .box h2{margin:0 0 4px;font-size:19px;letter-spacing:-.3px}
+  .sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .why{margin:14px 0 0;padding:12px 15px;background:#faf9ff;border-left:4px solid var(--p);border-radius:6px;font-size:14.5px}
+  .why b{color:var(--p-dark)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;align-items:center}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{display:inline-block;width:28px;height:16px;border-radius:5px;vertical-align:middle}
+  .sw.keep{background:#f3f2f7;border:2px solid #b9b4cf}.sw.new{background:var(--p-soft);border:2px solid var(--p)}.sw.later{background:#fff;border:2px dashed var(--gray)}
+  .n{display:block;border-radius:10px;padding:6px 10px;margin:0 0 7px;font-size:13.5px;line-height:1.35;border:2px solid var(--gray);background:#fff}
+  .n b{display:block;font-size:13.5px}
+  .n small{display:block;font-size:11.5px;color:var(--muted)}
+  .n.keep{background:#f3f2f7;border-color:#b9b4cf;color:#4a4562}
+  .n.new{background:var(--p-soft);border-color:var(--p)}
+  .n.new small{color:#4a4366}
+  .n.later{background:#fff;border:2px dashed var(--gray)}
+  /* 현재 앱 */
+  .asis{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+  .page{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfbff}
+  .page h3{margin:0 0 2px;font-size:15.5px}
+  .page .f{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+  .c5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .col h4{margin:0 0 6px;font-size:13.5px;text-align:center;background:#e8e4f7;border-radius:8px;padding:4px}
+  .steps .n{position:relative;margin-bottom:14px}
+  .steps .n:not(:last-child)::after{content:"▼";position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:10px;color:var(--gray)}
+  /* 제안: 목업 3개 */
+  .mocks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px;align-items:start}
+  .mock{position:relative;border:2px solid #c9c4de;border-radius:18px;background:#fbfaff;padding:12px}
+  .mock:not(:last-child)::after{content:"";position:absolute;right:-26px;top:46%;border-left:16px solid var(--p);border-top:10px solid transparent;border-bottom:10px solid transparent}
+  .mock .ttl{margin:0 0 8px;font-weight:700;font-size:14.5px}
+  .mock .ttl small{font-weight:500;color:var(--muted)}
+  .hud{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+  .hud span{font-size:12px;border-radius:999px;padding:1px 9px;background:#f3f2f7;border:1.5px solid #b9b4cf}
+  .hud span.new{background:var(--p);color:#fff;border-color:var(--p-dark);font-weight:700}
+  .island{height:96px;border-radius:12px;background:linear-gradient(180deg,#9ec5ee,#d8eef0);display:flex;align-items:flex-end;justify-content:center;font-size:30px;position:relative;margin-bottom:8px;border:1.5px solid #b9b4cf}
+  .island .tag{position:absolute;top:6px;left:8px;font-size:11px;background:var(--p);color:#fff;border-radius:6px;padding:0 7px}
+  .tabs{display:flex;gap:4px}
+  .tabs span{flex:1;text-align:center;font-size:11px;background:#f3f2f7;border:1.5px solid #b9b4cf;border-radius:8px;padding:2px 0}
+  .tabs span.rec{background:#ffd9a8;border-color:#e4953a;font-weight:700}
+  .row{display:flex;gap:6px;align-items:center;font-size:13px;margin:0 0 6px;padding:5px 9px;border-radius:8px;border:2px solid #b9b4cf;background:#f3f2f7}
+  .row.new{background:var(--p-soft);border-color:var(--p)}
+  .row.later{background:#fff;border:2px dashed var(--gray)}
+  .row i{font-style:normal;margin-left:auto;font-size:11px;color:var(--muted);text-align:right}
+  .empty{font-size:12.5px;color:var(--muted);background:#fff;border:1.5px dashed var(--gray);border-radius:8px;padding:6px 9px;margin:0 0 6px}
+  .strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 0;font-size:14px}
+  .strip b{background:var(--p-soft);border:2px solid var(--p);border-radius:999px;padding:2px 12px}
+  .strip i{font-style:normal;color:var(--p);font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  thead th{background:var(--p);color:#fff;text-align:center}
+  td.k{background:#faf9ff;font-weight:600}
+  .st{display:inline-block;border-radius:999px;padding:0 10px;font-size:12.5px;font-weight:700;background:#eee;color:#555}
+  .st.ok{background:#dff3ee;color:#1b6f65}.st.no{background:#fde4e8;color:#a3263a}.st.pt{background:#fff1de;color:#a8560a}
+  footer{color:var(--muted);font-size:13px;margin-top:22px;text-align:center}
+  @media (max-width:1100px){.asis,.mocks{grid-template-columns:1fr}.mock:not(:last-child)::after{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>섬꾸 — 메뉴는 그대로, 추억 기록 위에 얹는 구조</h1>
+    <p>섬꾸의 중심은 <b>추억을 저장하는 것</b>입니다. 정보 기능은 새 메뉴로 만들지 않고, 공개된 기록이 모이면서 <b>부수적으로 생기게</b> 했습니다.</p>
+  </header>
+
+  <section class="box">
+    <h2>보는 법</h2>
+    <div class="legend">
+      <span><i class="sw keep"></i>현재 앱에 이미 있음 (그대로)</span>
+      <span><i class="sw new"></i>새로 얹는 것 (실선)</span>
+      <span><i class="sw later"></i>나중에 (점선)</span>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>1. 지금 앱 (그대로 둡니다)</h2>
+    <p class="sub">저장소 코드(<code>island.html</code>의 하단 메뉴 5칸, <code>index.html</code>의 4단계 기록 흐름)를 읽고 정리했습니다.</p>
+    <div class="asis">
+      <div class="page">
+        <h3>🏝️ 섬 화면 (island.html)</h3>
+        <p class="f">상단 현황 바: 섬 이름 · 레벨 · 연속 기록 · 코인 · 저장 상태 / 하단 메뉴 5칸</p>
+        <div class="c5">
+          <div class="col"><h4>📖 추억</h4><span class="n keep"><b>추억 모아 보기</b><small>지역별 타임라인</small></span><span class="n keep"><b>앨범 저장</b></span></div>
+          <div class="col"><h4>🗓️ 미션</h4><span class="n keep"><b>추억 미션</b><small>기록하면 코인</small></span></div>
+          <div class="col"><h4>📷 기록하기</h4><span class="n keep"><b>→ 기록 화면</b><small>가운데 큰 버튼</small></span></div>
+          <div class="col"><h4>🎨 꾸미기</h4><span class="n keep"><b>보관함·상점</b></span><span class="n keep"><b>길·땅·하늘</b></span><span class="n keep"><b>내 캐릭터</b></span></div>
+          <div class="col"><h4>🚤 이웃·저장</h4><span class="n keep"><b>놀러가기</b></span><span class="n keep"><b>공유 링크·섬 사진</b></span><span class="n keep"><b>열쇠 저장</b></span></div>
+        </div>
+      </div>
+      <div class="page">
+        <h3>📷 기록 화면 (index.html)</h3>
+        <p class="f">4단계 — 사진을 올려 아이템을 만듭니다</p>
+        <div class="steps">
+          <span class="n keep"><b>① 사진 고르기</b><small>촬영·앨범, 외관/내관</small></span>
+          <span class="n keep"><b>② 추억 적기</b><small>이름·장소·한 줄·기분·날씨·함께한 사람·메모 (모두 직접 입력)</small></span>
+          <span class="n keep"><b>③ 아이템 만들기</b><small>AI가 사진을 보고 3D 건물 생성</small></span>
+          <span class="n keep"><b>④ 인벤토리 저장 → 섬에서 설치</b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>2. 여기에 얹는 것 — 세 군데</h2>
+    <p class="sub">하단 메뉴 5칸은 건드리지 않습니다. 화면 세 곳에 작게 얹고, 기록이 장소 카드로 모이게 합니다.</p>
+    <div class="mocks">
+      <div class="mock">
+        <p class="ttl">🏝️ 섬 화면 <small>(바뀌는 곳 2개)</small></p>
+        <div class="hud"><span>🏝️ 내 섬 ▾</span><span>Lv.1</span><span class="new">📍 🌧️ 14° 내 위치</span><span>🪙 120</span></div>
+        <div class="island"><span class="tag">하늘이 내 위치 날씨(비)를 따라감</span>🏠</div>
+        <div class="row new">🏠 아이템을 눌렀을 때 <i><b>이 장소의 다른 추억 ▸</b></i></div>
+        <div class="tabs"><span>📖 추억</span><span>🗓️ 미션</span><span class="rec">📷 기록</span><span>🎨 꾸미기</span><span>🚤 이웃</span></div>
+        <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">하단 메뉴는 지금 그대로 (회색)</p>
+      </div>
+      <div class="mock">
+        <p class="ttl">📷 기록 화면 ② 추억 적기 <small>(칸 1개 + 자동 입력)</small></p>
+        <div class="row">🏷️ 이름 <i>기존</i></div>
+        <div class="row">📍 장소 <i>기존 · 지도에서 고르면 같은 장소로 묶임</i></div>
+        <div class="row">✨ 한 줄 · 🙂 기분 · 💬 메모 <i>기존</i></div>
+        <div class="row new">🌤️ 날씨 <i>이제 GPS로 자동 입력</i></div>
+        <div class="row new">⏱️ 기다린 시간 (선택) <i>새 칸 · 예) 40분</i></div>
+        <div class="row">🔓 공개 범위 <i>기존 (공개를 고른 기록만 모임)</i></div>
+        <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">추억 미션에 "기다린 시간 남기기"를 붙이면 코인으로 기록을 유도할 수 있음</p>
+      </div>
+      <div class="mock" style="background:#f6f2ff">
+        <p class="ttl">📍 장소 카드 <small>(새 화면 1개 · 메뉴 없이 열림)</small></p>
+        <p style="margin:0 0 8px;font-weight:700">세화 바다 앞 카페</p>
+        <div class="row new">💬 후기 <i>공개된 기록의 한 줄·기분</i></div>
+        <div class="row new">⏱️ 대기 시간 <i>보통 N분 (기록 N건)</i></div>
+        <div class="row new">🌧️ 비 오는 날 많이 간 곳 <i>🌧️ 기록이 많은 장소</i></div>
+        <div class="empty">기록이 없으면 → "아직 없어요. 첫 기록을 남겨 보세요" (AI가 지어낸 내용은 넣지 않음)</div>
+        <div class="row later">영업·휴무·가격·주차 <i>나중에</i></div>
+      </div>
+    </div>
+    <div class="strip"><b>① 기록할 때 공개 선택</b><i>➜</i><b>② 같은 장소 기록이 서버에 모임</b><i>➜</i><b>③ 다음 여행자가 장소 카드에서 봄</b></div>
+    <div class="why"><b>왜 이렇게 했나:</b> 지금 앱은 이미 추억 기록과 공유가 갖춰져 있어서, 새 메뉴를 만들지 않고 <b>기록 화면의 칸 하나(기다린 시간), GPS 날씨, 장소 카드 한 화면</b>만 더하면 설문에서 요구가 큰 후기·대기 시간·날씨를 모두 다룰 수 있습니다. 정보 기능이 기록에서 나오기 때문에 AI가 내용을 지어낼 일이 없고, 섬꾸가 "정보 앱"이 아니라 "추억 앱"이라는 정체성도 지켜집니다.</div>
+  </section>
+
+  <section class="box">
+    <h2>3. 기능별로 보면</h2>
+    <table>
+      <thead><tr><th>기능</th><th>구분</th><th>현재 앱</th><th>해야 할 일</th></tr></thead>
+      <tbody>
+        <tr><td class="k">기능 3 · 사진 기록 → 섬 꾸미기·공유</td><td><span class="st ok">중심</span></td><td><span class="st ok">있음</span> 4단계 기록, 섬 배치, 추억 타임라인·앨범, 공유 링크·공개 범위</td><td>그대로 유지</td></tr>
+        <tr><td class="k">기능 1 · 내 위치 날씨</td><td><span class="st pt">부수 효과</span></td><td><span class="st no">없음</span> 날씨는 직접 고르는 칸뿐</td><td>GPS 날씨(상단 칩), 기록 날씨 자동 입력, 섬 하늘 연동</td></tr>
+        <tr><td class="k">기능 2·4·5 · 장소 카드<br>(후기 · 대기 시간 · 비 오는 날 많이 간 곳)</td><td><span class="st pt">부수 효과</span></td><td><span class="st no">없음</span> (이웃 섬 구경이 가장 가까움)</td><td>기록에 "기다린 시간" 칸, 공개 기록을 서버로 모으기, 장소 묶기, 장소 카드 화면</td></tr>
+        <tr><td class="k">기능 6~10 · 가격 필터, 이동 안내, 번역, 주차·편의, 공동 기록</td><td><span class="st">나중에</span></td><td>없음</td><td>장소 카드에 항목을 더하는 식으로 확장</td></tr>
+      </tbody>
+    </table>
+    <div class="why"><b>알아 둘 점:</b> ① 장소를 직접 타이핑하면 같은 곳이 다르게 적혀 정보가 갈라집니다. 지도에서 고르거나 좌표로 묶어야 합니다. ② 사용자가 적을 때는 장소 카드가 비어 보입니다. 가짜로 채우지 않고 안내와 기록 보상(미션·코인)으로 유도합니다. ③ 기록을 서버로 모으는 순간 개인정보 문제가 생기므로 <b>공개를 고른 기록만</b> 쓰고 숙소 위치는 지역명만 보여 줍니다. ④ 위치는 권한을 거부해도 지역 선택으로 쓸 수 있게 하고, 외부 날씨 서비스에는 대략 1km 단위 좌표만 보냅니다.</div>
+  </section>
+
+  <section class="box">
+    <h2>이전에 그렸던 안과의 차이</h2>
+    <table>
+      <thead><tr><th></th><th>이전 안 (탐색 탭 신설)</th><th>지금 안 (기록 위에 얹기)</th></tr></thead>
+      <tbody>
+        <tr><td class="k">앱의 중심</td><td>정보 + 기록 둘 다</td><td>추억 저장 (정보는 부수)</td></tr>
+        <tr><td class="k">하단 메뉴</td><td>'탐색' 신설, '미션'을 '추억'에 합침</td><td>바꾸지 않음</td></tr>
+        <tr><td class="k">꼭 필요 기능 수</td><td>5개</td><td>중심 1 + 부수 효과 2묶음</td></tr>
+        <tr><td class="k">새로 만드는 화면</td><td>탐색 화면 전체</td><td>장소 카드 1개 + 기록 화면 칸 1개 + 날씨 칩</td></tr>
+        <tr><td class="k">정보의 출처</td><td>공공 데이터·직접 조사까지 고려</td><td>이용자 기록만 (AI가 지어내지 않음)</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin:10px 0 0">이전 안은 <a href="flow_탐색탭안.html">flow_탐색탭안.html</a>, 맨 처음 안은 <a href="flow_이전안.html">flow_이전안.html</a>에 남겨 두었습니다.</p>
+  </section>
+  <footer>근거: 저장소 island.html·index.html 코드 + 설문 리포트(가상 응답 50건) · 기능목록.md · 기획서.md — 실제 조사 결과가 아닙니다.</footer>
+</div>
+</body>
+</html>
