@@ -479,19 +479,20 @@ const LANDMARK = [
   { k: 'yongmeori', re: /용머리/ }, { k: 'jusang', re: /주상절리|대포동|갯깍/ }, { k: 'waterfall', re: /폭포|정방|천지연|천제연|엉또|소정방/ }
 ];
 const BUILD = ['oreum', 'hallasan', 'seongsan', 'sanbang', 'yongmeori', 'jusang', 'waterfall'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
-const DECOR = ['flower', 'canola', 'cherry', 'hydrangea', 'buckwheat', 'pinkMuhly', 'silverGrass', 'azalea', 'wall', 'hedge', 'bigTree', 'treeBench', 'p_well', 'p_lamp', 'p_jars', 'p_sign', 'p_mail', 'p_laundry', 'p_bench', 'p_bed', 'p_veggie', 'p_pond', 'p_pots', 'p_picket', 'p_topiary', ...Object.keys(NATURE), 'pony', 'cat', 'dog', 'chicken'];                // 장식은 직접 그린 꽃·유채·돌담, 자연 팩(CC0) 모델, 섬을 돌아다니는 동물이 있어요
+const DECOR = ['flower', 'camellia', 'canola', 'cherry', 'hydrangea', 'buckwheat', 'pinkMuhly', 'silverGrass', 'azalea', 'wall', 'hedge', 'bigTree', 'treeBench', 'p_well', 'p_lamp', 'p_jars', 'p_sign', 'p_mail', 'p_laundry', 'p_bench', 'p_bed', 'p_veggie', 'p_pond', 'p_pots', 'p_picket', 'p_topiary', ...Object.keys(NATURE), 'pony', 'cat', 'dog', 'chicken'];                // 장식은 직접 그린 꽃·유채·돌담, 자연 팩(CC0) 모델, 섬을 돌아다니는 동물이 있어요
 // 예전에 직접 그려 넣었던 장식은 없앴어요. 저장된 섬에서는 비슷한 자연 팩 장식으로 바꾸고, 대신할 게 없는 것은 치워요 (null)
 const NAT_MAP = { tree: 'n_citrus', palm: 'n_tree', bush: 'n_bush', rock: 'n_rock', mushroom: 'n_mushRed', fence: 'n_fence', pampas: 'n_grass',
   statue: null, bench: null, turbine: null, lamp: null, stoneTower: null, crate: null, mailbox: null, parasol: null, pond: null };
 // 자연 팩 장식은 상점에서 싸게 팔고, 처음 한 번 조금씩 선물해요
 const NAT_SHOP = { n_citrus: [12, 3], n_pine: [10, 3], n_tree: [10, 3], n_deadTree: [12, 2], n_bushBlue: [8, 3], n_bushRed: [8, 3], n_bush: [6, 4], n_grass: [5, 5], n_plant: [6, 4],
   n_log: [8, 3], n_stone: [4, 5], n_rock: [8, 3], n_rockBig: [12, 2], n_mushBrown: [6, 4], n_mushRed: [6, 4], n_tentRed: [20, 1], n_tentBlue: [20, 1], n_fence: [8, 6], n_hills: [15, 2] };
+const GIFT_V5 = { camellia: 4 };                                         // 진짜 동백꽃 (예전 '동백꽃'은 색 이름의 들꽃이 됐어요)
 const GIFT_V4 = { cherry: 1, hydrangea: 3, buckwheat: 2, pinkMuhly: 2, silverGrass: 3, azalea: 3 };   // 제주 꽃 축제 꽃들 (한 번 선물)
 const GIFT_V3 = { n_pine: 3, n_citrus: 2, n_tree: 2, n_bushBlue: 2, n_bushRed: 2, n_grass: 4, n_log: 2, n_stone: 3, n_mushBrown: 2, n_tentRed: 1 };
 // 상점에서 코인으로 사는 장식 (한 번에 count개)
-const DECOR_SHOP = { flower: { price: 6, count: 4 }, canola: { price: 10, count: 3 }, cherry: { price: 30, count: 1 }, hydrangea: { price: 8, count: 3 }, buckwheat: { price: 10, count: 3 }, pinkMuhly: { price: 10, count: 3 }, silverGrass: { price: 6, count: 4 }, azalea: { price: 8, count: 3 }, wall: { price: 12, count: 4 }, hedge: { price: 8, count: 6 }, bigTree: { price: 60, count: 1 }, treeBench: { price: 30, count: 1 }, p_well: { price: 25, count: 1 }, p_lamp: { price: 10, count: 3 }, p_jars: { price: 12, count: 2 }, p_sign: { price: 6, count: 2 }, p_mail: { price: 6, count: 2 }, p_laundry: { price: 8, count: 2 }, p_bench: { price: 8, count: 2 }, p_bed: { price: 10, count: 2 }, p_veggie: { price: 10, count: 1 }, p_pond: { price: 18, count: 1 }, p_pots: { price: 6, count: 3 }, p_picket: { price: 6, count: 6 }, p_topiary: { price: 6, count: 4 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 3 }, cat: { price: 18, count: 2 }, dog: { price: 22, count: 2 },
+const DECOR_SHOP = { flower: { price: 6, count: 4 }, canola: { price: 10, count: 3 }, camellia: { price: 8, count: 3 }, cherry: { price: 30, count: 1 }, hydrangea: { price: 8, count: 3 }, buckwheat: { price: 10, count: 3 }, pinkMuhly: { price: 10, count: 3 }, silverGrass: { price: 6, count: 4 }, azalea: { price: 8, count: 3 }, wall: { price: 12, count: 4 }, hedge: { price: 8, count: 6 }, bigTree: { price: 60, count: 1 }, treeBench: { price: 30, count: 1 }, p_well: { price: 25, count: 1 }, p_lamp: { price: 10, count: 3 }, p_jars: { price: 12, count: 2 }, p_sign: { price: 6, count: 2 }, p_mail: { price: 6, count: 2 }, p_laundry: { price: 8, count: 2 }, p_bench: { price: 8, count: 2 }, p_bed: { price: 10, count: 2 }, p_veggie: { price: 10, count: 1 }, p_pond: { price: 18, count: 1 }, p_pots: { price: 6, count: 3 }, p_picket: { price: 6, count: 6 }, p_topiary: { price: 6, count: 4 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 3 }, cat: { price: 18, count: 2 }, dog: { price: 22, count: 2 },
   ...Object.fromEntries(Object.entries(NAT_SHOP).map(([k, [price, count]]) => [k, { price, count }])) };
-const ICON = { seongsan: '🌄', sanbang: '⛰️', yongmeori: '🐉', jusang: '🪨', waterfall: '💦', flower: '🌺', canola: '🌼', cherry: '🌸', hydrangea: '💠', buckwheat: '🤍', pinkMuhly: '🩷', silverGrass: '🌾', azalea: '💮', wall: '🧱', hedge: '🟩', bigTree: '🌳', treeBench: '🪑', p_well: '⛲', p_lamp: '🏮', p_jars: '🏺', p_sign: '🪧', p_mail: '📮', p_laundry: '👕', p_bench: '🪑', p_bed: '🌷', p_veggie: '🥬', p_pond: '🪷', p_pots: '🪴', p_picket: '🤍', p_topiary: '🌲', cat: '🐱', dog: '🐶', chicken: '🐔', pony: '🐴', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️',
+const ICON = { seongsan: '🌄', sanbang: '⛰️', yongmeori: '🐉', jusang: '🪨', waterfall: '💦', flower: '💐', camellia: '🌺', canola: '🌼', cherry: '🌸', hydrangea: '💠', buckwheat: '🤍', pinkMuhly: '🩷', silverGrass: '🌾', azalea: '💮', wall: '🧱', hedge: '🟩', bigTree: '🌳', treeBench: '🪑', p_well: '⛲', p_lamp: '🏮', p_jars: '🏺', p_sign: '🪧', p_mail: '📮', p_laundry: '👕', p_bench: '🪑', p_bed: '🌷', p_veggie: '🥬', p_pond: '🪷', p_pots: '🪴', p_picket: '🤍', p_topiary: '🌲', cat: '🐱', dog: '🐶', chicken: '🐔', pony: '🐴', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️',
                ...Object.fromEntries(Object.entries(NATURE).map(([k, v]) => [k, v[2]])) };
 // 데모용 샘플 사진 (테스트사진 폴더의 사진). 실제 서비스에서는 사용자가 찍은 사진이 들어가요.
 const SAMPLE = {
@@ -504,7 +505,7 @@ const VARIANT = {
   lighthouse: ['stripeColor', ['#d9453d', '#2f7fd1', '#2fb5ab', '#f08a24']],
   oreum: ['color', ['#5a9e5c', '#7fb069', '#3f8f73', '#b5a642']],
   hallasan: ['color', ['#62ad6e', '#4a8f78', '#8aa85a']],
-  flower: ['color', ['#d42d43', '#ff7a93', '#ffffff', '#ffd23f', '#9b7bd0']],
+  flower: ['color', ['#ff7a93', '#ffd23f', '#9b7bd0', '#ffffff', '#4a86c5']], camellia: ['color', ['#d42d43', '#f27a9b', '#ffffff']],
   hydrangea: ['color', ['#8fa8ff', '#c4a3ff', '#ff9fc6', '#ffffff']], azalea: ['color', ['#ff5fa2', '#ffffff', '#e8584f', '#c77dff']], cherry: ['color', ['#ffb7cf', '#ffffff']],
   hedge: ['color', ['#5fb84a', '#3f9a4a', '#9bc24f', '#c9a64a']],
   cat: ['color', ['#e8a24c', '#f4efe6', '#3d3430', '#9a9a9a']], dog: ['color', ['#d9a066', '#f4efe6', '#3d3430', '#b5651d']], chicken: ['color', ['#ffffff', '#e8a24c', '#8a5a3a', '#3d3430']],
@@ -517,7 +518,7 @@ const mk = (preset, memo = '', region = '') => {
 };
 function newUser(extra) {
   return { collected: 0, lv: 1, coins: extra ? 20 : 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {}, cliff: {},
-    owned: { oreum: 1, ...STARTER, ...GIFT_V3, ...GIFT_V4 }, gift2: true, gift3: true, gift4: true, natMig: true, natMig2: true, natMig3: true, lampMig: true, needVillage: true,
+    owned: { oreum: 1, ...STARTER, ...GIFT_V3, ...GIFT_V4, ...GIFT_V5 }, gift2: true, gift3: true, gift4: true, gift5: true, natMig: true, natMig2: true, natMig3: true, lampMig: true, needVillage: true,
     tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
              '-3,-3': mk('n_citrus', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('n_pine', '기본으로 심어져 있던 소나무.', '제주') } };
 }
@@ -540,6 +541,7 @@ function load() {
         if (!u.natMig2) { u.natMig2 = true; for (const t of Object.values(u.tiles || {})) if (t && t.preset === 'n_tree') t.preset = 'n_citrus'; if (u.owned.n_tree) { u.owned.n_citrus = (u.owned.n_citrus || 0) + u.owned.n_tree; delete u.owned.n_tree; } }     // 귤이 달리던 나무는 귤나무로 (일반 활엽수는 새로 따로 팔아요)
         if (!u.natMig) { u.natMig = true; migrateNat(u); }                                                         // 직접 그린 옛 장식 → 자연 팩 장식
         if (!u.gift4) { u.gift4 = true; for (const [k, n] of Object.entries(GIFT_V4)) u.owned[k] = (u.owned[k] || 0) + n; window.__flowers = true; }   // 제주 꽃 축제 꽃 선물 (한 번만)
+        if (!u.gift5) { u.gift5 = true; for (const [k, n] of Object.entries(GIFT_V5)) u.owned[k] = (u.owned[k] || 0) + n; window.__camellia = true; }   // 진짜 동백꽃 선물 (한 번만)
         u.owned.oreum = Math.max(1, u.owned.oreum || 0);                    // 오름은 기본 건축물 — 언제나 보관함에 있어요
         if (!u.gift3) { u.gift3 = true; u.owned = u.owned || {}; for (const [k, n] of Object.entries(GIFT_V3)) u.owned[k] = (u.owned[k] || 0) + n; window.__gift = true; }   // 자연 팩 장식 선물 (한 번만)
       });   // 예전 저장본 보정
@@ -1131,7 +1133,14 @@ const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.it
 /* 추억이 담기지 않는 꾸미기 소품(울타리·돌·풀·가로등 등)은 사진·메모 없이 이름과 보관 버튼만 보여요. 꽃·나무·동물·건물은 명소·추억이 있을 수 있어 그대로 */
 const NO_MEMO = new Set(['wall', 'hedge', 'p_picket', 'p_topiary', 'p_lamp', 'p_sign', 'p_mail', 'p_laundry', 'p_pots', 'p_jars', 'p_bench', 'p_well', 'p_veggie', 'p_pond', 'treeBench',
   'n_grass', 'n_plant', 'n_log', 'n_stone', 'n_rock', 'n_rockBig', 'n_mushBrown', 'n_mushRed', 'n_fence', 'n_hills', 's_rock']);
-const FREE = new Set(['oreum']);                                         // 개수 제한 없는 기본 건축물 (놓을 때마다 이름을 지어요)
+const FREE = new Set(['oreum']);
+/* 섬 위 아이템 이름: 지은 이름이 있으면 그 이름, 들꽃은 색으로 불러요 (하얀 들꽃·노란 들꽃 …) */
+function colorWord(hex) {
+  const c = new THREE.Color(hex || '#ff7a93'), h = {}; c.getHSL(h, THREE.SRGBColorSpace); const d = h.h * 360;
+  if (h.l > 0.88 || h.s < 0.15) return '하얀'; if (d < 15 || d >= 345) return h.l > 0.68 ? '분홍' : '빨간';
+  if (d < 42) return '주황'; if (d < 70) return '노란'; if (d < 170) return '초록'; if (d < 250) return '파란'; if (d < 300) return '보라'; return '분홍';
+}
+const tileName = d => d.name || (d.preset === 'flower' ? colorWord((d.opts && d.opts.color) || PRESETS.flower.color) + ' 들꽃' : PRESETS[d.preset].name);                                         // 개수 제한 없는 기본 건축물 (놓을 때마다 이름을 지어요)
 const avail = k => FREE.has(k) ? Infinity : (U().owned[k] || 0) - placed(k);
 
 /* ================= 기록하면 주변이 저절로 꾸며져요 =================
@@ -1143,7 +1152,7 @@ const AUTO_THEMES = [   // fence: 마당 둘레 / floor: 마당 바닥·길 / ta
   { name: '바다', re: /바다|해변|해수욕|포구|등대|해안|바닷|서핑|카약|물회|해녀/i, fence: 'wall', floor: 'sand', tall: ['n_rockBig', 'n_rock'], mid: ['n_grass', 'n_rock'], low: ['n_grass', 'n_stone', 'canola'], fc: ['#ffffff'] },
   { name: '오름·숲', re: /오름|숲|산|올레|곶자왈|휴양림|트레킹|등산|한라/i, fence: 'n_fence', floor: 'dirt', tall: ['n_pine', 'n_tree'], mid: ['n_bush', 'n_bushBlue', 'silverGrass'], low: ['n_grass', 'silverGrass', 'n_mushRed', 'n_mushBrown'], fc: ['#ffffff'] },
   { name: '귤밭', re: /귤|감귤|한라봉|천혜향|농장|과수원/i, fence: 'wall', floor: 'dirt', tall: ['n_citrus', 'n_citrus'], mid: ['n_bush', 'n_citrus'], low: ['canola', 'n_grass', 'canola'], fc: ['#ffd23f'] },
-  { name: '꽃', re: /꽃|유채|동백|수국|메밀|정원|가든|핑크뮬리/i, fence: 'hedge', floor: 'stone', tall: ['cherry', 'n_tree'], mid: ['hydrangea', 'azalea', 'n_bushRed'], low: ['flower', 'flower', 'canola', 'pinkMuhly', 'buckwheat'], fc: ['#ff7a93', '#9b7bd0', '#ffffff', '#ffd23f'] },
+  { name: '꽃', re: /꽃|유채|동백|수국|메밀|정원|가든|핑크뮬리/i, fence: 'hedge', floor: 'stone', tall: ['cherry', 'n_tree'], mid: ['hydrangea', 'azalea', 'camellia', 'n_bushRed'], low: ['flower', 'flower', 'canola', 'pinkMuhly', 'buckwheat'], fc: ['#ff7a93', '#9b7bd0', '#ffffff', '#ffd23f'] },
   { name: '맛집', re: /식당|맛집|국수|흑돼지|고기|밥|해장|시장|빵|베이커리|디저트/i, fence: 'wall', floor: 'stone', tall: ['n_citrus', 'n_tree'], mid: ['n_bush', 'n_plant'], low: ['flower', 'n_grass', 'canola'], fc: ['#ff7a93', '#ffd23f'] },
 ];
 const AUTO_DEFAULT = { name: '제주', fence: 'hedge', floor: 'stone', tall: ['n_tree', 'n_citrus'], mid: ['n_bush', 'n_bushRed'], low: ['flower', 'canola', 'n_grass'], fc: ['#ff7a93', '#ffffff'] };
@@ -1735,7 +1744,7 @@ function renderPop() {
       <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">취소</button></div></div>`;
   } else {
     const feel = [d.mood, d.weather].filter(Boolean).join(' '), sub = [feel, d.who ? '👥 ' + esc(d.who) : ''].filter(Boolean).join(' · ');
-    body = `<div class="pb"><div class="pt">${ICON[key]} ${esc(d.name || PRESETS[key].name)}${d.region ? `<span class="badge">${esc(d.region)}</span>` : ''}</div>
+    body = `<div class="pb"><div class="pt">${ICON[key]} ${esc(tileName(d))}${d.region ? `<span class="badge">${esc(d.region)}</span>` : ''}</div>
       ${d.line ? `<div style="font-weight:bold;margin-top:4px">✨ ${esc(d.line)}</div>` : ''}${sub ? `<div class="small" style="margin-top:2px">${sub}</div>` : ''}
       <div class="pm">${d.memo ? esc(d.memo) : '<i>' + (viewMode ? '아직 설명이 없어요' : '아직 설명이 없어요. ✏️를 눌러 추억을 적어 보세요') + '</i>'}</div><div class="pd">${esc(d.date)} 기록</div></div>
       <div class="bar2">
@@ -1747,7 +1756,7 @@ function renderPop() {
       ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
   }
   if (NO_MEMO.has(key) && !d.itemId) {                                   // 꾸미기 소품: 이름 + 색 바꾸기·보관만
-    pop.innerHTML = `<div class="pb"><div class="pt">${ICON[key] || ''} ${esc(PRESETS[key].name)}</div><div class="small" style="margin-top:2px">꾸미기 소품${d.auto ? ' · 마을이 저절로 놓았어요' : ''}</div></div>
+    pop.innerHTML = `<div class="pb"><div class="pt">${ICON[key] || ''} ${esc(tileName(d))}</div><div class="small" style="margin-top:2px">꾸미기 소품${d.auto ? ' · 마을이 저절로 놓았어요' : ''}</div></div>
       ${viewMode ? '' : `<div class="bar2">${V ? `<button data-act="palette" title="색 바꾸기">🎨<small>변경</small></button>` : ''}<button data-act="store" title="보관함에 넣기">📦<small>보관</small></button></div>`}
       ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
     return;
@@ -1837,7 +1846,7 @@ $('pop').addEventListener('click', e => {
   else if (act === 'swreset') { d.opts = {}; save(); rebuild(); }
   else if (act === 'store') {
     if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); }   // 고친 메모·색을 아이템에 돌려놔요
-    delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(d.name || PRESETS[d.preset].name)}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
+    delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(tileName(d))}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
   else if (act === 'ride') mount(openKey);
   else if (act === 'gal') { galIdx = +b.dataset.i; renderPop(); }
   else if (act === 'edit') { editing = true; draft = { name: d.name || '', region: d.region, text: d.memo, line: d.line || '', mood: d.mood || '', weather: d.weather || '', who: d.who || '', priv: !!d.priv, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
@@ -1950,7 +1959,7 @@ const chooser = $('chooser');
 function hideChooser() { chooser.style.display = 'none'; chooser.innerHTML = ''; if (!openKey) ring.visible = false; }
 function showChooser(e, cands) {
   const t = U().tiles, r = view.getBoundingClientRect();
-  chooser.innerHTML = `<div class="ch">여기에 ${cands.length}개가 겹쳐 있어요. 하나를 골라 주세요</div>` + cands.map(c => { const d = t[c.key]; return `<button data-k="${esc(c.key)}"><span>${ICON[d.preset] || '📷'}</span><span>${esc(d.name || PRESETS[d.preset].name)}</span>${d.region ? `<small>${esc(d.region)}</small>` : ''}</button>`; }).join('');
+  chooser.innerHTML = `<div class="ch">여기에 ${cands.length}개가 겹쳐 있어요. 하나를 골라 주세요</div>` + cands.map(c => { const d = t[c.key]; return `<button data-k="${esc(c.key)}"><span>${ICON[d.preset] || '📷'}</span><span>${esc(tileName(d))}</span>${d.region ? `<small>${esc(d.region)}</small>` : ''}</button>`; }).join('');
   chooser.style.display = 'block';
   const w = chooser.offsetWidth, h = chooser.offsetHeight; chooser.style.left = Math.max(6, Math.min(view.clientWidth - w - 6, e.clientX - r.left + 8)) + 'px'; chooser.style.top = Math.max(6, Math.min(view.clientHeight - h - 6, e.clientY - r.top + 8)) + 'px';
   chooser.querySelectorAll('button').forEach(b => {
@@ -2686,7 +2695,8 @@ $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하
 renderUsers(); buildIsland(); rebuild(); refreshUI(); renderSync();
 if (viewMode) loadView(); else pushSync();
 loadVisit();
-if (window.__flowers && !viewMode) { save(); refreshUI(); toast('<b>🌸 제주 꽃 축제 꽃들이 도착했어요!</b><br><span class="small">왕벚나무·수국·메밀꽃밭·핑크뮬리·억새·철쭉 — 보관함 > 장식에서 꺼내 보세요</span>'); }
+if (window.__camellia && !viewMode) { save(); refreshUI(); toast('<b>🌺 진짜 동백꽃이 생겼어요!</b><br><span class="small">예전 "동백꽃"은 색에 따라 하얀 들꽃·노란 들꽃처럼 불러요 · 보관함 > 장식에서 동백꽃을 꺼내 보세요</span>'); }
+else if (window.__flowers && !viewMode) { save(); refreshUI(); toast('<b>🌸 제주 꽃 축제 꽃들이 도착했어요!</b><br><span class="small">왕벚나무·수국·메밀꽃밭·핑크뮬리·억새·철쭉 — 보관함 > 장식에서 꺼내 보세요</span>'); }
 else if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
 gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
 window.app = { canPlace, cellOk, occ, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
