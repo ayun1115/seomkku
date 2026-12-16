@@ -781,14 +781,19 @@ function buildIsland() {
 const cream = new THREE.Color('#fff6e8');
 const roadMats = {};
 const rmat = (c, L = 0) => roadMats[c + '|' + L] || (roadMats[c + '|' + L] = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(cream, 0.1), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 - L * 3 }));   // L: 겹침 층 (위층일수록 앞으로)
+const UPV = new THREE.Vector3(0, 1, 0);
+function groundTilt(x, z) {                                            // 그 자리 땅 기울기만큼 세운 방향 (돌판·나무판을 땅에 딱 붙여 눕혀요)
+  const e = 0.05, dx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), dz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
+  return new THREE.Quaternion().setFromUnitVectors(UPV, new THREE.Vector3(-dx, 1, -dz).normalize());
+}
 function ribbon(S, w, y, color, P, L = 0) {                                   // S: 곡선 위의 점들 → 폭 w의 띠 (P: 계단 높이)
-  const pos = [], idx = [];
+  const pos = [], idx = [], NW = 4, R = NW + 1;                        // 폭 방향으로도 4칸 나눠 땅 굴곡을 따라 휘어요 (비탈·절벽 어깨에서 풀이 길 위로 비치지 않게)
   S.forEach((p, k) => {
     const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)];
     let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
     const lift = P && P[k] > heightAt(p.x, p.z) + 0.005;
-    pos.push(p.x - tz * w / 2, y + (lift ? P[k] : heightAt(p.x - tz * w / 2, p.z + tx * w / 2)), p.z + tx * w / 2, p.x + tz * w / 2, y + (lift ? P[k] : heightAt(p.x + tz * w / 2, p.z - tx * w / 2)), p.z - tx * w / 2);
-    if (k) { const o = k * 2; idx.push(o - 2, o, o - 1, o - 1, o, o + 1); }
+    for (let t = 0; t <= NW; t++) { const o = w / 2 - w * t / NW, x = p.x - tz * o, z = p.z + tx * o; pos.push(x, y + (lift ? P[k] : heightAt(x, z)), z); }
+    if (k) for (let t = 0; t < NW; t++) { const a0 = (k - 1) * R + t, c0 = k * R + t; idx.push(a0, c0, a0 + 1, a0 + 1, c0, c0 + 1); }
   });
   /* 급하게 꺾인 곳에서 띠 안쪽이 뒤집혀 접힌 삼각형은 빼요 (뒤집힌 면은 어둡게 보여서 얼룩이 생겨요 · 그 자리는 둥근 판이 메워요) */
   const area = (a, b, d) => (pos[b * 3] - pos[a * 3]) * (pos[d * 3 + 2] - pos[a * 3 + 2]) - (pos[b * 3 + 2] - pos[a * 3 + 2]) * (pos[d * 3] - pos[a * 3]);
@@ -805,7 +810,11 @@ function stairs(S, P, h, zone, w) {                                    // 돌계
     const q = Math.ceil(P[k] / SH - 0.15); let e = k, lo = h[k];
     while (e + 1 < S.length && zone[e + 1] && Math.ceil(P[e + 1] / SH - 0.15) === q) { e++; lo = Math.min(lo, h[e]); }
     const A = S[Math.max(0, k - 1)], B = S[Math.min(S.length - 1, e + 1)], top = q * SH + 0.085;
-    list.push({ x: (S[k].x + S[e].x) / 2, z: (S[k].z + S[e].z) / 2, ang: Math.atan2(B.z - A.z, B.x - A.x), len: S[k].distanceTo(S[e]) + 0.11, top, lo: lo + 0.02 });
+    const st = { x: (S[k].x + S[e].x) / 2, z: (S[k].z + S[e].z) / 2, ang: Math.atan2(B.z - A.z, B.x - A.x), len: S[k].distanceTo(S[e]) + 0.11, top, lo: lo + 0.02 };
+    const ca = Math.cos(st.ang), sa = Math.sin(st.ang); let gmax = -9, gmin = 9;   // 돌판이 덮는 자리 땅 높이 (길이·폭 방향으로 5x5 점)
+    for (let a = -0.5; a <= 0.5; a += 0.25) for (let b = -0.5; b <= 0.5; b += 0.25) { const lx = a * st.len, lz = b * w * 1.02, g = heightAt(st.x + lx * ca - lz * sa, st.z + lx * sa + lz * ca); gmax = Math.max(gmax, g); gmin = Math.min(gmin, g); }
+    st.top = Math.max(st.top, gmax + 0.075); st.lo = Math.min(st.lo, gmin + 0.02);   // 땅 표면(0.06)보다 1.5cm 위가 윗면 → 어디서도 묻히지 않아요
+    list.push(st);
     k = e + 1;
   }
   ['#ddd6c9', '#c9c1b2'].forEach((col, ci) => {
@@ -851,7 +860,10 @@ function paintRoads() {
       const h = S.map(p => heightAt(p.x, p.z)); P = h.slice();
       for (let k = 1; k < S.length; k++) P[k] = Math.max(P[k], P[k - 1] - 0.6 * S[k].distanceTo(S[k - 1]));
       for (let k = S.length - 2; k >= 0; k--) P[k] = Math.max(P[k], P[k + 1] - 0.6 * S[k].distanceTo(S[k + 1]));
-      const zone = P.map((v, k) => v - h[k] > 0.01 || Math.abs(P[Math.min(S.length - 1, k + 1)] - P[Math.max(0, k - 1)]) > 0.07);
+      /* 길이 비탈을 옆으로 지나가는 곳(길 폭 양끝 높이 차가 큰 곳)은 계단 대신 땅을 따라 기울어진 길로 — 계단이 기둥처럼 솟거나 파묻히지 않게 */
+      const side = S.map((p, k) => { const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l * w * 0.55, nz = (b.x - a.x) / l * w * 0.55; return Math.abs(heightAt(p.x + nx, p.z + nz) - heightAt(p.x - nx, p.z - nz)); });
+      for (let k = 0; k < S.length; k++) if (side[k] > 0.1) P[k] = h[k];
+      const zone = P.map((v, k) => side[k] <= 0.1 && (v - h[k] > 0.01 || Math.abs(P[Math.min(S.length - 1, k + 1)] - P[Math.max(0, k - 1)]) > 0.07));
       if (zone.some(Boolean)) stairs(S, P, h, zone, w); else P = null;
       ribbon(S, w + 0.05, 0.066, dark, P); ribbon(S, w, BY, R.color, P, L);
     }
@@ -881,7 +893,7 @@ function paintRoads() {
       cols.forEach((col, ci) => {
         const sub = keep.filter(s => Math.min(2, Math.floor(s.c * 3)) === ci); if (!sub.length) return;
         const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 1), rmat(col, 13), sub.length), m4 = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0);
-        sub.forEach((s, n) => m4.compose(new THREE.Vector3(s.x, 0.078 + heightAt(s.x, s.z), s.z), new THREE.Quaternion().setFromAxisAngle(Y, -s.ang), new THREE.Vector3(s.sx, 1, s.sz)) && im.setMatrixAt(n, m4));
+        sub.forEach((s, n) => m4.compose(new THREE.Vector3(s.x, 0.078 + heightAt(s.x, s.z), s.z), groundTilt(s.x, s.z).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -s.ang)), new THREE.Vector3(s.sx, 1, s.sz)) && im.setMatrixAt(n, m4));   // 돌판은 땅 기울기대로 눕혀요
         im.receiveShadow = true; roadG.add(im);
       });
       return;
@@ -898,7 +910,7 @@ function paintRoads() {
     if (!items.length) return;
     if (r.t === 'plank') {
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 0.03), rmat('#a07140', 13), items.length), m4 = new THREE.Matrix4();
-      items.forEach((it, n) => { m4.compose(new THREE.Vector3(it.x, 0.08 + heightAt(it.x, it.z), it.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -it.ang - Math.PI / 2), new THREE.Vector3(it.sx, 1, 1)); im.setMatrixAt(n, m4); });
+      items.forEach((it, n) => { m4.compose(new THREE.Vector3(it.x, 0.08 + heightAt(it.x, it.z), it.z), groundTilt(it.x, it.z).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -it.ang - Math.PI / 2)), new THREE.Vector3(it.sx, 1, 1)); im.setMatrixAt(n, m4); });
       roadG.add(im);
     } else {
       const base = r.t === 'stone' ? 0.065 : r.t === 'canola' ? 0.045 : 0.035, cols = r.t === 'stone' ? ['#7d828b', '#aeb3ba'] : r.t === 'canola' ? ['#ffd93b', '#fff3a8'] : r.t === 'sand' ? ['#e6d19b'] : ['#c4a273'];
@@ -1080,6 +1092,14 @@ function nearestOn(r, x, z) {                                          // 길 �
   if (p.length === 1) { const [cx, cz] = p[0], d = Math.hypot(x - cx, z - cz) || 1, e = Math.max(0, w / 2 - 0.1); tryPt(cx + (x - cx) / d * Math.min(e, d), cz + (z - cz) / d * Math.min(e, d)); }
   for (let k = 1; k < p.length; k++) { const [ax, az] = p[k - 1], [bx, bz] = p[k], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)); tryPt(ax + dx * t, az + dz * t); }
   return best;
+}
+function joinNear(pts, roads, w, from = 2) {                            // 올레를 따라가다 다른 길에 가까워지는 첫 자리에서 그 길에 이어 붙여요 (나란히 겹쳐 달리지 않게)
+  for (let k = from; k < pts.length; k++) {
+    const [x, z] = pts[k]; let best = null;
+    for (const r of roads) { const q = nearestOn(r, x, z); if (q && q.d < q.w / 2 + w / 2 + 0.3 && (!best || q.d < best.d)) best = q; }
+    if (best) return [...pts.slice(0, k), [best.x, best.z]];
+  }
+  return pts;
 }
 function nearestRoadPoint(x, z) {                                      // 모든 길 중 (x,z)에서 가장 가까운 점
   let best = null; for (const r of U().roads || []) { const q = nearestOn(r, x, z); if (q && (!best || q.d < best.d)) best = q; } return best;
@@ -1306,9 +1326,9 @@ function autoDecorate(i, j, preset, tile) {
   for (const q of cands) {
     if (q.d < 0.15) { added.push({ t: 'pave', w: 0.34, p: [door, out], auto: true }); break; }
     const L = q.d, ctrl = [out[0] + fx * Math.min(1.2, L * 0.45), out[1] + fz * Math.min(1.2, L * 0.45)];
-    const pts = bez(out, ctrl, [q.x, q.z], Math.max(3, Math.ceil(L / 0.45)));
-    if (!clearPath(pts)) continue;
-    added.push({ t: 'pave', w: L > 3 ? 0.44 : 0.34, p: [door, out, ...pts], auto: true }); break;
+    const ow = L > 3 ? 0.44 : 0.34, pts = joinNear([door, out, ...bez(out, ctrl, [q.x, q.z], Math.max(3, Math.ceil(L / 0.45)))], roads, ow);
+    if (!clearPath(pts.slice(2))) continue;
+    added.push({ t: 'pave', w: ow, p: pts, auto: true }); break;
   }
   roads.push(...added); moved.push(...added);
   for (const rd of added) {                                            // 올레가 길에 닿는 자리에 가로등 하나 (가까이에 이미 있으면 생략)
@@ -2510,7 +2530,7 @@ if (viewMode) loadView(); else pushSync();
 loadVisit();
 if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
 gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
-window.app = { canPlace, cellOk, occ, NN, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
+window.app = { canPlace, cellOk, occ, NN, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>
 </body>
 </html>
