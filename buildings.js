@@ -29,6 +29,7 @@ async function loadNature(base) {
   return Object.keys(NAT_FILES).length;
 }
 function buildNat(p) {
+  if (SOFT_NAT[p.model]) return SOFT_NAT[p.model](p);                 // 나무·덤불·바위·풀·버섯·통나무는 몽글 그림체로 (텐트·울타리·언덕은 팩 모형 그대로)
   const g = new THREE.Group(), src = NAT_FILES[(NATURE[p.model] || [])[0]];
   if (src) { const c = src.clone(true); g.add(c); if (p.model === 'n_citrus') addFruit(g); } else g.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), mat('#8e8e8a')));
   return g;
@@ -657,7 +658,7 @@ function buildTreeBench(p) {
     benchMats.stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true });
     benchMats.hedge = new THREE.MeshStandardMaterial({ color: '#4e913f', roughness: 1, metalness: 0 });
   }
-  const g = new THREE.Group(); g.add(new THREE.Mesh(benchGeo.geo, benchMats.stone)); g.add(new THREE.Mesh(benchGeo.hedge, benchMats.hedge)); return g;
+  const g = new THREE.Group(); g.add(new THREE.Mesh(benchGeo.geo, benchMats.stone)); g.add(softBenchHedge()); return g;
 }
 
 /* ---------- 마을 생활 소품 (각진 로우폴리, 자연 팩과 같은 색감) ----------
@@ -742,9 +743,9 @@ const hsh = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.54
 const FLOWER_COLS = ['#ff7a93', '#ffffff', '#ffd23f', '#9b7bd0', '#ff9f5a'];
 const bloom = (g, x, y, z, col, s = 1) => {                           // 작은 꽃 한 송이 (줄기 + 각진 꽃송이)
   g.add(pcyl(0.008 * s, 0.008 * s, 0.07 * s, '#4e913f', x, y + 0.035 * s, z, 4));
-  g.add(pm(new THREE.IcosahedronGeometry(0.035 * s, 0), col, x, y + 0.08 * s, z));
+  const h = softUnit(col, 'bloom'); h.position.set(x, y + 0.08 * s, z); h.scale.setScalar(0.035 * s); g.add(h);       // 꽃송이·잎은 몽글 덩이로
 };
-const leafy = (g, x, y, z, r, col = '#5aa845') => { const l = pm(new THREE.IcosahedronGeometry(r, 0), col, x, y, z); l.scale.y = 0.7; g.add(l); };
+const leafy = (g, x, y, z, r, col = '#5aa845') => { const l = softUnit(col, 'leaf'); l.position.set(x, y, z); l.scale.set(r, r * 0.7, r); g.add(l); };
 function buildBed() {                                                  // 꽃 화단: 낮은 돌 테두리 안에 잎과 알록달록한 꽃이 소복이
   const g = new THREE.Group(), W = 1.0, D = 0.55, E = '#c8bfae';
   g.add(pbox(W, 0.1, 0.07, E, 0, 0.05, D / 2)); g.add(pbox(W, 0.1, 0.07, E, 0, 0.05, -D / 2));
@@ -915,6 +916,153 @@ const buildSoftRock = softOnce('rock', () => {
   return K.done();
 });
 
+/* ---------- 섬의 나무·조경을 몽글몽글 그림체로 (견본 나무와 같은 재질·색감) ----------
+   종류마다 모양이 조금씩 다른 변형을 몇 개 만들어 두고 번갈아 써요(같은 나무가 줄지어 복사된 느낌이 안 나게).
+   변형 하나는 한 번만 만들어 모든 칸이 같이 써요. 덩이 구는 견본보다 조금 성기게 해서 여러 그루를 놓아도 가벼워요. */
+const NV = {};                                                         // 종류별로 다음에 쓸 변형 번호
+const softVar = (key, n, f) => p => { const v = (NV[key] = ((NV[key] || 0) + 1)) % n, k = key + v + (p && p.color ? p.color : ''); if (!SOFT[k]) SOFT[k] = f(v, p || {}); const g = new THREE.Group(); g.add(SOFT[k].clone()); return g; };
+function puffs(K, list, dark, light, y0, y1, seed, seg = 12) {        // puffCluster 와 같지만 구를 조금 성기게
+  list.forEach(([r, x, y, z], k) => {
+    const g = lumpy(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.72)), 0.07, seed + k * 3.1).scale(1, 0.9, 1).translate(x, y, z), vary = 0.9 + shash(seed, k) * 0.18, warm = shash(k, seed) * 0.12;
+    K.add(g, (px, py, pz, nx, ny, nz, out) => {
+      grad(dark, light, (py - y0) / (y1 - y0) + ny * 0.18, out).multiplyScalar(vary); out.r += warm * 0.25; out.g += warm * 0.1;
+      let occ = 0; list.forEach(([r2, x2, y2, z2], j) => { if (j !== k) occ += sclamp(1 - (Math.hypot(px - x2, py - y2, pz - z2) - r2) / (r2 * 0.45)); });
+      return out.multiplyScalar(1 - Math.min(1, occ) * 0.38 - (ny < 0 ? -ny * 0.18 : 0));
+    });
+  });
+}
+const ball = (K, r, x, y, z, a, b, seg = 8) => K.add(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)).translate(x, y, z), (px, py, pz, nx, ny, nz, out) => grad(a, b, 0.45 + ny * 0.55, out));
+/* 둥근 나무: 굽은 줄기 + 가지 셋 + 뿌리 + 둥근 지붕 모양 잎 덩이 (o.fruit 면 귤을 달아요) */
+function softTreeGeo(v, o) {
+  const K = kit(), s = v * 7 + (o.seed || 0), H = o.h || 0.78, R = o.r || 0.3, lean = (shash(s, 1) - 0.5) * 0.08;
+  taperTube(K, [[0, 0, 0], [0.02 + lean, H * 0.36, 0.01], [-0.02 + lean * 2, H * 0.68, 0], [lean * 2, H, 0.02]], 0.1, 0.05, bark, 12, 9);
+  for (let k = 0; k < 3; k++) { const a = k * 2.1 + shash(s, k) * 0.8; taperTube(K, [[lean * 2, H * 0.72, 0], [Math.cos(a) * 0.12 + lean * 2, H * 0.88, Math.sin(a) * 0.12], [Math.cos(a) * 0.24, H * 1.06, Math.sin(a) * 0.24]], 0.045, 0.02, bark, 6, 7); }
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + shash(s, k + 5); taperTube(K, [[0, 0.1, 0], [Math.cos(a) * 0.1, 0.03, Math.sin(a) * 0.1], [Math.cos(a) * 0.19, -0.01, Math.sin(a) * 0.19]], 0.045, 0.012, bark, 5, 6); }
+  const C = H + 0.22, P = [[R * 1.0, lean * 2, C, 0]], sc = R / 0.3;
+  const ring = (n, rr, y, r0, off) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + off + shash(s, k + n) * 0.4; P.push([(r0 + shash(k, s + n) * 0.05) * sc, Math.cos(a) * rr * sc + lean * 2, y + (shash(k, s + 2) - 0.5) * 0.08, Math.sin(a) * rr * sc]); } };
+  ring(7 + (v % 2), 0.3, C - 0.1, 0.2, 0.3 + v); ring(5, 0.18, C + 0.12, 0.19, 1.1 + v); ring(4, 0.24, C - 0.26, 0.14, 0.7 + v);
+  P.push([0.16 * sc, 0.03 + lean * 2, C + 0.3, 0.02]);
+  puffs(K, P, o.dark || '#25663a', o.light || '#cdee78', C - 0.4, C + 0.45, s + 7);
+  if (o.fruit) P.forEach(([r, x, y, z], k) => { if (k === 0 || k % 2) return; const d = Math.hypot(x - lean * 2, z) || 1, a = shash(k, s) * 1.2 - 0.6; const fx = x + (x - lean * 2) / d * r * 0.88, fz = z + z / d * r * 0.88, fy = y + a * r * 0.5; if (fy < C - 0.32) return; ball(K, 0.035, fx, fy, fz, '#e86f12', '#ffc04d'); });
+  return K.done();
+}
+/* 소나무: 곧은 줄기 위에 아래는 넓고 위로 갈수록 좁아지는 잎 덩이 층 */
+function softPineGeo(v) {
+  const K = kit(), s = v * 11 + 3;
+  taperTube(K, [[0, 0, 0], [0.01, 0.3, 0], [0, 0.6, 0.01]], 0.075, 0.04, bark, 8, 8);
+  const P = [], tiers = [[0.42, 0.3, 0.17, 7], [0.66, 0.22, 0.15, 6], [0.88, 0.15, 0.13, 5], [1.07, 0.08, 0.11, 3]];
+  tiers.forEach(([y, rr, r, n], t) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + t * 0.7 + v; P.push([r + shash(k, s + t) * 0.03, Math.cos(a) * rr, y + (shash(t, k + s) - 0.5) * 0.05, Math.sin(a) * rr]); } P.push([r * 1.1, 0, y + 0.05, 0]); });
+  P.push([0.08, 0, 1.24, 0]);
+  puffs(K, P, '#1d5737', '#8fcf63', 0.3, 1.3, s, 10);
+  return K.done();
+}
+/* 고목: 잎 없이 갈래진 줄기 (끝에 작은 잎 몇 개) */
+function softDeadGeo(v) {
+  const K = kit(), gb = (px, py, pz, nx, ny, nz, out) => groundAO(grad('#5c4a3e', '#a08a74', py / 0.8 + nx * 0.1, out), py);
+  taperTube(K, [[0, 0, 0], [0.04, 0.3, 0], [-0.03, 0.55, 0.02], [0.02, 0.75, 0]], 0.09, 0.04, gb, 12, 9);
+  [[0.5, 0.4, 0.2], [0.6, 2.4, 0.18], [0.66, 4.3, 0.16]].forEach(([y, a, l], k) => { const x1 = Math.cos(a) * l, z1 = Math.sin(a) * l; taperTube(K, [[0, y, 0], [x1 * 0.6, y + 0.1, z1 * 0.6], [x1, y + 0.28, z1]], 0.04, 0.012, gb, 6, 7); ball(K, 0.04, x1, y + 0.3, z1, '#4f9a3e', '#a9da5e'); });
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.5; taperTube(K, [[0, 0.1, 0], [Math.cos(a) * 0.1, 0.03, Math.sin(a) * 0.1], [Math.cos(a) * 0.18, -0.01, Math.sin(a) * 0.18]], 0.04, 0.012, gb, 5, 6); }
+  return K.done();
+}
+/* 덤불: 둥근 덩이 무리, o.berry 면 열매, o.flower 면 꽃 */
+function softBushGeo(v, o) {
+  const K = kit(), s = v * 5 + 2, P = [[0.16, 0, 0.13, 0]];
+  for (let k = 0; k < 6 + (v % 2); k++) { const a = k / (6 + (v % 2)) * Math.PI * 2 + v * 0.6; P.push([0.1 + shash(k, s) * 0.04, Math.cos(a) * 0.16, 0.09 + shash(k, s + 1) * 0.04, Math.sin(a) * 0.14]); }
+  P.push([0.1, 0.03, 0.25, 0.02]);
+  puffs(K, P, o.dark || '#25663a', o.light || '#b8e46a', 0, 0.36, s);
+  if (o.berry) P.forEach(([r, x, y, z], k) => { for (let q = 0; q < 2; q++) { const a = shash(k, q + s) * 6.28, e = 0.2 + shash(q, k) * 0.6, dx = Math.cos(a) * Math.cos(e), dy = Math.sin(e), dz = Math.sin(a) * Math.cos(e); if (y + dy * r < 0.08) continue; ball(K, 0.022, x + dx * r * 0.95, y + dy * r * 0.95, z + dz * r * 0.95, o.berry[0], o.berry[1], 8); } });
+  return K.done();
+}
+/* 돌: 납작한 둥근 돌 + 윗면 이끼 */
+const softStone = (K, r, sx, sy, sz, x, z, seed, moss = 0.95) => K.add(lumpy(new THREE.SphereGeometry(r, 18, 12), 0.09, seed).scale(sx, sy, sz).rotateY(seed).translate(x, r * sy * 0.55, z), (px, py, pz, nx, ny, nz, out) => {
+  grad('#6c7682', '#c7ced6', py / (r * sy * 1.5) + nx * 0.12, out);
+  const m = sease((ny - 0.5 + 0.22 * snoise(px * 4, py * 4, pz * 4)) / 0.18); if (m > 0) out.lerp(grad('#4f9a3e', '#a9da5e', ny, new THREE.Color()), m * moss);
+  return groundAO(out, py);
+});
+/* 꽃 한 송이: 꽃잎 다섯 장 + 노란 꽃술 (+ 줄기) */
+function softBloom(K, x, y, z, petal, s = 1, stem = 0) {
+  if (stem) K.add(new THREE.CylinderGeometry(0.008 * s, 0.01 * s, stem, 6).translate(x, y - stem / 2, z), (px, py, pz, nx, ny, nz, out) => out.copy(scol('#4e913f')));
+  for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2 + x * 7; K.add(new THREE.SphereGeometry(0.024 * s, 6, 4).scale(1, 0.32, 0.62).rotateY(-a).translate(x + Math.cos(a) * 0.024 * s, y, z + Math.sin(a) * 0.024 * s), (px, py, pz, nx, ny, nz, out) => grad(petal, '#fffafc', 0.3 + ny * 0.45, out)); }
+  K.add(new THREE.SphereGeometry(0.013 * s, 6, 4).translate(x, y + 0.008 * s, z), (px, py, pz, nx, ny, nz, out) => grad('#e9a21f', '#ffe27a', 0.5 + ny * 0.5, out));
+}
+
+const SOFT_NAT = {
+  n_tree: softVar('n_tree', 3, v => softTreeGeo(v, {})),
+  n_citrus: softVar('n_citrus', 3, v => softTreeGeo(v, { fruit: true, seed: 40, dark: '#1f5e36', light: '#a9dc63', r: 0.27, h: 0.62 })),
+  n_pine: softVar('n_pine', 2, v => softPineGeo(v)),
+  n_deadTree: softVar('n_deadTree', 1, v => softDeadGeo(v)),
+  n_bush: softVar('n_bush', 3, v => softBushGeo(v, {})),
+  n_bushBlue: softVar('n_bushBlue', 2, v => softBushGeo(v, { berry: ['#3d4fb8', '#8fa2ff'] })),
+  n_bushRed: softVar('n_bushRed', 2, v => softBushGeo(v, { berry: ['#c7283a', '#ff8a8f'] })),
+  n_grass: softVar('n_grass', 2, v => { const K = kit(); [[0, 0, 9, 0.2], [0.17, 0.08, 7, 0.15], [-0.15, 0.1, 7, 0.16], [0.06, -0.16, 6, 0.13], [-0.1, -0.12, 6, 0.12]].forEach(([x, z, n, h], k) => tuft(K, x + v * 0.03, z, n, h, k + v * 9)); return K.done(); }),
+  n_plant: softVar('n_plant', 2, v => { const K = kit(); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + v, t = 0.55 + shash(k, v) * 0.35, L = 0.16 + shash(k, v + 1) * 0.05;
+      K.add(new THREE.SphereGeometry(1, 12, 8).scale(L, 0.012, L * 0.38).translate(L * 0.95, 0, 0).rotateZ(t).rotateY(-a).translate(0, 0.03, 0), (px, py, pz, nx, ny, nz, out) => grad('#2f7a3a', '#a7dc62', py / 0.22 + Math.hypot(px, pz) * 2, out)); }
+    puffs(K, [[0.05, 0, 0.04, 0]], '#2f7a3a', '#9fd65e', 0, 0.1, 3, 10); return K.done(); }),
+  n_stone: softVar('n_stone', 3, v => { const K = kit(); softStone(K, 0.15, 1.3, 0.62, 1.0, 0, 0, v * 4 + 1, 0.6); return K.done(); }),
+  n_rock: softVar('n_rock', 3, v => { const K = kit(); softStone(K, 0.2, 1.25, 0.7, 1.0, 0, 0, v * 3 + 5); softStone(K, 0.1, 1.2, 0.72, 1, 0.26, 0.1, v + 9); tuft(K, -0.2, -0.1, 6, 0.09, v + 2); return K.done(); }),
+  n_rockBig: softVar('n_rockBig', 2, v => { const K = kit(); softStone(K, 0.3, 1.2, 0.85, 1.0, 0, 0, v * 3 + 7); softStone(K, 0.13, 1.2, 0.72, 1, 0.36, 0.16, v + 11); softStone(K, 0.08, 1.1, 0.75, 1, -0.33, 0.2, v + 13); tuft(K, -0.28, -0.18, 7, 0.11, v + 4); tuft(K, 0.3, -0.16, 6, 0.09, v + 6); return K.done(); }),
+  n_mushRed: softVar('n_mushRed', 2, v => softMush(v, '#d8342f', '#ff7b62', true)),
+  n_mushBrown: softVar('n_mushBrown', 2, v => softMush(v, '#8a5a36', '#d6a26a', false)),
+  n_log: softVar('n_log', 1, () => { const K = kit();
+    K.add(new THREE.CylinderGeometry(0.1, 0.11, 0.62, 16, 1, true).rotateZ(Math.PI / 2).translate(0, 0.105, 0), (px, py, pz, nx, ny, nz, out) => { bark(px, py, pz, nx, ny, nz, out); const m = sease((ny - 0.55 + 0.2 * snoise(px * 6, py * 6, pz * 6)) / 0.2); if (m > 0) out.lerp(scol('#86c255'), m * 0.8); return out; });
+    [-1, 1].forEach(sd => K.add(new THREE.CircleGeometry(0.1, 16).rotateY(sd * Math.PI / 2).translate(sd * 0.31, 0.105, 0), (px, py, pz, nx, ny, nz, out) => { const d = Math.hypot(py - 0.105, pz) / 0.1; return grad('#b07c50', '#efd3a6', 1 - d + 0.15 * Math.sin(d * 18), out); }));
+    tuft(K, 0.2, 0.12, 5, 0.08, 3); tuft(K, -0.25, -0.11, 5, 0.07, 5); return K.done(); })
+};
+function softMush(v, capD, capL, dots) {
+  const K = kit();
+  [[0, 0, 1.0], [0.1, 0.06, 0.62], [-0.08, 0.08, 0.5]].slice(0, 2 + v).forEach(([x, z, s], k) => {
+    const h = 0.15 * s, r = 0.1 * s;
+    K.add(new THREE.CylinderGeometry(0.03 * s, 0.042 * s, h, 12).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => groundAO(grad('#e9dcc4', '#fffaf0', py / h, out), py));
+    K.add(lumpy(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0.04, k).scale(1, 0.68, 1).translate(x, h * 0.92, z), (px, py, pz, nx, ny, nz, out) => grad(capD, capL, 0.3 + ny * 0.6, out));
+    K.add(new THREE.CircleGeometry(r * 0.98, 18).rotateX(Math.PI / 2).translate(x, h * 0.92, z), (px, py, pz, nx, ny, nz, out) => out.copy(scol('#f3e6cd')).multiplyScalar(0.8));
+    if (dots) for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2 + k, e = q === 0 ? 1.45 : 0.75; ball(K, r * 0.16, x + Math.cos(a) * Math.cos(e) * r, h * 0.92 + Math.sin(e) * r * 0.68, z + Math.sin(a) * Math.cos(e) * r, '#f4eee6', '#ffffff', 8); }
+  });
+  tuft(K, 0.13, -0.08, 5, 0.07, v + 1);
+  return K.done();
+}
+/* 꽃(동백 등): 잎 덩이 위로 줄기 끝마다 꽃 */
+const buildSoftFlower = softVar('flower', 2, (v, p) => { const K = kit(), c = p.color || '#ff7a93';
+  puffs(K, [[0.13, 0, 0.07, 0], [0.1, 0.15, 0.05, 0.08], [0.1, -0.14, 0.05, 0.06], [0.09, 0.02, 0.05, -0.15]], '#25663a', '#9fd65e', 0, 0.22, v + 5, 12);
+  [[0, 0, 0.38], [0.2, 0.1, 0.3], [-0.18, 0.12, 0.33], [0.05, -0.2, 0.28], [-0.12, -0.12, 0.26]].forEach(([x, z, h], k) => softBloom(K, x, h, z, c, 2.4, h - 0.12));
+  return K.done(); });
+/* 유채꽃밭: 낮은 풀 둔덕 위에 노란 꽃 송이 무리 */
+const buildSoftCanola = softVar('canola', 2, (v, p) => { const K = kit(), c = p.color || '#ffd23f', P = [];
+  for (let k = 0; k < 9; k++) { const a = k * 2.4 + v, r = 0.12 + (k % 4) * 0.12; P.push([0.13 + shash(k, v) * 0.04, Math.cos(a) * r, 0.04, Math.sin(a) * r]); }
+  puffs(K, P, '#2f7a3a', '#8fcf58', -0.08, 0.16, v + 3, 12);
+  for (let i = 0; i < 16; i++) { const a = i * 2.4 + v, r = 0.06 + (i % 5) * 0.1, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.22 + (i % 3) * 0.05;
+    K.add(new THREE.CylinderGeometry(0.01, 0.012, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => out.copy(scol('#4e913f')));
+    for (let q = 0; q < 3; q++) ball(K, 0.036, x + Math.cos(q * 2.1) * 0.03, h + (q % 2) * 0.025, z + Math.sin(q * 2.1) * 0.03, '#e8a810', c, 6); }
+  return K.done(); });
+/* 원뿔 정원수: 작은 기둥 위에 아래 큰 덩이부터 점점 작은 덩이를 쌓은 둥근 원뿔 */
+const buildSoftTopiary = softVar('p_topiary', 1, () => { const K = kit();
+  taperTube(K, [[0, 0, 0], [0, 0.08, 0]], 0.03, 0.028, bark, 2, 8);
+  const P = [[0.15, 0, 0.17, 0], [0.12, 0, 0.3, 0], [0.09, 0, 0.41, 0], [0.06, 0, 0.5, 0]];
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; P.push([0.08, Math.cos(a) * 0.09, 0.15, Math.sin(a) * 0.09]); }
+  puffs(K, P, '#1f5e36', '#9fd65e', 0.05, 0.56, 9, 14); return K.done(); });
+/* 풀 담장: 한 칸 길이(가로 1)에 둥근 덩이가 두 줄로 이어진 생울타리 (이어 놓으면 길게) */
+const buildSoftHedge = softVar('hedge', 1, (v, p) => { const K = kit(), P = [];
+  for (let k = 0; k < 6; k++) { const x = -0.42 + k * 0.168; P.push([0.11 + shash(k, 1) * 0.02, x, 0.12, 0.03 * (k % 2 ? 1 : -1)]); P.push([0.09, x + 0.084, 0.21, 0]); }
+  P.pop(); puffs(K, P, '#25663a', '#b8e46a', 0, 0.32, 21, 12); return K.done(); });
+/* 마을 가운데 큰 나무: 굵은 줄기가 사방으로 갈라지고, 그 위에 넓게 퍼진 둥근 잎 지붕 (줄기가 원점, 둥근 의자 가운데에 딱 맞게) */
+const buildSoftBigTree = softOnce('bigTree', () => { const K = kit();
+  taperTube(K, [[0, 0, 0], [0.04, 0.5, 0], [0.02, 0.95, -0.02]], 0.24, 0.17, bark, 10, 12);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3; taperTube(K, [[0, 0.16, 0], [Math.cos(a) * 0.2, 0.05, Math.sin(a) * 0.2], [Math.cos(a) * 0.38, -0.01, Math.sin(a) * 0.38]], 0.1, 0.03, bark, 6, 8); }
+  const tips = [];
+  [[0.2, 1.0], [2.0, 0.95], [3.6, 0.9], [5.1, 0.92]].forEach(([a, l], k) => { const x1 = Math.cos(a) * 0.75 * l, z1 = Math.sin(a) * 0.75 * l, y1 = 1.55 + shash(k, 1) * 0.2;
+    taperTube(K, [[0.02, 0.9, -0.02], [x1 * 0.55, (0.9 + y1) / 2 + 0.05, z1 * 0.55], [x1, y1, z1]], 0.14, 0.08, bark, 8, 9); tips.push([x1, y1, z1]); });
+  const P = [];
+  tips.forEach(([x, y, z], k) => { P.push([0.5, x * 1.05, y + 0.25, z * 1.05]); for (let q = 0; q < 3; q++) { const a = Math.atan2(z, x) + (q - 1) * 0.7; P.push([0.36, x + Math.cos(a) * 0.42, y + 0.05 + q * 0.06, z + Math.sin(a) * 0.42]); } });
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.4; P.push([0.42, Math.cos(a) * 0.65, 2.35 + shash(k, 3) * 0.12, Math.sin(a) * 0.65]); }
+  P.push([0.62, 0, 2.55, 0], [0.45, 0.2, 2.85, -0.1]);
+  puffs(K, P, '#25663a', '#cdee78', 1.5, 3.05, 17, 16); return K.done(); });
+/* 둥근 의자 안쪽 회양목 고리 */
+const softBenchHedge = softOnce('benchHedge', () => { const K = kit(), P = [];
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; P.push([0.15 + shash(k, 2) * 0.03, Math.cos(a) * 0.56, 0.38 + shash(k, 3) * 0.03, Math.sin(a) * 0.56]); }
+  puffs(K, P, '#25663a', '#a9dc63', 0.26, 0.55, 31, 12); return K.done(); });
+/* 화단·텃밭·화분의 잎과 꽃: 둥근 몽글 덩이로 (색마다 하나 만들어 크기만 바꿔 써요) */
+const SOFT_UNIT = {};
+const softUnit = (col, kind) => { const k = kind + col; if (!SOFT_UNIT[k]) { const K = kit(); if (kind === 'leaf') puffs(K, [[1, 0, 0, 0]], new THREE.Color(col).multiplyScalar(0.55).getStyle(), new THREE.Color(col).lerp(scol('#e6f6a0'), 0.35).getStyle(), -1, 1, 3, 12); else ball(K, 1, 0, 0, 0, new THREE.Color(col).multiplyScalar(0.8).getStyle(), new THREE.Color(col).lerp(scol('#ffffff'), 0.35).getStyle(), 12); SOFT_UNIT[k] = K.done(); } return SOFT_UNIT[k].clone(); };
+
 /* ---------- 사진으로 만든 건물에 몽글몽글 그림체 입히기 ----------
    사진에서 만든 미니어처(모양·색·창·지붕은 그대로)를 받아서 몽글 나무와 같은 붓칠 결·가장자리 햇살 재질로 한 덩어리로 합치고,
    나무처럼 위는 밝게, 아래·처마 밑은 그늘지게 칠해요. 틈·뜬 조각을 다듬고, 집이면 벽 아래에 이끼 낀 둥근 돌 몇 개를 놓아요.
@@ -1005,7 +1153,7 @@ function softify(g, p) {
   return out;
 }
 
-const BUILDERS = { s_tree: buildSoftTree, s_bush: buildSoftBush, s_rock: buildSoftRock, p_picket: buildPicket, p_topiary: buildTopiary, p_bed: buildBed, p_veggie: buildVeggie, p_pond: buildPond, p_pots: buildPots, p_well: buildWell, p_lamp: buildLamp, p_jars: buildJars, p_sign: buildSign, p_mail: buildMailbox, p_laundry: buildLaundry, p_bench: buildBench, bigTree: buildBigTree, treeBench: buildTreeBench, hedge: buildHedge, flower: buildFlower, canola: buildCanola, wall: buildWall, cat: buildCat, dog: buildDog, chicken: buildChicken, pony: buildPony, nat: buildNat, code: buildCode, house: buildHouse, lighthouse: buildLighthouse, oreum: buildOreum, hallasan: buildHallasan };
+const BUILDERS = { s_tree: buildSoftTree, s_bush: buildSoftBush, s_rock: buildSoftRock, p_picket: buildPicket, p_topiary: buildSoftTopiary, p_bed: buildBed, p_veggie: buildVeggie, p_pond: buildPond, p_pots: buildPots, p_well: buildWell, p_lamp: buildLamp, p_jars: buildJars, p_sign: buildSign, p_mail: buildMailbox, p_laundry: buildLaundry, p_bench: buildBench, bigTree: buildSoftBigTree, treeBench: buildTreeBench, hedge: buildSoftHedge, flower: buildSoftFlower, canola: buildSoftCanola, wall: buildWall, cat: buildCat, dog: buildDog, chicken: buildChicken, pony: buildPony, nat: buildNat, code: buildCode, house: buildHouse, lighthouse: buildLighthouse, oreum: buildOreum, hallasan: buildHallasan };
 
 // 섬 위 크기 규칙: span = 차지하는 칸 수(한 변), fit = 목표 너비(칸 단위), cat = 분류
 const META = {
