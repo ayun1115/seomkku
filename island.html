@@ -968,9 +968,10 @@ const kpos = k => k.split('#')[0].split(',').map(Number);               // 키�
 const isSmall = p => META[p].cat === 'decor' && META[p].span === 1;      // 작은 장식은 한 칸에 여러 개 놓을 수 있어요
 const itemXZ = (k, d) => { const [i, j] = kpos(k), s = span(d.preset); return [i + s / 2 + (d.ox || 0), j + s / 2 + (d.oz || 0)]; };
 function freeKey(i, j) { const t = U().tiles, b = `${i},${j}`; if (!t[b]) return b; let n = 2; while (t[`${b}#${n}`]) n++; return `${b}#${n}`; }
-function makeItem(key, rot, opts, scale) {
+function makeItem(key, rot, opts, scale, seat) {                      // seat: 섬 위 자리 이름 — 같은 자리는 늘 같은 모양 변형으로 그려요
   const raw = opts && opts._full ? { ...opts } : { ...PRESETS[key], ...(opts || {}) };   // 사진 아이템은 AI가 찾은 특징값만 사용
-  const sr = sanitize(raw), g = META[key] && META[key].cat === 'build' ? softBuilding(sr, () => BUILDERS[raw.type](sr)) : BUILDERS[raw.type](sr);   // 사진으로 만든 건물은 몽글몽글 그림체로
+  const sr = sanitize(raw); if (seat !== undefined && !(META[key] && META[key].cat === 'build')) { let h = 7; for (const ch of String(seat)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; sr._v = h % 9973; }
+  const g = META[key] && META[key].cat === 'build' ? softBuilding(sr, () => BUILDERS[raw.type](sr)) : BUILDERS[raw.type](sr);   // 사진으로 만든 건물은 몽글몽글 그림체로
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const bb = new THREE.Box3().setFromObject(g), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
   if (key === 'bigTree' || key === 'treeBench') c.set(0, 0, 0);
@@ -1011,7 +1012,7 @@ function rebuild() {
   if (sig !== padSig) { padSig = sig; cliffVer++; if (cliffGrid().any && tileByKey.size) { const h = Math.ceil(landR) + 1; refreshTiles(-h, h, -h, h); paintRoads(); } }   // 건물이 옮겨지면 발밑 땅을 다시 맞춰요
   for (const [key, d] of Object.entries(U().tiles)) {
     const [px, pz] = itemXZ(key, d);
-    const it = makeItem(d.preset, d.rot || 0, d.opts, d.scale); it.position.set(px, 0.08 + footH(px, pz, d.preset), pz); fitWaterfall(it, d, px, pz); it.userData.key = key; itemsGroup.add(it);
+    const it = makeItem(d.preset, d.rot || 0, d.opts, d.scale, key); it.position.set(px, 0.08 + footH(px, pz, d.preset), pz); fitWaterfall(it, d, px, pz); it.userData.key = key; itemsGroup.add(it);
     if (d.name && FREE.has(d.preset)) { const tg = nameTag(d.name); tg.position.y = it.userData.h / (d.scale || 1) + 0.32; tg.raycast = () => {}; it.add(tg); }
   }
   itemsGroup.traverse(o => { if (o.userData.spin) spinners.push(o); });
@@ -1693,7 +1694,16 @@ function flattenAll() {
   if (!Object.keys(U().terrain).length && !Object.keys(U().cliff || {}).length) { toast('<b>이미 평평해요</b>'); return; }
   U().terrain = {}; U().cliff = {}; save(); buildIsland(); rebuild(); refreshUI(); toast('<b>🧹 땅을 모두 평평하게 했어요</b><br><span class="small">↩️ 되돌리기로 다시 돌릴 수 있어요</span>');
 }
+/* 자동 꾸미기가 만든 층진 언덕(칸마다 0~2단)을 꼭짓점 높이로 옮겨요 → 올리기·낮추기·고르게로 똑같이 다듬을 수 있어요 (모양은 거의 그대로) */
+function bakeCliff() {
+  const u = U(); if (!Object.keys(u.cliff || {}).length) return false;
+  const t = u.terrain || (u.terrain = {}), h = Math.ceil(landR) + 2, add = [];
+  for (let i = -h; i <= h; i++) for (let j = -h; j <= h; j++) { const c = cliffAt(i, j); if (c > 0.004) add.push([i + ',' + j, c]); }
+  for (const [k, c] of add) t[k] = Math.round(Math.min(MAXH, (t[k] || 0) + c) * 1000) / 1000;
+  u.cliff = {}; cliffVer++; refreshTiles(-h, h, -h, h); paintRoads(); repositionItems(); return true;
+}
 function sculptAt(p) {
+  if (bakeCliff()) toast('<b>⛰️ 언덕을 다듬을 수 있게 바꿨어요</b><br><span class="small">층진 언덕도 이제 올리기·낮추기·고르게로 다듬어져요</span>');
   const t = U().terrain, R = brush; let any = false;
   const vi0 = Math.floor(p.x - R), vi1 = Math.ceil(p.x + R), vj0 = Math.floor(p.z - R), vj1 = Math.ceil(p.z + R);
   for (let vi = vi0; vi <= vi1; vi++) for (let vj = vj0; vj <= vj1; vj++) {

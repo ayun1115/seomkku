@@ -932,7 +932,8 @@ const buildSoftRock = softOnce('rock', () => {
    종류마다 모양이 조금씩 다른 변형을 몇 개 만들어 두고 번갈아 써요(같은 나무가 줄지어 복사된 느낌이 안 나게).
    변형 하나는 한 번만 만들어 모든 칸이 같이 써요. 덩이 구는 견본보다 조금 성기게 해서 여러 그루를 놓아도 가벼워요. */
 const NV = {};                                                         // 종류별로 다음에 쓸 변형 번호
-const softVar = (key, n, f) => p => { const v = (NV[key] = ((NV[key] || 0) + 1)) % n, k = key + v + (p && p.color ? p.color : ''); if (!SOFT[k]) SOFT[k] = f(v, p || {}); const g = new THREE.Group(); g.add(SOFT[k].clone()); return g; };
+const softVar = (key, n, f) => p => { const v = (p && p._v !== undefined ? p._v : (NV[key] = ((NV[key] || 0) + 1))) % n,   // _v: 섬 위 자리마다 정해진 변형 번호 (다시 그려도 모양이 그대로)
+    k = key + v + (p && p.color ? p.color : ''); if (!SOFT[k]) SOFT[k] = f(v, p || {}); const g = new THREE.Group(); g.add(SOFT[k].clone()); return g; };
 function puffs(K, list, dark, light, y0, y1, seed, seg = 12) {        // puffCluster 와 같지만 구를 조금 성기게
   list.forEach(([r, x, y, z], k) => {
     const g = lumpy(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.72)), 0.07, seed + k * 3.1).scale(1, 0.9, 1).translate(x, y, z), vary = 0.9 + shash(seed, k) * 0.18, warm = shash(k, seed) * 0.12;
@@ -1182,7 +1183,7 @@ function softenProps(root) {
   return root;
 }
 const SOFTP = new Map();                                              // 같은 소품은 한 번만 바꿔 두고 복사해 써요
-const softP = (name, f) => p => { const k = name + '|' + JSON.stringify(p || {}); if (!SOFTP.has(k)) SOFTP.set(k, softenProps(f(p))); return SOFTP.get(k).clone(); };
+const softP = (name, f) => p => { const { _v, ...q } = p || {}, k = name + '|' + JSON.stringify(q); if (!SOFTP.has(k)) SOFTP.set(k, softenProps(f(p))); return SOFTP.get(k).clone(); };
 const softLive = f => p => softenProps(f(p));                         // 동물처럼 다리·꼬리가 움직이는 건 매번 새로 (복사하면 움직이는 조각을 못 찾아요)
 
 /* 둥근 산 몸통: 옆모습(r,y) 점들을 부드럽게 이어 돌려 깎고, 색칠 함수로 칠해요 */
