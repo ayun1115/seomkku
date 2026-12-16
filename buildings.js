@@ -960,8 +960,14 @@ function softify(g, p) {
   let fx0 = Infinity, fx1 = -Infinity, fz0 = Infinity, fz1 = -Infinity;   // 땅에 닿는 둘레
   const special = o => { for (let q = o; q && q !== g; q = q.parent) if (Object.keys(q.userData || {}).length) return true; const m = Array.isArray(o.material) ? o.material[0] : o.material; return !m || m.map || m.transparent || (m.emissive && m.emissive.getHex() !== 0) || !m.color; };
   const tmp = new THREE.Color(); var CRM = new THREE.Color('#fff3df');
+  /* 지붕 위 이끼 덩이는 빼요 (사용자 요청): 이끼색('#8cc95a' 근처) 구가 건물 높이의 40% 위에 있으면 지붕 이끼로 봐요 */
+  const MOSS = new THREE.Color('#8cc95a'), cb = new THREE.Box3();
+  const roofMoss = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !m.color || o.geometry.type !== 'SphereGeometry') return false;
+    const dc = Math.abs(m.color.r - MOSS.r) + Math.abs(m.color.g - MOSS.g) + Math.abs(m.color.b - MOSS.b); if (dc > 0.12) return false;
+    cb.setFromObject(o); return (cb.min.y + cb.max.y) / 2 > y0 + 0.4 * (y1 - y0); };
   g.traverse(o => {
     if (!o.isMesh) return;
+    if (roofMoss(o)) return;
     if (special(o)) { keep.push(o); return; }
     let geo = o.geometry.clone().applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld));
     if (!geo.hasAttribute('normal')) geo.computeVertexNormals();

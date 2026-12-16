@@ -334,7 +334,7 @@ const CODE_PROMPT = `당신은 Three.js 모델러입니다. 사진 속 건물(�
     const tileRow=(len,w,color)=>{const n=Math.max(3,Math.round(len/0.2)),r=len/n/2,s=new THREE.Shape();s.moveTo(-len/2,-0.03);s.lineTo(-len/2,0);for(let i=0;i<n;i++)s.absarc(-len/2+r+2*r*i,0,r,Math.PI,0,true);s.lineTo(len/2,-0.03);s.lineTo(-len/2,-0.03);const geo=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelSize:0.008,bevelThickness:0.008,bevelSegments:1,curveSegments:4});geo.translate(0,0,-w/2);return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:0.9}));};
     (len: 줄 길이, 물결이 x 방향 / w: 줄 폭 0.24 / 반원 볼록면이 +y) 지붕면마다 Group 을 경사각만큼 기울이고, 처마부터 줄을 w×0.7 간격으로 놓아 윗줄이 아랫줄을 30% 덮게, 줄마다 반 칸씩 엇갈리게. 줄 길이는 그 높이의 지붕면 폭에 맞춰 밖으로 삐져나오지 않게(모임지붕·박공 끝은 위로 갈수록 짧게). 줄마다 밝기를 ±6% 정도만 바꾸고, 용마루·모서리 마루는 둥근 원통으로 덮으세요. 슬레이트·평지붕이면 두툼한 판 하나로 충분해요.
   · 창·문·차양·간판 같은 사진 속 특징은 모두 살리고, 소품은 사진에서 눈에 띄는 것 3~6개를 둥근 덩이로 넣으세요.
-  · 세월감은 살짝만: 용마루나 처마 끝에 이끼 덩이(연두 '#8cc95a' 납작한 구) 2~4개, 건물 바닥 모서리에 둥근 돌 몇 개.
+  · 세월감은 살짝만: 건물 바닥 모서리에 둥근 돌 몇 개. 지붕 위에는 이끼·풀을 올리지 마세요.
   · 색은 사진 색을 기준으로 아주 살짝 밝고 따뜻하게(채도는 살리고, 회색은 따뜻한 회색으로).`;
 async function analyzeBridge(memo) {
   const r = await fetch(BRIDGE + '/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(170000),
