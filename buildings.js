@@ -65,8 +65,8 @@ const PRESETS = {
   yongmeori:  { type:"yongmeori", name:"용머리해안", color:"#c9a26c" },
   jusang:     { type:"jusang", name:"주상절리", color:"#4a4750" },
   waterfall:  { type:"waterfall", name:"시원한 폭포", color:"#63c4dc" },
-  flower:     { type:"flower", name:"동백꽃", color:"#ff7a93" },
-  canola:     { type:"canola", name:"유채꽃밭", color:"#ffd23f" },
+  flower:     { type:"flower", name:"동백꽃", color:"#d42d43" },
+  canola:     { type:"canola", name:"유채꽃밭", color:"#ffe233" },
   cherry:     { type:"cherry", name:"왕벚나무", color:"#ffb7cf" },
   hydrangea:  { type:"hydrangea", name:"수국", color:"#8fa8ff" },
   buckwheat:  { type:"buckwheat", name:"메밀꽃밭", color:"#ffffff" },
@@ -1031,49 +1031,78 @@ function softMush(v, capD, capL, dots) {
   tuft(K, 0.13, -0.08, 5, 0.07, v + 1);
   return K.done();
 }
-/* 꽃(동백 등): 잎 덩이 위로 줄기 끝마다 꽃 */
-const buildSoftFlower = softVar('flower', 2, (v, p) => { const K = kit(), c = p.color || '#ff7a93';
-  puffs(K, [[0.13, 0, 0.07, 0], [0.1, 0.15, 0.05, 0.08], [0.1, -0.14, 0.05, 0.06], [0.09, 0.02, 0.05, -0.15]], '#25663a', '#9fd65e', 0, 0.22, v + 5, 12);
-  [[0, 0, 0.38], [0.2, 0.1, 0.3], [-0.18, 0.12, 0.33], [0.05, -0.2, 0.28], [-0.12, -0.12, 0.26]].forEach(([x, z, h], k) => softBloom(K, x, h, z, c, 2.4, h - 0.12));
+/* 컵 모양 꽃 한 송이: 꽃잎 n장이 바깥으로 벌어지며 위로 살짝 오므라져요 (동백·철쭉). center: 꽃술 색 (없으면 생략) */
+const tint = (c, k) => new THREE.Color(c).lerp(new THREE.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getStyle();
+function cupBloom(K, x, y, z, color, s = 1, n = 6, open = 0.55, center = '#ffd23f', seed = 0) {
+  const dk = tint(color, -0.45), lt = tint(color, 0.14);
+  const ring = (m, len, wid, op, off, ly) => { for (let q = 0; q < m; q++) { const a = q / m * Math.PI * 2 + off + seed;
+    K.add(new THREE.SphereGeometry(len, 7, 5).scale(1, 0.3, wid).translate(len * 0.85, 0, 0).rotateZ(op).rotateY(-a).translate(x, y + ly, z), (px, py, pz, nx, ny, nz, out) => grad(dk, lt, 0.15 + (py - y) / (len * 1.6) + ny * 0.15, out)); } };
+  ring(n, 0.03 * s, 0.75, open, 0, 0); ring(Math.max(4, n - 1), 0.022 * s, 0.75, open + 0.45, 0.5, 0.006 * s);   // 겉꽃잎 + 안쪽 꽃잎
+  if (center) { K.add(new THREE.CylinderGeometry(0.011 * s, 0.006 * s, 0.022 * s, 7).translate(x, y + 0.014 * s, z), (px, py, pz, nx, ny, nz, out) => grad('#f2efe0', '#fff6c8', 0.5, out));   // 동백은 꽃술이 노란 왕관처럼 소복해요
+    for (let q = 0; q < 7; q++) { const a = q * 0.9 + seed; ball(K, 0.0065 * s, x + Math.cos(a) * 0.009 * s, y + 0.027 * s, z + Math.sin(a) * 0.009 * s, '#e0a010', center, 5); } }
+}
+/* 동백꽃: 짙고 윤기 나는 잎 덤불에 붉은 컵 모양 꽃, 노란 꽃술 — 제주 겨울 동백처럼 떨어진 꽃송이도 두어 개 */
+const buildSoftFlower = softVar('flower', 2, (v, p) => { const K = kit(), c = p.color || '#d42d43';
+  puffs(K, [[0.14, 0, 0.09, 0], [0.11, 0.15, 0.07, 0.08], [0.11, -0.14, 0.07, 0.06], [0.1, 0.02, 0.07, -0.15], [0.09, 0.04, 0.2, 0.02]], '#143d26', '#4f9446', 0, 0.3, v + 5, 12);
+  [[0.02, 0.31, 0.03], [0.17, 0.2, 0.1], [-0.15, 0.22, 0.09], [0.06, 0.19, -0.17], [-0.12, 0.17, -0.12], [0.18, 0.14, -0.06]].forEach(([x, y, z], k) => cupBloom(K, x, y, z, c, 1.35, 6, 0.6, '#ffd84a', k + v));
+  [[0.26, 0.012, 0.18], [-0.24, 0.012, 0.2]].slice(0, 1 + v).forEach(([x, y, z], k) => cupBloom(K, x, y, z, c, 1.2, 6, 0.75, '#ffd84a', k + 3));   // 떨어진 동백
   return K.done(); });
-/* 유채꽃밭: 낮은 풀 둔덕 위에 노란 꽃 송이 무리 */
-const buildSoftCanola = softVar('canola', 2, (v, p) => { const K = kit(), c = p.color || '#ffd23f', P = [];
-  for (let k = 0; k < 9; k++) { const a = k * 2.4 + v, r = 0.12 + (k % 4) * 0.12; P.push([0.13 + shash(k, v) * 0.04, Math.cos(a) * r, 0.04, Math.sin(a) * r]); }
-  puffs(K, P, '#2f7a3a', '#8fcf58', -0.08, 0.16, v + 3, 12);
-  for (let i = 0; i < 16; i++) { const a = i * 2.4 + v, r = 0.06 + (i % 5) * 0.1, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.22 + (i % 3) * 0.05;
-    K.add(new THREE.CylinderGeometry(0.01, 0.012, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => out.copy(scol('#4e913f')));
-    for (let q = 0; q < 3; q++) ball(K, 0.036, x + Math.cos(q * 2.1) * 0.03, h + (q % 2) * 0.025, z + Math.sin(q * 2.1) * 0.03, '#e8a810', c, 6); }
+/* 유채꽃밭: 낮은 잎 위로 곧은 줄기가 빽빽이 서고, 줄기 끝마다 작은 노란 꽃이 동그랗게 뭉쳐 피어요 */
+const buildSoftCanola = softVar('canola', 2, (v, p) => { const K = kit(), c = p.color && p.color !== '#ffd23f' && p.color !== '#ffd51f' ? p.color : '#ffe233', P = [];
+  for (let k = 0; k < 9; k++) { const a = k * 2.4 + v, r = 0.1 + (k % 4) * 0.11; P.push([0.1 + shash(k, v) * 0.03, Math.cos(a) * r, 0.03, Math.sin(a) * r]); }
+  puffs(K, P, '#2f7a3a', '#8fcf58', -0.06, 0.12, v + 3, 10);
+  const lt = tint(c, 0.22), dk = tint(c, -0.12);
+  for (let i = 0; i < 22; i++) { const a = i * 2.4 + v, r = 0.03 + (i % 6) * 0.075, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.15 + ((i * 7) % 5) * 0.02;
+    K.add(new THREE.CylinderGeometry(0.008, 0.011, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => grad('#3f8a3a', '#7cc04f', py / h, out));
+    for (let q = 0; q < 12; q++) { const e = q / 12, b = q * 2.4 + i, rr = 0.048 * (1 - e * 0.75); ball(K, 0.026 - e * 0.008, x + Math.cos(b) * rr, h - 0.012 + e * 0.055, z + Math.sin(b) * rr, q > 9 ? '#9cc24a' : dk, q > 9 ? '#d8e77a' : lt, 6); } }   // 위쪽은 아직 안 핀 연두 꽃봉오리
   return K.done(); });
 /* ---------- 제주 꽃 축제의 꽃들 ----------
    왕벚나무(제주왕벚꽃축제) · 수국(여름 수국길) · 메밀꽃밭(가을 메밀꽃) · 핑크뮬리 · 억새(새별오름 억새) · 철쭉(한라산 철쭉) */
-const buildSoftCherry = softVar('cherry', 2, (v, p) => softTreeGeo(v, { seed: 21, dark: '#cf5f8e', light: p.color && p.color !== '#ffb7cf' ? p.color : '#ffd3e5', r: 0.31, h: 0.7 }));
-const buildSoftHydrangea = softVar('hydrangea', 3, (v, p) => { const K = kit(), c = [p.color || '#8fa8ff', '#c4a3ff', '#ff9fc6'][v], s = v * 5 + 1;
-  const P = [[0.16, 0, 0.12, 0]]; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + v; P.push([0.11, Math.cos(a) * 0.16, 0.08, Math.sin(a) * 0.14]); }
-  puffs(K, P, '#1f5e36', '#8fcf58', 0, 0.3, s);
-  [[0, 0.3, 0, 0.11], [0.17, 0.22, 0.06, 0.09], [-0.15, 0.23, 0.08, 0.09], [0.05, 0.2, -0.17, 0.085], [-0.08, 0.18, -0.12, 0.08], [0.12, 0.17, 0.16, 0.08]].forEach(([x, y, z, r], k) => {   // 동그란 꽃송이 (작은 꽃 여러 개)
-    for (let q = 0; q < 16; q++) { const e = Math.asin(1 - (q + 0.5) / 16 * 1.4), a = q * 2.4 + k, cx = x + Math.cos(a) * Math.cos(e) * r, cy = y + Math.sin(e) * r * 0.9, cz = z + Math.sin(a) * Math.cos(e) * r;
-      if (cy < y - r * 0.3) continue; ball(K, r * 0.36, cx, cy, cz, new THREE.Color(c).multiplyScalar(0.62).getStyle(), new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.35).getStyle(), 7); } });
+/* 왕벚나무: 짙은 줄기 위에 연분홍 꽃구름, 발밑엔 떨어진 꽃잎 */
+const buildSoftCherry = softVar('cherry', 2, (v, p) => { const g = new THREE.Group(), lt = p.color && p.color !== '#ffb7cf' ? p.color : '#fff1f7';
+  g.add(softTreeGeo(v, { seed: 21, dark: '#e29bc0', light: lt, r: 0.32, h: 0.68 }));
+  const K = kit(); for (let k = 0; k < 14; k++) { const a = shash(k, v + 3) * 6.28, r = 0.18 + shash(v, k) * 0.32;
+    K.add(new THREE.SphereGeometry(0.022, 6, 4).scale(1, 0.2, 0.7).rotateY(a * 3).translate(Math.cos(a) * r, 0.006, Math.sin(a) * r), (px, py, pz, nx, ny, nz, out) => out.copy(scol(k % 3 ? '#ffd6e5' : '#ffffff'))); }
+  g.add(K.done()); return g; });
+/* 수국: 넓적한 잎 사이로 작은 꽃이 공처럼 모인 큰 꽃송이 — 한 송이 안에서도 색이 살짝 섞여요 */
+const buildSoftHydrangea = softVar('hydrangea', 3, (v, p) => { const K = kit(), c = p.color && p.color !== '#8fa8ff' ? p.color : ['#7f9cff', '#b79cff', '#ff9cc4'][v], s = v * 5 + 1;
+  puffs(K, [[0.15, 0, 0.11, 0], ...Array.from({ length: 6 }, (_, k) => { const a = k / 6 * Math.PI * 2 + v; return [0.1, Math.cos(a) * 0.16, 0.08, Math.sin(a) * 0.14]; })], '#1f5e36', '#7fc455', 0, 0.28, s);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.3 + v;   // 끝이 뾰족한 넓은 잎
+    K.add(new THREE.SphereGeometry(0.085, 8, 5).scale(1, 0.18, 0.55).translate(0.07, 0, 0).rotateZ(0.35).rotateY(-a).translate(Math.cos(a) * 0.16, 0.1 + (k % 2) * 0.05, Math.sin(a) * 0.16), (px, py, pz, nx, ny, nz, out) => grad('#1d5a33', '#6fb84c', 0.3 + ny * 0.6, out)); }
+  const mix = tint(c, 0.25), alt = new THREE.Color(c).offsetHSL(0.06, 0, 0.04).getStyle();
+  [[0, 0.3, 0, 0.115], [0.17, 0.23, 0.07, 0.095], [-0.16, 0.24, 0.08, 0.095], [0.05, 0.21, -0.17, 0.09], [-0.1, 0.19, -0.13, 0.085], [0.13, 0.18, 0.16, 0.085]].forEach(([x, y, z, r], k) => {
+    for (let q = 0; q < 18; q++) { const e = Math.asin(1 - (q + 0.5) / 18 * 1.45), a = q * 2.4 + k, cx = x + Math.cos(a) * Math.cos(e) * r, cy = y + Math.sin(e) * r * 0.85, cz = z + Math.sin(a) * Math.cos(e) * r;
+      const col = (q + k) % 4 === 0 ? alt : c;
+      K.add(new THREE.SphereGeometry(r * 0.34, 7, 5).scale(1, 0.6, 1).translate(cx, cy, cz), (px, py, pz, nx, ny, nz, out) => grad(tint(col, -0.35), (q % 3 ? mix : '#ffffff'), 0.35 + ny * 0.5, out)); } });
   return K.done(); });
+/* 메밀꽃밭: 붉은 줄기 끝에 자잘한 흰 꽃이 소복이 — 소금을 뿌린 듯한 하얀 들판 */
 const buildSoftBuckwheat = softVar('buckwheat', 2, (v, p) => { const K = kit(), c = p.color || '#ffffff', P = [];
   for (let k = 0; k < 9; k++) { const a = k * 2.4 + v, r = 0.12 + (k % 4) * 0.12; P.push([0.11 + shash(k, v) * 0.03, Math.cos(a) * r, 0.03, Math.sin(a) * r]); }
   puffs(K, P, '#2f7a3a', '#9ad460', -0.08, 0.14, v + 3, 12);
   for (let i = 0; i < 20; i++) { const a = i * 2.4 + v, r = 0.04 + (i % 5) * 0.085, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.13 + (i % 3) * 0.035;
-    K.add(new THREE.CylinderGeometry(0.009, 0.011, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => grad('#4e913f', '#c0605a', py / h, out));   // 메밀은 줄기가 붉어요
-    for (let q = 0; q < 8; q++) ball(K, 0.032, x + Math.cos(q * 2.4) * 0.05 * ((q % 3) / 2 + 0.3), h + (q % 3) * 0.02, z + Math.sin(q * 2.4) * 0.05 * ((q % 3) / 2 + 0.3), '#d9d0d6', c, 6); }
+    K.add(new THREE.CylinderGeometry(0.009, 0.011, h, 5).translate(x, h / 2, z), (px, py, pz, nx, ny, nz, out) => grad('#b4544c', '#6a9a45', py / h, out));   // 메밀은 줄기 아래가 붉어요
+    for (let q = 0; q < 8; q++) ball(K, 0.032, x + Math.cos(q * 2.4) * 0.05 * ((q % 3) / 2 + 0.3), h + (q % 3) * 0.02, z + Math.sin(q * 2.4) * 0.05 * ((q % 3) / 2 + 0.3), q % 4 ? '#ddd3d6' : '#f2c9d2', c, 6); }
   return K.done(); });
-const buildSoftPinkMuhly = softVar('pinkMuhly', 2, (v, p) => { const K = kit(), c = p.color || '#f59cc4', P = [];
-  for (let k = 0; k < 6; k++) { const a = k * 2.4 + v * 1.3, r = k ? 0.17 + (k % 3) * 0.06 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r; tuft(K, x, z, 6, 0.09, k + v);
-    for (let q = 0; q < 6; q++) { const b = q * 2.4 + k, rr = q ? 0.06 : 0; P.push([0.055 + shash(q, k + v) * 0.025, x + Math.cos(b) * rr, 0.13 + (q ? 0 : 0.05) + shash(k, q) * 0.04, z + Math.sin(b) * rr]); } }
-  puffs(K, P, new THREE.Color(c).multiplyScalar(0.72).getStyle(), new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.4).getStyle(), 0.06, 0.26, v + 11, 12);   // 분홍 안개처럼 몽실몽실
+/* 핑크뮬리: 가는 이삭 털이 수백 가닥 퍼져서 멀리서 보면 분홍 안개처럼 보여요 */
+const buildSoftPinkMuhly = softVar('pinkMuhly', 2, (v, p) => { const K = kit(), c = p.color || '#f59cc4', dk = tint(c, -0.4), lt = tint(c, 0.45);
+  for (let k = 0; k < 6; k++) { const a = k * 2.4 + v * 1.3, r = k ? 0.16 + (k % 3) * 0.06 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.24 + shash(k, v) * 0.06;
+    tuft(K, x, z, 7, 0.1, k + v);
+    for (let q = 0; q < 16; q++) { const b = q * 2.4 + k, t = 0.2 + (q % 7) / 7 * 0.7, len = h * (0.6 + shash(q, k + 2) * 0.45);   // 가는 이삭 줄기
+      K.add(new THREE.CylinderGeometry(0.0025, 0.005, len, 3).translate(0, len / 2, 0).rotateZ(-Math.cos(b) * t).rotateX(Math.sin(b) * t).translate(x, 0.04, z), (px, py, pz, nx, ny, nz, out) => grad(dk, c, (py - 0.04) / len, out)); }
+    for (let q = 0; q < 60; q++) { const b = q * 2.4 + k * 1.7, e = 0.1 + (q % 9) / 9 * 1.3, rr = 0.05 + shash(q, k) * 0.07;   // 위쪽에 자잘한 분홍 이삭 알갱이가 안개처럼
+      ball(K, 0.02 + shash(k, q) * 0.009, x + Math.cos(b) * Math.cos(e) * rr * 1.3, h * 0.55 + Math.sin(e) * rr, z + Math.sin(b) * Math.cos(e) * rr * 1.3, c, lt, 5); } }
   return K.done(); });
+/* 억새: 가는 잎 포기 위로 고개 숙인 은빛 이삭 */
 const buildSoftSilverGrass = softVar('silverGrass', 2, (v, p) => { const K = kit();
   [[0, 0], [0.16, 0.08], [-0.14, 0.1], [0.05, -0.15], [-0.08, -0.08]].slice(0, 4 + v).forEach(([x, z], k) => silverTuft(K, x, 0, z, 0.36 + shash(k, v) * 0.08, k * 3 + v, p.color || '#efe3c4'));
   return K.done(); });
-const buildSoftAzalea = softVar('azalea', 2, (v, p) => { const K = kit(), c = p.color === '#ff5fa2' || !p.color ? '#c4105f' : p.color, s = v * 7 + 4, P = [[0.17, 0, 0.13, 0]];
+/* 철쭉: 덤불이 안 보일 만큼 깔때기 모양 진분홍 꽃이 빽빽이 */
+const buildSoftAzalea = softVar('azalea', 2, (v, p) => { const K = kit(), c = p.color === '#ff5fa2' || !p.color ? '#e0307e' : p.color, s = v * 7 + 4, P = [[0.17, 0, 0.13, 0]];
   for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + v * 0.5; P.push([0.11 + shash(k, s) * 0.03, Math.cos(a) * 0.17, 0.09 + shash(k, s + 1) * 0.04, Math.sin(a) * 0.15]); }
   P.push([0.11, 0.03, 0.25, 0.02]);
-  puffs(K, P, '#1f5a34', '#7fbf50', 0, 0.36, s);
-  P.forEach(([r, x, y, z], k) => { for (let q = 0; q < 4; q++) { const a = shash(k, q + s) * 6.28, e = 0.25 + shash(q, k + s) * 0.9, dx = Math.cos(a) * Math.cos(e), dy = Math.sin(e), dz = Math.sin(a) * Math.cos(e); if (y + dy * r < 0.1) continue; softBloom(K, x + dx * r * 0.98, y + dy * r * 0.98, z + dz * r * 0.98, c, 1.6, 0, '#ff9cc8', 0.25); } });   // 덤불을 뒤덮은 분홍 꽃
+  puffs(K, P, '#1f5a34', '#6fae48', 0, 0.36, s);
+  P.forEach(([r, x, y, z], k) => { for (let q = 0; q < 4; q++) { const a = shash(k, q + s) * 6.28, e = 0.25 + shash(q, k + s) * 0.9, dx = Math.cos(a) * Math.cos(e), dy = Math.sin(e), dz = Math.sin(a) * Math.cos(e); if (y + dy * r < 0.1) continue;
+    cupBloom(K, x + dx * r * 0.95, y + dy * r * 0.95, z + dz * r * 0.95, c, 1.1, 5, 0.75, null, k * 4 + q); } });
   return K.done(); });
 /* 원뿔 정원수: 작은 기둥 위에 아래 큰 덩이부터 점점 작은 덩이를 쌓은 둥근 원뿔 */
 const buildSoftTopiary = softVar('p_topiary', 1, () => { const K = kit();
@@ -1165,7 +1194,8 @@ function silverTuft(K, x, y, z, h, seed, plume = '#f4ead0') {
   tuft(K, x, z, 7, h * 0.55, seed);
   for (let k = 0; k < 4; k++) { const a = shash(seed, k + 9) * Math.PI * 2, lean = 0.18 + shash(k, seed + 4) * 0.25, hh = h * (0.85 + shash(k + 2, seed) * 0.3), dx = Math.cos(a) * lean * hh * 0.5, dz = Math.sin(a) * lean * hh * 0.5;
     K.add(new THREE.CylinderGeometry(0.004, 0.007, hh, 4).translate(0, hh / 2, 0).rotateZ(-Math.cos(a) * lean).rotateX(Math.sin(a) * lean).translate(x, y - 0.01, z), (px, py, pz, nx, ny, nz, out) => grad('#7a8f4a', '#d9c98f', (py - y) / hh, out));
-    K.add(lumpy(new THREE.SphereGeometry(h * 0.09, 8, 6), 0.12, seed + k).scale(0.7, 2.1, 0.7).rotateZ(-Math.cos(a) * (lean + 0.5)).rotateX(Math.sin(a) * (lean + 0.5)).translate(x + dx * 1.25, y + hh * 0.97, z + dz * 1.25), (px, py, pz, nx, ny, nz, out) => grad('#c9b48a', plume, 0.4 + ny * 0.6, out)); }
+    for (let f = 0; f < 4; f++) { const fl = lean + 0.35 + f * 0.18, fa = a + (f - 1.5) * 0.35;   // 이삭은 가는 깃털 몇 가닥이 부채처럼 늘어져요
+      K.add(new THREE.SphereGeometry(h * 0.045, 6, 4).scale(0.6, 3.2, 0.6).translate(0, h * 0.12, 0).rotateZ(-Math.cos(fa) * fl).rotateX(Math.sin(fa) * fl).translate(x + dx * 1.2, y + hh * 0.95, z + dz * 1.2), (px, py, pz, nx, ny, nz, out) => grad('#bfa982', plume, 0.35 + ny * 0.5 + (py - y) / (hh * 3), out)); } }
 }
 /* 오름: 동글동글한 초록 언덕. 꼭대기엔 얕은 굼부리와 작은 이름 표지판,
    나무 계단 오솔길이 빙글 감아 오르고, 비탈엔 억새, 기슭엔 덤불과 꽃이 피어 있어요.

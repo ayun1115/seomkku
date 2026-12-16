@@ -60,7 +60,7 @@
   #dockBody > .card > h2, #dockBody > .card > div.small:not(#skyInfo), #dockBody > .card > #roadHelp { display: none; }
   #dockBody .tabs { display: none; margin: 0; }
   #dockSub .tabs { display: flex; margin: 0; } #dockSub .tabs button { padding: 4px 12px; }
-  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox, #dockBody #skyBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
   .hdrag, .hdrag * { cursor: grabbing !important; user-select: none; }
   #dockBody #inv .it { flex: none; width: 104px; flex-direction: column; text-align: center; gap: 4px; padding: 8px 6px; border-radius: 14px; align-items: center; }
   #dockBody #inv .it.photo { grid-column: auto; }
@@ -68,11 +68,15 @@
   #dockBody #inv .it .nm { flex: none; font-size: 12px; max-width: 92px; overflow: hidden; } #dockBody #inv .it .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #dockBody #inv .it.photo .nm small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #dockBody .shopit { flex: none; width: 104px; flex-direction: column; text-align: center; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 6px; background: #fffaf1; gap: 4px; }
-  #dockBody .shopit .ic { font-size: 30px; } #dockBody #shop > .small { display: none; }
-  #dockBody #roadBox button, #dockBody #terrBox button { flex: none; flex-direction: column; min-width: 78px; height: 70px; justify-content: center; border-radius: 14px; background: #fffaf1; border: 1.5px solid var(--line); font-size: 12px; }
-  #dockBody #roadBox button.on, #dockBody #terrBox button.on { background: var(--teal); color: #fff; }
+  #dockBody #shop > .small { display: none; }
+  /* 꾸미기 창의 모든 줄(보관함·상점·길·땅·하늘)은 같은 카드 모양으로 가로로 넘겨요 */
+  #dockBody .hcard { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 4px; padding: 8px 6px; border-radius: 14px; background: #fffaf1; border: 1.5px solid var(--line); font-size: 12px; color: inherit; box-shadow: none; }
+  #dockBody .hcard.on { border-color: var(--orange); background: #fff2dc; box-shadow: 0 0 0 3px #ffe2b8; color: inherit; }
+  #dockBody .hcard .ic, #dockBody .shopit .ic { width: 66px; height: 66px; font-size: 32px; border-radius: 12px; display: grid; place-items: center; background: #fff; flex: none; }
+  #dockBody .hcard .nm { flex: none; font-size: 12px; } #dockBody .hcard.pink .nm { color: #d2577c; }
   #dockBody .dockRow { display: flex; gap: 8px; align-items: center; margin-top: 2px; font-size: 12.5px; } #dockBody .dockRow input[type=range] { flex: 1; max-width: 260px; }
-  #dockBody #skyCard { padding: 4px 6px !important; } #dockBody #skyInfo { font-size: 14px; } #dockBody #skyCard input[type=range] { max-width: 420px; }
+  #dockBody #skyCard { padding: 0 !important; } #dockBody #skyCard > label { display: none !important; }   /* '지금 시각' 카드가 자동 맞춤을 대신해요 */
+  #dockBody #skyInfo { display: inline-block; font-size: 13px; margin: 2px 12px 0 2px; vertical-align: middle; } #dockBody #skyCard input[type=range] { display: inline-block; width: 40%; max-width: 420px; margin: 0 !important; vertical-align: middle; }
   /* 패널 접기 · 카드 접기 · 폰 화면 */
   #panelBtn { position: absolute; left: 10px; top: 10px; z-index: 12; width: 40px; height: 40px; padding: 0; border-radius: 12px; font-size: 20px; background: #fff; border: 2px solid var(--yellow); box-shadow: 0 3px 10px rgba(120,80,20,.2); }
   body.pclosed #panel { display: none; }
@@ -193,7 +197,7 @@
   #undoBar button { background: rgba(255,255,255,.9); box-shadow: 0 4px 12px rgba(0,0,0,.1); font-size: 13.5px; padding: 8px 14px; }
   #undoBar button[disabled] { opacity: .4; cursor: default; }
   #roadBox button, #terrBox button { display: flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 12.5px; }
-  #terrBox { display: flex; flex-wrap: wrap; gap: 6px; }
+  #terrBox, #roadBox, #skyBox { display: flex; flex-wrap: wrap; gap: 6px; }
   #roadBox button.on, #terrBox button.on { background: var(--teal); color: #fff; box-shadow: 0 0 0 3px var(--teal-l); }
   .shopit { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
   .shopit:last-child { border-bottom: none; } .shopit .ic { font-size: 20px; } .shopit .nm { flex: 1; }
@@ -338,13 +342,14 @@
 
   <div class="card" id="roadCard">
     <h2>🛤️ 길 만들기</h2>
-    <div id="roadBox" class="row" style="flex-wrap:wrap"></div>
+    <div id="roadBox" class="row"></div>
     <div class="row" style="margin-top:8px"><span class="small" style="white-space:nowrap">길 폭</span><input type="range" id="roadW" min="0.2" max="1.4" step="0.05" value="0.5" style="flex:1"><span class="small" id="roadWv" style="width:34px;text-align:right">0.5</span></div>
     <div class="small" id="roadHelp" style="margin-top:6px">길 종류를 고르고 섬 위를 끌면 그 모양대로 길이 나요. 그린 뒤 폭을 움직이면 방금 그린 길의 폭이 바뀌어요.</div>
   </div>
 
   <div class="card" id="skyCard">
     <h2>🌅 하늘과 시간</h2>
+    <div id="skyBox"></div>
     <div class="small" id="skyInfo"></div>
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="skyAuto" checked> 실제 시간에 맞춰 하늘이 바뀌어요</label>
     <input type="range" id="skyHour" min="0" max="24" step="0.05" value="12" disabled style="width:100%;margin-top:6px">
@@ -443,6 +448,10 @@ let natLoaded = 0; try { natLoaded = await loadNature('./에셋/자연팩/'); } 
 
 /* ================= 게임 규칙 ================= */
 const STORE = 'seomkku_v2';
+/* 🧪 테스트 모드: 내 컴퓨터(localhost)나 작업 링크에서 시험할 때는 코인을 마음껏 써요.
+   저장된 코인 수는 그대로 두고(줄지 않아요) 화면에만 ∞로 보여요. 끄려면 주소 끝에 ?test=0, 켜려면 ?test=1 */
+const TEST = /[?&]test=1/.test(location.search) || (!/[?&]test=0/.test(location.search) && (['localhost', '127.0.0.1'].includes(location.hostname) || !!window.__TEST));
+const canPay = (u, price) => TEST || u.coins >= price, pay = (u, price) => { if (!TEST) u.coins -= price; }, coinText = u => TEST ? '∞' : String(u.coins);
 const LV = [
   { lv: 1, need: 0,  n: 6,  name: '돌멩이 섬', icon: '🪨' },
   // 레벨은 기간이 아니라 "기록한 장소 수"로 올라가요 (need = 누적 기록 수)
@@ -495,7 +504,7 @@ const VARIANT = {
   lighthouse: ['stripeColor', ['#d9453d', '#2f7fd1', '#2fb5ab', '#f08a24']],
   oreum: ['color', ['#5a9e5c', '#7fb069', '#3f8f73', '#b5a642']],
   hallasan: ['color', ['#62ad6e', '#4a8f78', '#8aa85a']],
-  flower: ['color', ['#ff7a93', '#ffd23f', '#9b7bd0', '#ffffff', '#4a86c5']],
+  flower: ['color', ['#d42d43', '#ff7a93', '#ffffff', '#ffd23f', '#9b7bd0']],
   hydrangea: ['color', ['#8fa8ff', '#c4a3ff', '#ff9fc6', '#ffffff']], azalea: ['color', ['#ff5fa2', '#ffffff', '#e8584f', '#c77dff']], cherry: ['color', ['#ffb7cf', '#ffffff']],
   hedge: ['color', ['#5fb84a', '#3f9a4a', '#9bc24f', '#c9a64a']],
   cat: ['color', ['#e8a24c', '#f4efe6', '#3d3430', '#9a9a9a']], dog: ['color', ['#d9a066', '#f4efe6', '#3d3430', '#b5651d']], chicken: ['color', ['#ffffff', '#e8a24c', '#8a5a3a', '#3d3430']],
@@ -1119,6 +1128,9 @@ function canPlace(i, j, preset, exclude) {
   const o = occ(exclude); return cellsOf(i, j, s).every(c => !o[c]);
 }
 const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.itemId && !d.auto).length;   // 자동으로 깔린 장식은 보관함 개수를 쓰지 않아요
+/* 추억이 담기지 않는 꾸미기 소품(울타리·돌·풀·가로등 등)은 사진·메모 없이 이름과 보관 버튼만 보여요. 꽃·나무·동물·건물은 명소·추억이 있을 수 있어 그대로 */
+const NO_MEMO = new Set(['wall', 'hedge', 'p_picket', 'p_topiary', 'p_lamp', 'p_sign', 'p_mail', 'p_laundry', 'p_pots', 'p_jars', 'p_bench', 'p_well', 'p_veggie', 'p_pond', 'treeBench',
+  'n_grass', 'n_plant', 'n_log', 'n_stone', 'n_rock', 'n_rockBig', 'n_mushBrown', 'n_mushRed', 'n_fence', 'n_hills', 's_rock']);
 const FREE = new Set(['oreum']);                                         // 개수 제한 없는 기본 건축물 (놓을 때마다 이름을 지어요)
 const avail = k => FREE.has(k) ? Infinity : (U().owned[k] || 0) - placed(k);
 
@@ -1498,32 +1510,32 @@ function renderHint() {
 /* ---------- 길 도구와 상점 ---------- */
 let roadTool = null, painting = false, paintDirty = false;
 function renderRoads() {
-  const u = U(); $('coins').textContent = '🪙 ' + u.coins;
+  const u = U(); $('coins').textContent = '🪙 ' + coinText(u);
   $('roadBox').innerHTML = '';
   u.roadTypes.forEach(id => {
-    const b = document.createElement('button'); b.className = roadTool === id ? 'on' : ''; b.innerHTML = `${ROADS[id].icon} ${ROADS[id].name}`;
+    const b = document.createElement('button'); b.className = 'it hcard' + (roadTool === id ? ' on' : ''); b.innerHTML = `<span class="ic">${ROADS[id].icon}</span><span class="nm">${ROADS[id].name}</span>`;
     b.onclick = () => setRoadTool(roadTool === id ? null : id); $('roadBox').appendChild(b);
   });
-  const er = document.createElement('button'); er.className = 'pink' + (roadTool === 'erase' ? ' on' : ''); er.textContent = '🧽 지우개';
+  const er = document.createElement('button'); er.className = 'it hcard pink' + (roadTool === 'erase' ? ' on' : ''); er.innerHTML = '<span class="ic">🧽</span><span class="nm">지우개</span>';
   er.onclick = () => setRoadTool(roadTool === 'erase' ? null : 'erase'); $('roadBox').appendChild(er);
   const shop = Object.entries(ROADS).filter(([id]) => !u.roadTypes.includes(id));
   $('shop').innerHTML = shop.length ? '' : '<div class="small">모든 길을 샀어요! 🎉</div>';
   shop.forEach(([id, r]) => {
     const row = document.createElement('div'); row.className = 'shopit';
     row.innerHTML = `<span class="ic">${r.icon}</span><span class="nm">${r.name}</span>`;
-    const b = document.createElement('button'); b.className = 'main'; b.textContent = `🪙 ${r.price}`; b.disabled = u.coins < r.price;
+    const b = document.createElement('button'); b.className = 'main'; b.textContent = `🪙 ${r.price}`; b.disabled = !canPay(u, r.price);
     b.onclick = () => buyRoad(id); row.appendChild(b); $('shop').appendChild(row);
   });
   const head = document.createElement('div'); head.className = 'small'; head.style.margin = '8px 0 2px'; head.textContent = '🌳 장식 (사면 보관함 > 장식에 들어와요)'; $('shop').appendChild(head);
   Object.entries(DECOR_SHOP).forEach(([k, s]) => {
     const row = document.createElement('div'); row.className = 'shopit';
     row.innerHTML = `<span class="ic">${ICON[k]}</span><span class="nm">${PRESETS[k].name}${s.count > 1 ? ` <small>x${s.count}</small>` : ''}</span>`;
-    const b = document.createElement('button'); b.className = 'main'; b.textContent = `🪙 ${s.price}`; b.disabled = u.coins < s.price; b.onclick = () => buyDecor(k); row.appendChild(b); $('shop').appendChild(row);
+    const b = document.createElement('button'); b.className = 'main'; b.textContent = `🪙 ${s.price}`; b.disabled = !canPay(u, s.price); b.onclick = () => buyDecor(k); row.appendChild(b); $('shop').appendChild(row);
   });
 }
 function buyDecor(k) {
-  const u = U(), s = DECOR_SHOP[k]; if (u.coins < s.price) return;
-  u.coins -= s.price; u.owned[k] = (u.owned[k] || 0) + s.count; tab = 'decor'; save();
+  const u = U(), s = DECOR_SHOP[k]; if (!canPay(u, s.price)) return;
+  pay(u, s.price); u.owned[k] = (u.owned[k] || 0) + s.count; tab = 'decor'; save();
   toast(`<b>🛍️ ${PRESETS[k].name} ${s.count > 1 ? s.count + '개를 ' : ''}샀어요!</b><br><span class="small">보관함 > 장식에서 꺼내 놓아요</span>`); refreshUI();
 }
 $('roadW').oninput = e => {
@@ -1532,8 +1544,8 @@ $('roadW').oninput = e => {
 };
 function setRoadTool(t) { roadTool = t; if (t) { terrainTool = null; selected = null; exitEdit(); closeItem(); } refreshUI(); }
 function buyRoad(id) {
-  const u = U(), r = ROADS[id]; if (u.roadTypes.includes(id) || u.coins < r.price) return;
-  u.coins -= r.price; u.roadTypes.push(id); save(); toast(`<b>🛍️ ${r.name}을(를) 샀어요!</b><br><span class="small">길 만들기에서 골라 쓸 수 있어요</span>`); refreshUI();
+  const u = U(), r = ROADS[id]; if (u.roadTypes.includes(id) || !canPay(u, r.price)) return;
+  pay(u, r.price); u.roadTypes.push(id); save(); toast(`<b>🛍️ ${r.name}을(를) 샀어요!</b><br><span class="small">길 만들기에서 골라 쓸 수 있어요</span>`); refreshUI();
 }
 let roadW = 0.5, curStroke = null;
 const distSeg = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l)) : 0; return Math.hypot(px - a[0] - t * dx, pz - a[1] - t * dz); };
@@ -1568,7 +1580,7 @@ function renderMissions() {
   const u = U(); u.missions = u.missions || {}; let gained = 0;
   if (u.streak && u.streak.n > (u.streakBest || 0)) u.streakBest = u.streak.n;
   for (const m of MISSIONS) if (!u.missions[m.id] && m.now(u) >= m.goal) { u.missions[m.id] = true; u.coins += m.coin; gained += m.coin; toast(`<b>🗓️ 미션 달성! ${esc(m.t)}</b><br><span class="small">🪙 +${m.coin} 코인</span>`); }
-  if (gained) { save(); $('coins') && ($('coins').textContent = '🪙 ' + u.coins); }
+  if (gained) { save(); $('coins') && ($('coins').textContent = '🪙 ' + coinText(u)); }
   $('missions').innerHTML = MISSIONS.map(m => { const n = Math.min(m.goal, m.now(u)), done = !!u.missions[m.id];
     return `<div class="small" style="margin:3px 0;${done ? 'color:#2f9e8f' : ''}">${done ? '✅' : '⬜'} ${m.t} <b>${n}/${m.goal}</b> <span style="opacity:.7">🪙${m.coin}</span></div>`; }).join('');
 }
@@ -1580,7 +1592,7 @@ const dnum = s => Date.parse(s + 'T00:00:00Z') / 864e5;
 function updateHud() {
   if (viewMode || !$('hud')) return; const u = U(), cur = LV[u.lv - 1], nxt = LV[u.lv], t = ymd(new Date()), days = u.items.map(dayOf).filter(Boolean).sort();
   $('hudLvB').textContent = 'Lv.' + cur.lv; $('hudLvBar').style.width = (nxt ? Math.min(100, (u.collected - cur.need) / (nxt.need - cur.need) * 100) : 100) + '%'; $('hudLvT').textContent = nxt ? `${u.collected}/${nxt.need}` : 'MAX';
-  $('hudCoinN').textContent = u.coins;
+  $('hudCoinN').textContent = coinText(u);
   const regN = new Set(u.items.map(i => normRegion(i.region)).filter(Boolean)).size; $('hudDay').textContent = u.items.length ? `📍 ${u.items.length}곳 기록${regN ? ' · 지역 ' + regN : ''}` : '📍 첫 추억을 기다려요';
   const todayN = days.filter(d => d === t).length, s = u.streak, gap = s && s.last ? Math.round(dnum(t) - dnum(s.last)) : 99, alive = s && s.n && gap <= 2;
   $('hudStreak').textContent = alive ? `🔥 ${s.n}일 연속` : '🔥 0일'; $('hudStreak').classList.toggle('warn', !!alive && gap >= 1 && !todayN);
@@ -1662,10 +1674,10 @@ const brushRing = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 56), new THREE.
 brushRing.rotation.x = -Math.PI / 2; brushRing.visible = false; brushRing.renderOrder = 998; scene.add(brushRing);
 function renderTerrain() {
   const b = $('terrBox'); b.innerHTML = '';
-  [['raise', '⛰️ 올리기'], ['lower', '🕳️ 낮추기'], ['smooth', '〰️ 고르게']].forEach(([id, label]) => {
-    const x = document.createElement('button'); x.className = terrainTool === id ? 'on' : ''; x.textContent = label; x.onclick = () => setTerrainTool(terrainTool === id ? null : id); b.appendChild(x);
+  [['raise', '⛰️', '올리기'], ['lower', '🕳️', '낮추기'], ['smooth', '〰️', '고르게']].forEach(([id, ic, label]) => {
+    const x = document.createElement('button'); x.className = 'it hcard' + (terrainTool === id ? ' on' : ''); x.innerHTML = `<span class="ic">${ic}</span><span class="nm">${label}</span>`; x.onclick = () => setTerrainTool(terrainTool === id ? null : id); b.appendChild(x);
   });
-  const f = document.createElement('button'); f.className = 'pink'; f.textContent = '🧹 모두 평평하게'; f.onclick = flattenAll; b.appendChild(f);
+  const f = document.createElement('button'); f.className = 'it hcard pink'; f.innerHTML = '<span class="ic">🧹</span><span class="nm">모두 평평하게</span>'; f.onclick = flattenAll; b.appendChild(f);
 }
 function setTerrainTool(t) { terrainTool = t; if (t) { selected = selectedItem = moving = roadTool = null; exitEdit(); closeItem(); } else brushRing.visible = false; refreshUI(); }
 function flattenAll() {
@@ -1734,6 +1746,12 @@ function renderPop() {
       </div>
       ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
   }
+  if (NO_MEMO.has(key) && !d.itemId) {                                   // 꾸미기 소품: 이름 + 색 바꾸기·보관만
+    pop.innerHTML = `<div class="pb"><div class="pt">${ICON[key] || ''} ${esc(PRESETS[key].name)}</div><div class="small" style="margin-top:2px">꾸미기 소품${d.auto ? ' · 마을이 저절로 놓았어요' : ''}</div></div>
+      ${viewMode ? '' : `<div class="bar2">${V ? `<button data-act="palette" title="색 바꾸기">🎨<small>변경</small></button>` : ''}<button data-act="store" title="보관함에 넣기">📦<small>보관</small></button></div>`}
+      ${V && showSw ? `<div class="sw">${V[1].map(c => `<i data-act="sw" data-c="${c}" style="background:${c}"></i>`).join('')}<button data-act="swreset">원래대로</button></div>` : ''}`;
+    return;
+  }
   if (editing && draft && draft.nameOnly) {                              // 오름 이름 짓기: 이름 칸 하나만 작게
     pop.innerHTML = `<div class="pb ed"><div class="pt">${ICON[key]} 이 오름의 이름을 지어 주세요</div>
       <input type="text" id="eName" maxlength="20" placeholder="예: 우리동네 오름" value="${esc(draft.name)}">
@@ -1778,7 +1796,7 @@ function dragScroll(el) {
   el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // 끌고 난 뒤에는 아이템이 눌리지 않게
   el.addEventListener('wheel', e => { if (el.scrollWidth <= el.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
 }
-['inv', 'shop', 'roadBox', 'terrBox'].forEach(id => { const el = document.getElementById(id); if (el) dragScroll(el); });
+['inv', 'shop', 'roadBox', 'terrBox', 'skyBox'].forEach(id => { const el = document.getElementById(id); if (el) dragScroll(el); });
 function closeItem() { openKey = null; editing = false; draft = null; $('pop').style.display = 'none'; updateRing(); }
 function updatePop() {
   const pop = $('pop');
@@ -2465,7 +2483,13 @@ function applySky(h) {
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   $('skyInfo').textContent = `🕒 ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${periodName(h)}${skyAuto ? ' (지금 시각)' : ' (미리보기)'}`;
 }
-const skyNow = () => applySky(skyAuto ? nowHour() : skyManual);
+const SKY_PRE = [['auto', '🕒', '지금 시각'], [5.6, '🌄', '새벽'], [8, '🌤️', '아침'], [13, '☀️', '한낮'], [18.4, '🌇', '노을'], [20.3, '🌆', '저녁'], [23.5, '🌙', '한밤']];
+function renderSkyBox() {                                              // 하늘도 다른 줄처럼 카드를 옆으로 넘기며 골라요
+  const b = $('skyBox'), key = skyAuto ? 'auto' : String(skyManual); if (!b || (b.dataset.k === key && b.children.length)) return; b.dataset.k = key; b.innerHTML = '';   // 바뀔 때만 다시 그려요
+  SKY_PRE.forEach(([h, ic, nm]) => { const x = document.createElement('button'); x.className = 'it hcard' + ((h === 'auto' ? skyAuto : !skyAuto && Math.abs(skyManual - h) < 0.01) ? ' on' : ''); x.innerHTML = `<span class="ic">${ic}</span><span class="nm">${nm}</span>`;
+    x.onclick = () => { skyAuto = h === 'auto'; $('skyAuto').checked = skyAuto; $('skyHour').disabled = skyAuto; if (!skyAuto) { skyManual = h; $('skyHour').value = h; } skyNow(); }; b.appendChild(x); });
+}
+const skyNow = () => { applySky(skyAuto ? nowHour() : skyManual); renderSkyBox(); };
 $('skyAuto').onchange = e => { skyAuto = e.target.checked; $('skyHour').disabled = skyAuto; if (!skyAuto) { skyManual = nowHour(); $('skyHour').value = skyManual; } skyNow(); };
 $('skyHour').oninput = e => { skyManual = +e.target.value; skyNow(); };
 
