@@ -51,6 +51,21 @@ function publicView(rec) {
   return { ...rec, data: d };
 }
 
+/* ===== 대화: 실시간 말풍선 채팅(메모리에만, 잠깐 머물러요) + 방명록(파일에 남아요) =====
+   방 = 공유 번호. 공유를 켠 섬에서만 대화할 수 있어요 (주인은 열쇠로, 손님은 공유 번호로 들어와요) */
+const GUEST = path.join(DIR, '_guest'); fs.mkdirSync(GUEST, { recursive: true });
+const CID_RE = /^[a-z0-9]{8,16}$/;
+const clean = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const rooms = new Map();                                                   // 공유번호 → { people: Map(cid → {who,x,z,look,ts}), msgs: [{n,cid,who,text,ts}], seq }
+const room = id => rooms.get(id) || rooms.set(id, { people: new Map(), msgs: [], seq: 0 }).get(id);
+const STALE = 12000, KEEP_MSG = 10 * 60000;
+setInterval(() => { const now = Date.now(); for (const [id, r] of rooms) { for (const [c, p] of r.people) if (now - p.ts > STALE) r.people.delete(c); r.msgs = r.msgs.filter(m => now - m.ts < KEEP_MSG); if (!r.people.size && !r.msgs.length) rooms.delete(id); } }, 5000).unref();
+const lookOf = l => { const o = {}; if (l && typeof l === 'object') for (const k of ['base', 'tone', 'skin', 'hair', 'face', 'head', 'body', 'hand']) if (typeof l[k] === 'string') o[k] = l[k].slice(0, 16); return o; };
+const guestFile = key => path.join(GUEST, key + '.json');
+const readGuest = key => { try { return JSON.parse(fs.readFileSync(guestFile(key), 'utf8')); } catch { return []; } };
+const writeGuest = (key, a) => { fs.writeFileSync(guestFile(key) + '.tmp', JSON.stringify(a)); fs.renameSync(guestFile(key) + '.tmp', guestFile(key)); };
+const roomKey = (id, key) => { const s = readShares(); if (ID_RE.test(id || '') && s[id]) return { id, key: s[id] }; if (KEY_RE.test(key || '')) { const i = Object.keys(s).find(k => s[k] === key); if (i) return { id: i, key }; } return null; };
+
 http.createServer(async (req, res) => {
   const origin = req.headers.origin, url = new URL(req.url, 'http://x');
   const okOrigin = !origin || ORIGINS.includes(origin) || (HOST !== '127.0.0.1' && LAN_ORIGIN.test(origin));
@@ -94,6 +109,32 @@ http.createServer(async (req, res) => {
       const id = url.searchParams.get('id') || ''; if (!ID_RE.test(id)) return send(400, { error: '공유 번호가 잘못됐어요' });
       const key = readShares()[id]; const rec = key && loadIsland(key); if (!rec) return send(404, { error: '공유가 꺼졌거나 없는 섬이에요' });
       return send(200, publicView(rec));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/room') {                      // 실시간 대화: 내 자리·모습을 알리고(+할 말), 같은 섬 사람들과 새 말을 받아요
+      const b = await readBody(req), rk = roomKey(b.id, b.key); if (!rk) return send(404, { error: '공유를 켠 섬에서만 대화할 수 있어요' });
+      if (!CID_RE.test(b.cid || '')) return send(400, { error: '잘못된 요청' });
+      const r = room(rk.id), now = Date.now(), who = clean(b.who, 20) || '손님', owner = !!(b.key && rk.key === b.key);
+      if (b.leave) { r.people.delete(b.cid); return send(200, { ok: true }); }
+      r.people.set(b.cid, { who, owner, x: Number.isFinite(b.x) ? Math.max(-40, Math.min(40, b.x)) : null, z: Number.isFinite(b.z) ? Math.max(-40, Math.min(40, b.z)) : null, look: lookOf(b.look), ts: now });
+      if (r.people.size > 30) return send(429, { error: '지금 이 섬에 사람이 너무 많아요' });
+      const text = clean(b.text, 120);
+      if (text) { r.msgs.push({ n: ++r.seq, cid: b.cid, who, owner, text, ts: now }); if (r.msgs.length > 100) r.msgs.shift(); }
+      const since = Number(b.since) || 0;
+      return send(200, { id: rk.id, seq: r.seq, people: [...r.people].filter(([, p]) => now - p.ts < STALE).map(([cid, p]) => ({ cid, ...p, ts: undefined })), msgs: r.msgs.filter(m => m.n > since).slice(-40) });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/guest') {                      // 방명록 읽기 (손님은 공유 번호로, 주인은 열쇠로)
+      const rk = roomKey(url.searchParams.get('id'), url.searchParams.get('key')); if (!rk) return send(404, { error: '공유를 켠 섬에만 방명록이 있어요' });
+      return send(200, { notes: readGuest(rk.key).slice(-100).reverse() });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/guest') {                     // 방명록 남기기
+      const b = await readBody(req), rk = roomKey(b.id, null); if (!rk) return send(404, { error: '공유를 켠 섬에만 방명록을 남길 수 있어요' });
+      const text = clean(b.text, 200); if (!text) return send(400, { error: '남길 말을 적어 주세요' });
+      const a = readGuest(rk.key); a.push({ n: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), who: clean(b.who, 20) || '손님', text, ts: Date.now() }); writeGuest(rk.key, a.slice(-300));
+      return send(200, { ok: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/guest/del') {                 // 방명록 지우기 (주인만)
+      const b = await readBody(req); if (!KEY_RE.test(b.key || '')) return send(400, { error: '열쇠가 잘못됐어요' });
+      writeGuest(b.key, readGuest(b.key).filter(x => x.n !== b.n)); return send(200, { ok: true });
     }
     return send(404, { error: '없는 주소예요' });
   } catch (e) { return send(400, { error: e.message || '오류' }); }

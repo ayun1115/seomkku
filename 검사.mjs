@@ -53,6 +53,16 @@ try {
   const lst = (await get('/api/list')).j.islands; lst.length === 1 && lst[0].photos === 1 ? ok('목록 공개를 고르면 목록에 나옴 (숨긴 장소는 세지 않음)') : bad('섬 목록');
   const v3 = (await get('/api/shared?id=' + id)).j.data; v3.items.length === 1 && !Object.keys(v3.tiles).length ? ok('"공유 때 숨기기" 장소는 공개에서 빠짐') : bad('숨기기로 표시한 장소가 공개됨');
   JSON.stringify((await get('/api/list')).j).includes(key) ? bad('목록에 열쇠가 새어 나감') : ok('목록에 열쇠 없음');
+  // 대화: 실시간 말풍선 + 방명록
+  const r1 = await post('/api/room', { id, cid: 'guest0001', who: '손님', x: 1, z: 2, look: { face: 'curious' }, text: '안녕하세요', since: 0 });
+  r1.s === 200 && r1.j.msgs.length === 1 && r1.j.people.length === 1 ? ok('대화방: 손님이 말하기') : bad('대화방 말하기 ' + JSON.stringify(r1.j));
+  const r2 = await post('/api/room', { key, cid: 'owner0001', who: '주인', since: 0 });
+  r2.j.people.length === 2 && r2.j.people.some(p => p.owner) && r2.j.msgs[0].text === '안녕하세요' ? ok('대화방: 주인도 열쇠로 들어와 말을 받음') : bad('주인 대화방 ' + JSON.stringify(r2.j));
+  JSON.stringify(r2.j).includes(key) ? bad('대화방에 열쇠가 새어 나감') : ok('대화방에 열쇠 없음');
+  (await post('/api/room', { id: 'zzzzzzzzzz', cid: 'guest0001' })).s === 404 ? ok('공유 안 한 섬은 대화방 없음') : bad('없는 섬에 대화방이 열림');
+  (await post('/api/guest', { id, who: '손님', text: '또 올게요\u0000<b>' })).s === 200 ? ok('방명록 남기기') : bad('방명록 남기기');
+  const g1 = (await get('/api/guest?key=' + key)).j.notes; g1.length === 1 && !/\u0000/.test(g1[0].text) ? ok('주인이 방명록 읽기 (제어 문자 제거)') : bad('방명록 읽기 ' + JSON.stringify(g1));
+  await post('/api/guest/del', { key, n: g1[0].n }); (await get('/api/guest?id=' + id)).j.notes.length === 0 ? ok('주인이 방명록 지우기') : bad('방명록 지우기');
   await post('/api/unshare', { key }); (await get('/api/shared?id=' + id)).s === 404 ? ok('공유 끄면 404') : bad('공유를 꺼도 열림');
   const many = { items: Array.from({ length: 201 }, (_, i) => ({ key: 'k' + i })) };
   (await post('/api/island', { key: 'b'.repeat(32), name: 'x', data: many })).s === 400 ? ok('아이템 개수 제한') : bad('아이템 개수 제한 없음');
