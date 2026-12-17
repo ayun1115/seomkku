@@ -479,9 +479,9 @@ const POOL = ['photoCafe', 'kiosk', 'stoneHouse', 'lighthouse', 'oreum'];
 /* 제주 명소 지형: 그 장소를 기록(이름·지역·메모)하면 섬에 놓을 수 있는 지형을 하나 받아요 — 밖에 나가 기록한 곳이 섬의 풍경이 돼요 */
 const LANDMARK = [
   { k: 'hallasan', re: /한라산|백록담|영실|성판악|관음사|윗세오름/ }, { k: 'seongsan', re: /성산|일출봉/ }, { k: 'sanbang', re: /산방/ },
-  { k: 'yongmeori', re: /용머리/ }, { k: 'jusang', re: /주상절리|대포동|갯깍/ }, { k: 'waterfall', re: /폭포|정방|천지연|천제연|엉또|소정방/ }
+  { k: 'jusang', re: /주상절리|대포동|갯깍/ }, { k: 'waterfall', re: /폭포|정방|천지연|천제연|엉또|소정방/ }
 ];
-const BUILD = ['oreum', 'hallasan', 'seongsan', 'sanbang', 'yongmeori', 'jusang', 'waterfall'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
+const BUILD = ['oreum', 'hallasan', 'seongsan', 'sanbang', 'jusang', 'waterfall'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
 const DECOR = ['flower', 'camellia', 'canola', 'cherry', 'hydrangea', 'buckwheat', 'pinkMuhly', 'silverGrass', 'azalea', 'wall', 'hedge', 'bigTree', 'treeBench', 'p_well', 'p_lamp', 'p_jars', 'p_sign', 'p_mail', 'p_laundry', 'p_bench', 'p_bed', 'p_veggie', 'p_pond', 'p_pots', 'p_picket', 'p_topiary', ...Object.keys(NATURE), 'pony', 'cat', 'dog', 'chicken'];                // 장식은 직접 그린 꽃·유채·돌담, 자연 팩(CC0) 모델, 섬을 돌아다니는 동물이 있어요
 // 예전에 직접 그려 넣었던 장식은 없앴어요. 저장된 섬에서는 비슷한 자연 팩 장식으로 바꾸고, 대신할 게 없는 것은 치워요 (null)
 const NAT_MAP = { tree: 'n_citrus', palm: 'n_tree', bush: 'n_bush', rock: 'n_rock', mushroom: 'n_mushRed', fence: 'n_fence', pampas: 'n_grass',
@@ -495,7 +495,7 @@ const GIFT_V3 = { n_pine: 3, n_citrus: 2, n_tree: 2, n_bushBlue: 2, n_bushRed: 2
 // 상점에서 코인으로 사는 장식 (한 번에 count개)
 const DECOR_SHOP = { flower: { price: 6, count: 4 }, canola: { price: 10, count: 3 }, camellia: { price: 8, count: 3 }, cherry: { price: 30, count: 1 }, hydrangea: { price: 8, count: 3 }, buckwheat: { price: 10, count: 3 }, pinkMuhly: { price: 10, count: 3 }, silverGrass: { price: 6, count: 4 }, azalea: { price: 8, count: 3 }, wall: { price: 12, count: 4 }, hedge: { price: 8, count: 6 }, bigTree: { price: 60, count: 1 }, treeBench: { price: 30, count: 1 }, p_well: { price: 25, count: 1 }, p_lamp: { price: 10, count: 3 }, p_jars: { price: 12, count: 2 }, p_sign: { price: 6, count: 2 }, p_mail: { price: 6, count: 2 }, p_laundry: { price: 8, count: 2 }, p_bench: { price: 8, count: 2 }, p_bed: { price: 10, count: 2 }, p_veggie: { price: 10, count: 1 }, p_pond: { price: 18, count: 1 }, p_pots: { price: 6, count: 3 }, p_picket: { price: 6, count: 6 }, p_topiary: { price: 6, count: 4 }, pony: { price: 40, count: 1 }, chicken: { price: 12, count: 3 }, cat: { price: 18, count: 2 }, dog: { price: 22, count: 2 },
   ...Object.fromEntries(Object.entries(NAT_SHOP).map(([k, [price, count]]) => [k, { price, count }])) };
-const ICON = { seongsan: '🌄', sanbang: '⛰️', yongmeori: '🐉', jusang: '🪨', waterfall: '💦', flower: '💐', camellia: '🌺', canola: '🌼', cherry: '🌸', hydrangea: '💠', buckwheat: '🤍', pinkMuhly: '🩷', silverGrass: '🌾', azalea: '💮', wall: '🧱', hedge: '🟩', bigTree: '🌳', treeBench: '🪑', p_well: '⛲', p_lamp: '🏮', p_jars: '🏺', p_sign: '🪧', p_mail: '📮', p_laundry: '👕', p_bench: '🪑', p_bed: '🌷', p_veggie: '🥬', p_pond: '🪷', p_pots: '🪴', p_picket: '🤍', p_topiary: '🌲', cat: '🐱', dog: '🐶', chicken: '🐔', pony: '🐴', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️',
+const ICON = { seongsan: '🌄', sanbang: '⛰️', jusang: '🪨', waterfall: '💦', flower: '💐', camellia: '🌺', canola: '🌼', cherry: '🌸', hydrangea: '💠', buckwheat: '🤍', pinkMuhly: '🩷', silverGrass: '🌾', azalea: '💮', wall: '🧱', hedge: '🟩', bigTree: '🌳', treeBench: '🪑', p_well: '⛲', p_lamp: '🏮', p_jars: '🏺', p_sign: '🪧', p_mail: '📮', p_laundry: '👕', p_bench: '🪑', p_bed: '🌷', p_veggie: '🥬', p_pond: '🪷', p_pots: '🪴', p_picket: '🤍', p_topiary: '🌲', cat: '🐱', dog: '🐶', chicken: '🐔', pony: '🐴', photoCafe: '☕', kiosk: '🏪', stoneHouse: '🏠', lighthouse: '🗼', oreum: '⛰️', hallasan: '🏔️',
                ...Object.fromEntries(Object.entries(NATURE).map(([k, v]) => [k, v[2]])) };
 // 데모용 샘플 사진 (테스트사진 폴더의 사진). 실제 서비스에서는 사용자가 찍은 사진이 들어가요.
 const SAMPLE = {
