@@ -537,7 +537,7 @@
 
   <div class="card" id="invCard">
     <h2>🎒 보관함</h2>
-    <div class="tabs"><button id="tabBuild" class="on">건축</button><button id="tabDecor">장식</button><button id="autoBtn" title="추억 건물을 놓을 때 보관함 장식으로 마당을 자동으로 꾸밀지">🌿 자동 꾸미기</button></div>
+    <div class="tabs"><button id="tabBuild" class="on">건축</button><button id="tabMount">산·오름</button><button id="tabDecor">장식</button><button id="autoBtn" title="추억 건물을 놓을 때 보관함 장식으로 마당을 자동으로 꾸밀지">🌿 자동 꾸미기</button></div>
     <div id="inv"></div>
     <div class="small" style="margin-top:8px">아이템을 고르고 빈 칸을 누르면 놓여요. 작은 장식은 한 칸에 여러 개 놓을 수 있어요. 놓인 아이템은 눌러서 사진을 보고, <b>꾹 누르면</b> 나타나는 화살표로 옮기고 고리를 돌려 회전하고 손잡이로 크기를 바꿔요.</div>
   </div>
@@ -653,6 +653,7 @@ const LANDMARK = [
   { k: 'jusang', re: /주상절리|대포동|갯깍/ }, { k: 'waterfall', re: /폭포|정방|천지연|천제연|엉또|소정방/ }
 ];
 const BUILD = ['oreum', 'hallasan', 'seongsan', 'sanbang', 'jusang', 'waterfall'];                                   // 개수로 세는 기본·보상 건축물 (사진 아이템은 따로 한 개씩)
+const MOUNT = ['oreum', 'hallasan', 'seongsan', 'sanbang', 'n_hills'];                                       // 산·오름은 보관함에서 따로 모아 보여요
 const DECOR = ['flower', 'camellia', 'canola', 'cherry', 'hydrangea', 'buckwheat', 'pinkMuhly', 'silverGrass', 'azalea', 'wall', 'hedge', 'bigTree', 'treeBench', 'p_well', 'p_lamp', 'p_jars', 'p_sign', 'p_mail', 'p_laundry', 'p_bench', 'p_bed', 'p_veggie', 'p_pond', 'p_pots', 'p_picket', 'p_topiary', ...Object.keys(NATURE), 'pony', 'cat', 'dog', 'chicken'];                // 장식은 직접 그린 꽃·유채·돌담, 자연 팩(CC0) 모델, 섬을 돌아다니는 동물이 있어요
 // 예전에 직접 그려 넣었던 장식은 없앴어요. 저장된 섬에서는 비슷한 자연 팩 장식으로 바꾸고, 대신할 게 없는 것은 치워요 (null)
 const NAT_MAP = { tree: 'n_citrus', palm: 'n_tree', bush: 'n_bush', rock: 'n_rock', mushroom: 'n_mushRed', fence: 'n_fence', pampas: 'n_grass',
@@ -1026,13 +1027,13 @@ function roadTex(t) {
   }
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; return (ROAD_TEX[t] = tx);
 }
-const tmat = (t, L = 0) => roadMats['T' + t + '|' + L] || (roadMats['T' + t + '|' + L] = new THREE.MeshStandardMaterial({ map: roadTex(t), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 - L * 3 }));
+const tmat = (t, L = 0, back = 0) => roadMats['T' + t + '|' + L + '|' + back] || (roadMats['T' + t + '|' + L + '|' + back] = new THREE.MeshStandardMaterial({ map: roadTex(t), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 - L * 3 + back }));   // back: 같은 길의 둥근 판은 띠 바로 밑에 (띠와 번갈아 깜빡이지 않게)
 const UPV = new THREE.Vector3(0, 1, 0);
 function groundTilt(x, z) {                                            // 그 자리 땅 기울기만큼 세운 방향 (돌판·나무판을 땅에 딱 붙여 눕혀요)
   const e = 0.05, dx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), dz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
   return new THREE.Quaternion().setFromUnitVectors(UPV, new THREE.Vector3(-dx, 1, -dz).normalize());
 }
-function ribbon(S, w, y, color, P, L = 0, tex = null) {                                   // S: 곡선 위의 점들 → 폭 w의 띠 (P: 계단 높이)
+function ribbon(S, w, y, color, P, L = 0, tex = null, cut = null) {   // cut(x,z): 위층 길 밑에 숨는 자리면 그 삼각형은 그리지 않아요                                   // S: 곡선 위의 점들 → 폭 w의 띠 (P: 계단 높이)
   const pos = [], idx = [], nor = [], uv = [], NW = 6, R = NW + 1; let dist = 0;                        // 폭 방향으로도 4칸 나눠 땅 굴곡을 따라 휘어요 (비탈·절벽 어깨에서 풀이 길 위로 비치지 않게)
   S.forEach((p, k) => {
     const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)];
@@ -1046,6 +1047,8 @@ function ribbon(S, w, y, color, P, L = 0, tex = null) {                         
   const area = (a, b, d) => (pos[b * 3] - pos[a * 3]) * (pos[d * 3 + 2] - pos[a * 3 + 2]) - (pos[b * 3 + 2] - pos[a * 3 + 2]) * (pos[d * 3] - pos[a * 3]);
   let sg = 0; for (let t = 0; t < idx.length; t += 3) sg += Math.sign(area(idx[t], idx[t + 1], idx[t + 2]));
   for (let t = idx.length - 3; t >= 0; t -= 3) if (Math.sign(area(idx[t], idx[t + 1], idx[t + 2])) !== Math.sign(sg)) idx.splice(t, 3);
+  if (cut) for (let t = idx.length - 3; t >= 0; t -= 3) { const [a, b, d] = [idx[t], idx[t + 1], idx[t + 2]]; if (cut((pos[a * 3] + pos[b * 3] + pos[d * 3]) / 3, (pos[a * 3 + 2] + pos[b * 3 + 2] + pos[d * 3 + 2]) / 3)) idx.splice(t, 3); }
+  if (!idx.length) return;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.Mesh(g, tex ? tmat(tex, L) : rmat(color, L)); m.receiveShadow = true; roadG.add(m);
@@ -1072,13 +1075,15 @@ function paintRoads() {
     return false;
   });
   roads.forEach((r, ri) => {
-    const R = ROADS[r.t]; if (!R || !G[ri]) return; const w = r.w, PP = G[ri].PP, P0 = PP[0], L = Math.min(12, rank[ri] + 1), BY = 0.072 + L * 0.0004;
+    const R = ROADS[r.t]; if (!R || !G[ri]) return; const w = r.w, PP = G[ri].PP, P0 = PP[0], L = Math.min(12, rank[ri] + 1), BY = 0.072 + L * 0.0008, cut = (x, z) => under(ri, x, z, -0.03);
     const dark = R.edge || new THREE.Color(R.color).lerp(new THREE.Color('#a4dc84'), 0.45).getStyle();   // 가장자리는 잔디와 섞인 색 → 길이 땅에 스며들어 보여요
-    const cap = (p, rad, y, c, LL = 0, tex = null) => {                // 둥근 판: 땅 굴곡을 따라 휘어요 (비탈에서 띠 아래로 묻히지 않게)
+    const cap = (p, rad, y, c, LL = 0, tex = null, fr = null) => {     // 둥근 판: 땅 굴곡을 따라 휘어요 (비탈에서 띠 아래로 묻히지 않게)
       const g = new THREE.RingGeometry(0.001, rad, 28, 3).rotateX(-Math.PI / 2), pos = g.attributes.position, uvA = g.attributes.uv;
-      for (let i = 0; i < pos.count; i++) { pos.setY(i, y + heightAt(p.x + pos.getX(i), p.z + pos.getZ(i))); uvA.setXY(i, (p.x + pos.getX(i)) / w, (p.z + pos.getZ(i)) / w); }
+      for (let i = 0; i < pos.count; i++) { const ox = pos.getX(i), oz = pos.getZ(i); pos.setY(i, y - (fr ? 0.003 : 0) + heightAt(p.x + ox, p.z + oz));
+        if (fr) uvA.setXY(i, 0.5 - (-ox * fr[1] + oz * fr[0]) / w, (fr[2] + ox * fr[0] + oz * fr[1]) / w); else uvA.setXY(i, (p.x + ox) / w, (p.z + oz) / w); }   // 길 띠와 같은 방향·같은 줄로 무늬를 이어요
+      if (S) { const I = g.index.array, keep = []; for (let t = 0; t < I.length; t += 3) { const cx = p.x + (pos.getX(I[t]) + pos.getX(I[t + 1]) + pos.getX(I[t + 2])) / 3, cz = p.z + (pos.getZ(I[t]) + pos.getZ(I[t + 1]) + pos.getZ(I[t + 2])) / 3; if (!cut(cx, cz)) keep.push(I[t], I[t + 1], I[t + 2]); } if (!keep.length) return; g.setIndex(keep); }   // 위층 길 밑에 숨는 부분은 빼요
       g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) for (let i = 0; i < pos.count; i++) g.attributes.normal.setXYZ(i, -g.attributes.normal.getX(i), -g.attributes.normal.getY(i), -g.attributes.normal.getZ(i));
-      const m = new THREE.Mesh(g, tex ? tmat(tex, LL) : rmat(c, LL)); m.position.set(p.x, 0, p.z); m.receiveShadow = true; roadG.add(m);
+      const m = new THREE.Mesh(g, tex ? tmat(tex, LL, fr ? 1 : 0) : rmat(c, LL)); m.position.set(p.x, 0, p.z); m.receiveShadow = true; roadG.add(m);
     };
     const S = G[ri].S;
     const ends = S ? [S[0], S[S.length - 1]] : [P0];
@@ -1086,14 +1091,16 @@ function paintRoads() {
     if (S) {                                                           // 절벽을 넘는 곳: 길 높이가 너무 가파르게 바뀌지 않게 아래쪽으로 비탈을 내밀고, 그 자리에 돌계단
       P = null;                                                        // 길은 언덕·절벽 어디서나 땅을 따라 그대로 깔아요 (계단 블록이 튀어나와 지저분해 보여서 뺐어요)
       const TX = r.t === 'pave' || r.t === 'plank' ? r.t : null;
-      ribbon(S, w + 0.05, 0.066, dark, P); ribbon(S, w, BY, R.color, P, L, TX);
+      ribbon(S, w + 0.05, 0.066, dark, P, 0, null, cut); ribbon(S, w, BY, R.color, P, L, TX, cut);
     }
-    const TXc = S && (r.t === 'pave' || r.t === 'plank') ? r.t : null;
-    ends.forEach(p => { if (S) cap(p, w / 2 + 0.025, 0.066, dark); cap(p, w / 2, BY, R.color, L, TXc); });
+    const TXc = S && (r.t === 'pave' || r.t === 'plank') ? r.t : null, D = [0];
+    if (S) for (let k = 1; k < S.length; k++) D.push(D[k - 1] + S[k].distanceTo(S[k - 1]));
+    const frame = k => { const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)]; let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l, D[k]]; };   // 그 점에서 길 띠의 무늬 방향
+    ends.forEach((p, e) => { if (S) cap(p, w / 2 + 0.025, 0.066, dark); cap(p, w / 2, BY, R.color, L, TXc, S ? frame(e ? S.length - 1 : 0) : null); });
     if (S) {                                                           // 급하게 꺾인 곳: 띠 안쪽이 접혀 생기는 들쭉날쭉한 틈을 둥근 판으로 메워요
       const sharp = new Set();
       for (let k = 1; k < S.length - 1; k++) { const a1 = Math.atan2(S[k].z - S[k - 1].z, S[k].x - S[k - 1].x), a2 = Math.atan2(S[k + 1].z - S[k].z, S[k + 1].x - S[k].x); let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d; if (d * w / 2 > S[k].distanceTo(S[k - 1]) * 0.6) for (let q = -3; q <= 3; q++) sharp.add(Math.max(0, Math.min(S.length - 1, k + q))); }
-      sharp.forEach(k => { if (P && P[k] > heightAt(S[k].x, S[k].z) + 0.005) return; cap(S[k], w / 2 + 0.025, 0.066, dark); cap(S[k], w / 2, BY, R.color, L, TXc); });
+      sharp.forEach(k => { if (P && P[k] > heightAt(S[k].x, S[k].z) + 0.005) return; cap(S[k], w / 2 + 0.025, 0.066, dark); cap(S[k], w / 2, BY, R.color, L, TXc, frame(k)); });
     }   // 점 하나짜리 둥근 마당은 테두리 없이 (겹친 원끼리 줄무늬가 비쳐 보여서)
     // 무늬: 길 위에 놓이는 작은 장식들 (인스턴싱)
     const pts = S || [P0], items = [], sd = n => { const v = Math.sin((ri * 97 + n) * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -1757,8 +1764,9 @@ function renderLevel() {
 }
 let invQ = '';
 function renderInv() {
-  $('tabBuild').className = tab === 'build' ? 'on' : ''; $('tabDecor').className = tab === 'decor' ? 'on' : ''; $('autoBtn').className = autoOn() ? 'on' : '';
-  const list = (tab === 'build' ? BUILD : DECOR).filter(k => (U().owned[k] || 0) > 0 && (!invQ || PRESETS[k].name.toLowerCase().includes(invQ))), items = (tab === 'build' ? U().items : []).filter(it => !invQ || (it.name + ' ' + (it.region || '') + ' ' + (it.line || '')).toLowerCase().includes(invQ));
+  $('tabBuild').className = tab === 'build' ? 'on' : ''; $('tabMount').className = tab === 'mount' ? 'on' : ''; $('tabDecor').className = tab === 'decor' ? 'on' : ''; $('autoBtn').className = autoOn() ? 'on' : '';
+  const src = tab === 'mount' ? MOUNT : (tab === 'build' ? BUILD : DECOR).filter(k => !MOUNT.includes(k));   // 산·오름 칸 / 건축 칸 / 장식 칸
+  const list = src.filter(k => (U().owned[k] || 0) > 0 && (!invQ || PRESETS[k].name.toLowerCase().includes(invQ))), items = (tab === 'decor' ? [] : U().items.filter(it => (tab === 'mount') === MOUNT.includes(it.preset))).filter(it => !invQ || (it.name + ' ' + (it.region || '') + ' ' + (it.line || '')).toLowerCase().includes(invQ));
   $('inv').innerHTML = (list.length || items.length) ? '' : '<div class="small">아직 없어요. 사진으로 아이템을 만들어 보세요!</div>';
   items.slice().reverse().forEach(it => {                              // 📷 사진 아이템: 사진 한 장에 딱 하나
     const on = Object.values(U().tiles).some(t => t.itemId === it.id), b = document.createElement('button');
@@ -1817,7 +1825,7 @@ function renderRoads() {
 }
 function buyDecor(k) {
   const u = U(), s = DECOR_SHOP[k]; if (!canPay(u, s.price)) return;
-  pay(u, s.price); u.owned[k] = (u.owned[k] || 0) + s.count; tab = 'decor'; save();
+  pay(u, s.price); u.owned[k] = (u.owned[k] || 0) + s.count; tab = MOUNT.includes(k) ? 'mount' : 'decor'; save();
   toast(`<b>🛍️ ${PRESETS[k].name} ${s.count > 1 ? s.count + '개를 ' : ''}샀어요!</b><br><span class="small">보관함 > 장식에서 꺼내 놓아요</span>`); refreshUI();
 }
 $('roadW').oninput = e => {
@@ -2186,8 +2194,8 @@ function gain(keys) {
   if (newLv > oldLv) {
     buildIsland(); rebuild();
     toast(`<b>🎉 Lv.${newLv} ${LV[newLv - 1].icon} ${LV[newLv - 1].name}!</b><br>${LV[newLv - 1].jeju ? '섬이 제주도 모양으로 바뀌었어요' : `섬이 ${sizeText(LV[newLv - 1])}으로 넓어졌어요`}<br><span class="small">🎁 ${Object.entries(got).map(([k, n]) => `${PRESETS[k].name} ${n}개`).join(', ')}<br>🪙 코인 +${coinGot} · 상점에서 새 길을 사 보세요${lmText ? "<br>" + lmText : ""}</span>`);
-    if (Object.keys(got).some(k => DECOR.includes(k))) tab = 'decor';
-  } else if (lmGot.length) { toast(`<b>${lmText}</b><br><span class="small">🏗️ 꾸미기 → 건물에서 섬에 놓을 수 있어요</span>`); tab = 'build'; }
+    if (Object.keys(got).some(k => DECOR.includes(k) && !MOUNT.includes(k))) tab = 'decor'; else if (Object.keys(got).some(k => MOUNT.includes(k))) tab = 'mount';
+  } else if (lmGot.length) { toast(`<b>${lmText}</b><br><span class="small">🏗️ 꾸미기 → ${lmGot.some(k => MOUNT.includes(k)) ? '산·오름' : '건축'}에서 섬에 놓을 수 있어요</span>`); tab = lmGot.some(k => MOUNT.includes(k)) ? 'mount' : 'build'; }
   else if (keys.length) toast(`<b>📷 ${keys.map(k => PRESETS[k].name).slice(0, 2).join(', ')}${keys.length > 2 ? ' 외' : ''}</b><br><span class="small">${keys.length}개를 모았어요</span>`);
   refreshUI();
 }
@@ -2221,7 +2229,7 @@ $('delIsland').onclick = async () => {
   delete db.users[old]; delete hist[old]; db.current = Object.keys(db.users)[0];
   save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🗑️ "${esc(old)}"을(를) 지웠어요</b><br><span class="small">지금은 "${esc(db.current)}" 섬이에요</span>`);
 };
-$('tabBuild').onclick = () => { tab = 'build'; renderInv(); }; $('tabDecor').onclick = () => { tab = 'decor'; renderInv(); };
+$('tabBuild').onclick = () => { tab = 'build'; renderInv(); }; $('tabMount').onclick = () => { tab = 'mount'; renderInv(); }; $('tabDecor').onclick = () => { tab = 'decor'; renderInv(); };
 $('autoBtn').onclick = () => { U().autoDeco = !autoOn(); save(); renderInv();
   toast(autoOn() ? '<b>🌿 자동 꾸미기 켜짐</b><br><span class="small">추억 건물을 놓으면 보관함의 마당 장식으로 바로 꾸며요</span>' : '<b>🌿 자동 꾸미기 꺼짐</b><br><span class="small">추억 건물을 놓으면 건물만 놓여요 — 직접 꾸미거나 건물 창의 🌿 꾸미기를 눌러요</span>'); };
 $('reset').onclick = () => { db.users[db.current] = newUser(); save(); resetSel(); buildIsland(); rebuild(); refreshUI(); };
