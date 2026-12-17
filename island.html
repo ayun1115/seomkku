@@ -142,14 +142,16 @@
   body.viewing #undoBar, body.viewing #pop .bar2, body.viewing #pop .sw { display: none !important; }
   #syncCard input[type=text] { font-size: 12px; }
   #dismount { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 7; display: none; background: #fff; border: 2px solid var(--yellow); border-radius: 999px; padding: 9px 18px; font-size: 14px; box-shadow: 0 4px 14px rgba(120,80,20,.25); }
-  #chooser { position: absolute; display: none; z-index: 7; min-width: 170px; max-width: 240px; background: #fff; border: 2.5px solid var(--yellow); border-radius: 16px; padding: 6px; box-shadow: 0 12px 30px rgba(60, 40, 10, .25); }
+  #chooser { position: absolute; display: none; z-index: 12; min-width: 170px; max-width: 240px; background: #fff; border: 2.5px solid var(--yellow); border-radius: 16px; padding: 6px; box-shadow: 0 12px 30px rgba(60, 40, 10, .25); }
   #chooser .ch { font-size: 11.5px; color: #8a6d4a; padding: 2px 8px 5px; font-weight: 700; }
   #chooser button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: #fff8ea; border-radius: 11px; padding: 7px 9px; margin-top: 4px; font: inherit; font-size: 13.5px; cursor: pointer; }
   #chooser button:hover, #chooser button:focus-visible { background: #ffe3a8; outline: none; }
   #chooser button small { color: #9a8160; font-size: 11px; margin-left: auto; }
-  #pop { position: absolute; display: none; width: 262px; z-index: 6; background: #fff; border-radius: 22px; border: 2.5px solid var(--yellow);
+  body.fpOn #recBubble { display: none !important; }   /* 1인칭에서는 아래 말풍선이 방향 버튼을 가리지 않게 */
+  #pop { position: absolute; display: none; width: 262px; z-index: 12; background: #fff; border-radius: 22px; border: 2.5px solid var(--yellow);
          box-shadow: 0 14px 34px rgba(60, 40, 10, .22); transform: translate(-50%, -100%); margin-top: -10px; }
   #pop::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 18px; height: 18px; background: #fff; border-right: 2.5px solid var(--yellow); border-bottom: 2.5px solid var(--yellow); transform: translateX(-50%) rotate(45deg); border-radius: 0 0 5px 0; }
+  #pop.below { transform: translate(-50%, 0); margin-top: 10px; } #pop.below::after { bottom: auto; top: -11px; transform: translateX(-50%) rotate(225deg); }   /* 건물 아래에 뜰 때는 꼬리가 위로 */
   #pop .ph { height: 140px; border-radius: 19px 19px 0 0; overflow: hidden; background: #fdf1de; display: grid; place-items: center; text-align: center; color: var(--sub); font-size: 12px; }
   #pop .ph { position: relative; }
   #pop .ph img { width: 100%; height: 100%; object-fit: contain; display: block; }   /* 사진이 잘리지 않고 통째로 보여요 */
@@ -779,6 +781,15 @@ const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: false, enablePan: true, screenSpacePanning: false, zoomToCursor: true, maxPolarAngle: Math.PI * 0.485, zoomSpeed: 1.2 });
 controls.target.set(0, 0.4, 0);   // 관성 없이 손가락·마우스를 바로 따라와요
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+/* 손가락·마우스로 화면을 옮기는 동안은 '따라가기'가 화면을 캐릭터 쪽으로 되돌리지 않아요.
+   손을 뗐을 때 화면이 캐릭터에게서 멀어져 있으면 따라가기를 꺼요 (다시 켜려면 오른쪽 '따라가기') */
+let camHand = false, camT0 = null;
+controls.addEventListener('start', () => { camHand = true; camT0 = controls.target.clone(); });
+controls.addEventListener('end', () => {
+  camHand = false; const pd = U().player;
+  if (pd && pd.follow && camT0 && Math.hypot(controls.target.x - camT0.x, controls.target.z - camT0.z) > 0.4) { pd.follow = false; save(); renderPlayerCard(); toast('<b>📷 따라가기를 껐어요</b><br><span class="small">화면을 직접 옮겼어요 · 다시 켜려면 오른쪽 따라가기 버튼</span>'); }
+});   // 휴대폰: 한 손가락으로 끌면 섬을 옮기고, 두 손가락으로 벌리면 확대 · 같이 밀면 돌려요
 const hemi = new THREE.HemisphereLight('#fff7ea', '#bfe6d8', 1.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff0cf', 2.0); sun.castShadow = true;
 sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; scene.add(sun);
@@ -1180,7 +1191,7 @@ function makeItem(key, rot, opts, scale, seat) {                      // seat: �
   const h = new THREE.Group(); h.add(g); h.rotation.y = -rot * Math.PI / 4;                                       // 방향은 45도 단위 (대각선도 가능)
   // 꽃처럼 작은 아이템도 꾹 누르기 쉽게, 눈에 안 보이는 터치 영역을 칸 크기로 붙여요
   const sp = span(key), hb = new THREE.Mesh(new THREE.BoxGeometry(sp * 0.9, 0.5, sp * 0.9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-  hb.position.y = 0.25; h.add(hb);
+  hb.position.y = 0.25; hb.userData.hb = true; h.add(hb);
   const sc = scale || 1; h.scale.setScalar(sc); h.userData.h = size.y * s * sc; return h;
 }
 let spinners = [];
@@ -2128,10 +2139,15 @@ function updatePop() {
   const v = holder.position.clone(); v.y += (holder.userData.h || 0.6) + 0.1; v.project(camera);
   if (v.z > 1) { pop.style.display = 'none'; return; }
   pop.style.display = 'block';
-  const W = view.clientWidth, H = view.clientHeight;
+  const W = view.clientWidth, H = view.clientHeight, ph = pop.offsetHeight, hw = Math.min(140, pop.offsetWidth / 2 + 6);
   let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
-  x = Math.min(W - 140, Math.max(140, x)); y = Math.max(pop.offsetHeight + 12, Math.min(H - 20, y));
-  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  const b = holder.position.clone().project(camera), yb = (-b.y * 0.5 + 0.5) * H, TOP = 70, BOT = H - 96;   // 위 프로필 · 아래 버튼 줄은 피해서
+  let below = false;                                                   // 건물 위에 자리가 없으면 창을 건물 아래로 (건물을 가리지 않게)
+  if (y - ph - 12 < TOP && yb + 14 + ph <= BOT) below = true;
+  else if (y - ph - 12 < TOP && yb + 14 + ph > BOT) below = (BOT - yb) > (y - TOP);
+  x = Math.min(W - hw, Math.max(hw, x));
+  if (below) y = Math.min(Math.max(yb + 14, TOP), Math.max(TOP, H - ph - 12)); else y = Math.max(ph + 12, Math.min(H - 20, y));
+  pop.classList.toggle('below', below); pop.style.left = x + 'px'; pop.style.top = y + 'px';
 }
 function readPhoto(file) {
   return new Promise(res => {
@@ -2274,6 +2290,7 @@ function candidates(e) {
   return list.concat(near.sort((a, b) => a.dist - b.dist));
 }
 const chooser = $('chooser');
+const chooserOpen = () => chooser.style.display === 'block';
 function hideChooser() { chooser.style.display = 'none'; chooser.innerHTML = ''; if (!openKey) ring.visible = false; }
 function showChooser(e, cands) {
   const t = U().tiles, r = view.getBoundingClientRect();
@@ -2382,7 +2399,56 @@ function endRotate() {
 
 const LONG_PRESS = 380;
 let down = null;
+/* ---------- 휴대폰 터치: 걷기와 화면 옮기기가 주변 장식에 방해받지 않게 ----------
+   · 두 손가락이 닿으면 그 동작은 화면 조작이에요 (건물이 눌리거나 잡히지 않아요)
+   · 꾸미기 창이 닫혀 있을 때(놀기)는 건물·산·큰 나무·동물만 눌려요. 꽃·돌 같은 작은 장식은 건너뛰고 땅을 눌러 걸어가요
+   · 꾹 눌러 옮기기는 꾸미기 창이 열려 있거나, 한 번 눌러 정보 창을 연 그 아이템만 돼요 (화면을 옮기다 건물이 끌려가지 않게) */
+const fingers = new Set(); let multiTouch = false, downT = 0, lastTap = null;
+const isTouch = e => e.pointerType === 'touch';
+const buildOpen = () => document.body.classList.contains('dockOpen');
+const playMode = () => !buildOpen() && !selected && !editKey && !multi && !roadTool && !terrainTool && !viewMode;
+const tapTarget = d => !!d && (!isSmall(d.preset) || ANIMALS.has(d.preset));
+function touchPick(e) {                                                // 놀기 모드에서 누른 것: { key, point } 또는 null
+  const T = U().tiles, objs = itemsGroup.children.filter(h => tapTarget(T[h.userData.key])), r = cv.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+  for (const h of ray.intersectObjects(objs, true)) {
+    let o = h.object; while (o && o.userData.key === undefined) o = o.parent; if (!o) continue;
+    if (h.object.userData.hb && isSmall(T[o.userData.key].preset)) continue;          // 동물 둘레의 보이지 않는 칸은 건너뛰어요 (몸을 눌러야 해요)
+    return { key: o.userData.key, point: h.point };
+  }
+  const cx = e.clientX - r.left, cy = e.clientY - r.top, bb = new THREE.Box3(), v = new THREE.Vector3(); let best = null, bd = 1e9;   // 화면에서 작게 보이는 건물은 조금 빗나가도 잡아요
+  for (const h of objs) {
+    const d = T[h.userData.key]; if (ANIMALS.has(d.preset) || CLIMB.has(d.preset)) continue;
+    bb.setFromObject(h); if (bb.isEmpty()) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, behind = false;
+    for (let q = 0; q < 8; q++) { v.set(q & 1 ? bb.max.x : bb.min.x, q & 2 ? bb.max.y : bb.min.y, q & 4 ? bb.max.z : bb.min.z).project(camera); if (v.z > 1) behind = true;
+      const sx = (v.x * 0.5 + 0.5) * r.width, sy = (-v.y * 0.5 + 0.5) * r.height; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+    if (behind || x1 - x0 > 50 || y1 - y0 > 50) continue;
+    const m = 5; if (cx < x0 - m || cx > x1 + m || cy < y0 - m || cy > y1 + m) continue;
+    const dd = Math.hypot(cx - (x0 + x1) / 2, cy - (y0 + y1) / 2); if (dd < bd) { bd = dd; best = h.userData.key; }
+  }
+  return best !== null ? { key: best, point: null } : null;
+}
+function touchTap(e) {                                                 // 놀기 모드에서 톡 눌렀을 때
+  const t = touchPick(e), d = t && U().tiles[t.key], now = performance.now();
+  if (t && CLIMB.has(d.preset)) {                                      // 산·오름: 누르면 올라가고, 두 번 톡톡 누르면 정보
+    const again = lastTap && lastTap.key === t.key && now - lastTap.t < 420; lastTap = { key: t.key, t: now };
+    if (again) { lastTap = null; openItem(t.key); return; }
+    if (openKey) { closeItem(); refreshUI(); }
+    walkTo(t.point || groundPt(e)); if (!localStorage.getItem('seomkku_tipMount')) { localStorage.setItem('seomkku_tipMount', '1'); toast('<b>⛰️ 산을 누르면 걸어 올라가요</b><br><span class="small">산 이름과 사진은 두 번 톡톡 누르면 보여요</span>'); }
+    return;
+  }
+  lastTap = null;
+  const gp = !t && groundPt(e), ok = gp && occ()[`${Math.floor(gp.x)},${Math.floor(gp.z)}`];      // 건물 발밑 땅을 눌러도 그 건물
+  const k = t ? t.key : ok && tapTarget(U().tiles[ok]) && !CLIMB.has(U().tiles[ok].preset) ? ok : null;
+  if (k !== null) { openItem(k); setHint('📍 다시 꾹 누르면 옮길 수 있어요 · 빈 땅을 누르면 닫혀요'); return; }
+  if (openKey) { closeItem(); refreshUI(); }
+  walkTo(gp || groundPt(e));
+}
 cv.addEventListener('pointerdown', e => {
+  if (isTouch(e)) {
+    fingers.add(e.pointerId); downT = performance.now();
+    if (fingers.size > 1) { multiTouch = true; if (press) { clearTimeout(press.t); press = null; } down = null; if (fp.drag) fp.drag.sx = 1e9; if (!drag && !painting && !sculpting && !rotating && !scaling && !mdrag) return; }
+  }
   if (fp.on) { fp.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요
   if (multi && !selected && !roadTool && !terrainTool) { if (e.isPrimary !== false) multiDown(e); return; }   // ☑️ 여러 개 고르기
   down = [e.clientX, e.clientY];
@@ -2393,11 +2459,16 @@ cv.addEventListener('pointerdown', e => {
   }
   if (selected) return;
   const g = editKey ? pick(e, gizmo.children) : null;                  // 조작기가 건물보다 먼저 잡혀요
-  const u = g || pick(e, itemsGroup.children); if (!u) return;
+  let u = g || pick(e, itemsGroup.children);
+  if (!g && isTouch(e) && openKey !== null && openKey !== undefined && !buildOpen()) {   // 휴대폰: 정보 창을 연 건물은 앞에 꽃·나무가 있어도 꾹 눌러 잡을 수 있어요
+    const h = itemsGroup.children.find(c => c.userData.key === openKey); if (h && pick(e, [h])) u = h.userData;
+  }
+  if (!u) return;
   if (u.gizmo === 'ring') { startRotate(e); return; }
   if (u.gizmo === 'scale') { startScale(e); return; }
   if (u.gizmo === 'arrow' || (u.key !== undefined && u.key === editKey)) { press = { key: editKey, x: e.clientX, y: e.clientY, immediate: true }; return; }
-  if (u.key !== undefined) press = { key: u.key, x: e.clientX, y: e.clientY, t: setTimeout(() => longPress(u.key), LONG_PRESS) };
+  if (u.key !== undefined && isTouch(e) && !buildOpen() && openKey !== u.key) return;   // 휴대폰 놀기 모드: 처음 누른 건물은 잡히지 않아요 (화면 옮기기 우선)
+  if (u.key !== undefined) press = { key: u.key, x: e.clientX, y: e.clientY, touch: isTouch(e), t: setTimeout(() => longPress(u.key), isTouch(e) ? 480 : LONG_PRESS) };
 });
 function longPress(key) {                                              // 꾹 누르면 조작기가 나타나요
   if (viewMode) { press = null; return; }
@@ -2568,7 +2639,7 @@ addEventListener('pointermove', e => {
   if (mdrag) { multiMove(e); return; }
   if (fp.drag) { fp.yaw += (e.clientX - fp.drag.x) * 0.006; fp.pitch = Math.max(-1.2, Math.min(1.2, fp.pitch - (e.clientY - fp.drag.y) * 0.004)); fp.drag.x = e.clientX; fp.drag.y = e.clientY; return; }
   if (press) {
-    const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.immediate ? 6 : 7);
+    const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.immediate ? 6 : press.touch ? 10 : 7);
     if (far && press.immediate) { startDrag(press.key); }
     else if (far) { clearTimeout(press.t); press = null; }
   }
@@ -2604,7 +2675,9 @@ addEventListener('pointerup', e => {
   if (scaling) { endScale(); return; }
   if (drag) { endDrag(); return; }
   if (e.target !== cv || !down) { down = null; return; }
-  const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null; if (moved > 5) return;
+  const tch = isTouch(e), moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
+  if (moved > (tch ? 10 : 5) || (tch && (multiTouch || performance.now() - downT > 650))) return;   // 휴대폰: 손가락이 조금 흔들려도 톡, 오래 누르거나 두 손가락이면 화면 조작
+  if (tch && playMode() && !chooserOpen()) { touchTap(e); return; }
   const gh = editKey ? pick(e, gizmo.children) : null;
   if (gh) { if (gh.gizmo === 'arrow') nudge(gh.dir); return; }         // 화살표를 그냥 누르면 그 방향으로 아주 조금씩 움직여요 (끌면 칸 이동)
   if (selected && isSmall(selected)) {                                 // 작은 장식: 누른 자리 그대로, 연속으로 여러 개
@@ -2635,6 +2708,7 @@ addEventListener('pointerup', e => {
   } else { closeItem(); refreshUI(); if (u.tile) walkTo(groundPt(e)); }          // 빈 땅을 누르면 내 캐릭터가 걸어가요
 });
 
+['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, e => { if (!isTouch(e)) return; fingers.delete(e.pointerId); if (!fingers.size) multiTouch = false; }));
 function resize() {
   const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   composer.setPixelRatio(DPR); composer.setSize(w, h); tiltH.uniforms.h.value = 1.4 / w; tiltV.uniforms.v.value = 1.4 / h;
@@ -2777,13 +2851,13 @@ const EYE = 0.26;                                                       // 캐�
 function enterFP() {
   if (fp.on || !player.g) return;
   resetSel(); fp.saved = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov };
-  fp.on = true; fp.yaw = -player.dir; fp.pitch = -0.12; player.g.visible = false; goal.visible = false; brushRing.visible = false;
+  fp.on = true; document.body.classList.add('fpOn'); fp.yaw = -player.dir; fp.pitch = -0.12; player.g.visible = false; goal.visible = false; brushRing.visible = false;
   controls.enabled = false; camera.fov = 66; camera.near = 0.03; camera.updateProjectionMatrix();
   $('fpPad').style.display = 'grid'; $('pfp').textContent = '👁️ 1인칭 끄기'; $('pfp').className = 'on'; cv.style.cursor = 'grab';
   setHint('👁️ 끌어서 둘러보고, W A S D 나 아래 화살표로 걸어요 (Esc나 V로 나가기)'); refreshUI();
 }
 function exitFP() {
-  if (!fp.on) return; fp.on = false; fp.drag = null; keys.clear(); player.g.visible = true;
+  if (!fp.on) return; fp.on = false; document.body.classList.remove('fpOn'); fp.drag = null; keys.clear(); player.g.visible = true;
   camera.position.copy(fp.saved.pos); controls.target.copy(fp.saved.target); camera.fov = fp.saved.fov; camera.near = 0.1; camera.updateProjectionMatrix();
   controls.enabled = true; controls.update(); $('fpPad').style.display = 'none'; $('pfp').textContent = '👁️ 1인칭 보기'; $('pfp').className = ''; cv.style.cursor = ''; renderHint();
 }
@@ -2848,7 +2922,7 @@ function updatePlayer(dt, t) {
   });
   if (p.was && !moving) { pd.x = Math.round(p.x * 100) / 100; pd.z = Math.round(p.z * 100) / 100; save(); }   // 멈추면 위치를 저장해요
   p.was = moving;
-  if (pd.follow) { const T = controls.target, k = Math.min(1, dt * 3), dx = (p.x - T.x) * k, dz = (p.z - T.z) * k; T.x += dx; T.z += dz; camera.position.x += dx; camera.position.z += dz; }
+  if (pd.follow && !camHand) { const T = controls.target, k = Math.min(1, dt * 3), dx = (p.x - T.x) * k, dz = (p.z - T.z) * k; T.x += dx; T.z += dz; camera.position.x += dx; camera.position.z += dz; }
 }
 const moveKey = k => ({ w: 'f', W: 'f', ArrowUp: 'f', s: 'b', S: 'b', ArrowDown: 'b', a: 'l', A: 'l', ArrowLeft: 'l', d: 'r', D: 'r', ArrowRight: 'r' })[k];
 addEventListener('keyup', e => { const m = moveKey(e.key); if (m) keys.delete(m); });
