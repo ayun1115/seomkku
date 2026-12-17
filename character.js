@@ -276,7 +276,7 @@ export function makeCharacter(opts = {}) {
   const sc = s => stoneCol(c.tone, s), main = dol ? sc(1) : skin;
   let headY, hr, hatR, hatY, R, yMid, yNeck, yWaist;
   if (dol) {
-    /* 돌하르방 (사용자 조각 시안 1~5번): 콩 모양 몸통 + 큰 달걀 머리 + 말린 챙 돌 벙거지 + 납작한 귀 + 손가락 손 + 발가락 발 */
+    /* 돌하르방 (사용자 조각 시안 1~5번): 콩 모양 몸통 + 큰 달걀 머리 + 말린 챙 돌 벙거지 + 납작한 귀 + 둥근 손 + 둥근 발 */
     R = 0.25; yMid = 0.45; yNeck = 0.66; yWaist = 0.28; headY = 0.9; hr = 0.26;
     const prof = [[0, 0.19], [0.12, 0.2], [0.21, 0.24], [0.258, 0.31], [0.272, 0.4], [0.262, 0.48], [0.235, 0.55], [0.2, 0.61], [0.15, 0.66], [0.06, 0.7], [0, 0.705]].map(([r, y]) => new THREE.Vector2(r, y));
     g.add(at(lp(new THREE.LatheGeometry(prof, 18), sc(2), { amp: 0.014, seed: 2 }), 0, 0, 0, 0, 0, 0, [0.94, 1, 1]));
@@ -298,18 +298,15 @@ export function makeCharacter(opts = {}) {
     hatR = 0.285; hatY = 0.18;
     if (c.head !== 'none') head.add(headwear(c.head, 'dol', hatR, hatY, hr));
     g.userData.head = head;
-    [[0.105, 0], [-0.105, 1]].forEach(([z, ph]) => { const p = new THREE.Group(); p.position.set(0, 0.25, z); p.userData.leg = ph;   // 다리 + 발가락 홈이 있는 발
+    [[0.105, 0], [-0.105, 1]].forEach(([z, ph]) => { const p = new THREE.Group(); p.position.set(0, 0.25, z); p.userData.leg = ph;   // 다리 + 둥근 발
       p.add(at(lp(cyl(0.08, 0.085, 0.2, 9), sc(12 + ph), { amp: 0.014, seed: 12 + ph }), 0, -0.1, 0));
       p.add(at(lp(ball(1, 1), sc(14 + ph), { amp: 0.06, seed: 14 + ph }), 0.03, -0.205, 0, 0, 0, 0, [0.12, 0.05, 0.088]));
-      for (let t = 0; t < 4; t++) p.add(at(lp(ball(0.024, 0), sc(16 + t)), 0.13, -0.225, (t - 1.5) * 0.04, 0, 0, 0, [1.1, 0.8, 0.9]));   // 발가락
       g.add(p); legs.push(p); });
     [[0.24, 1, 1], [-0.24, 0, -1]].forEach(([z, ph, s]) => { const p = new THREE.Group(); p.position.set(0, 0.585, z); p.userData.leg = ph;
       const a = new THREE.Group(); a.rotation.x = -s * 0.3; p.add(a);   // 팔은 몸에서 살짝 벌어져 내려와요
       a.add(at(lp(ball(0.072, 1), sc(18 + ph), { amp: 0.012 }), 0, -0.01, 0));
       a.add(at(lp(cyl(0.066, 0.06, 0.22, 8), sc(20 + ph), { amp: 0.012, seed: 20 + ph }), 0, -0.12, 0));
-      a.add(at(lp(ball(1, 1), sc(22 + ph), { amp: 0.05 }), 0, -0.255, -s * 0.004, 0, 0, 0, [0.062, 0.055, 0.036]));   // 손바닥 (몸 쪽을 봐요)
-      [-0.03, -0.01, 0.01, 0.03].forEach((dx, f) => a.add(at(lp(cyl(0.013, 0.012, 0.05 - Math.abs(f - 1.5) * 0.006, 5), sc(24 + f)), dx - 0.003, -0.305, -s * 0.004, 0, 0, -dx * 1.2)));
-      a.add(at(lp(cyl(0.014, 0.013, 0.045, 5), sc(28)), 0.052, -0.26, -s * 0.012, 0, 0, -0.7));   // 엄지 (앞쪽)
+      a.add(at(lp(ball(1, 1), sc(22 + ph), { amp: 0.04 }), 0, -0.262, -s * 0.004, 0, 0, 0, [0.064, 0.068, 0.05]));   // 둥근 손 (손가락 없이)
       g.add(p); arms.push(p); });
   } else {
     /* 사람: 큰 머리 + 반팔 티 + 반바지 + 운동화 (옷에 따라 색·모양이 바뀌어요) */
