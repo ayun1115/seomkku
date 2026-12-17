@@ -15,7 +15,7 @@ const LAN_ORIGIN = /^http:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]
 let waiting = 0, lastAnswerAt = 0;                                           // 대기 중인 요청 수 / 마지막으로 에이전트가 답한 시각
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'seomkku-'));          // 사진을 잠깐 두는 폴더 (프로젝트와 분리)
 const CLAUDE = process.env.CLAUDE_EXE || findClaude();
-const MODE = process.env.MODE || 'queue';                                    // queue: 하위 에이전트가 대기열 폴더에서 사진을 받아 분석 / claude: claude.exe 직접 실행(로그인 필요)
+const MODE = process.env.MODE || 'claude';                                   // claude(기본): 이 PC의 Claude Code(claude)를 내 로그인으로 바로 실행 · API 키 없음 / queue: 하위 에이전트가 대기열 폴더에서 사진을 받아 분석
 const QUEUE = path.join(path.dirname(fileURLToPath(import.meta.url)), '분석대기열');
 fs.mkdirSync(QUEUE, { recursive: true });
 async function viaQueue(imageBuf, ext, prompt, extras = []) {              // extras: 같은 건물을 다른 방향에서 찍은 사진들 [{buf, ext}]
