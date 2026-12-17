@@ -75,6 +75,13 @@
   .thumbs .th b { position: absolute; left: 3px; top: 3px; background: #ff9a3c; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: normal; }
   .thumbs .th button { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 11px; line-height: 1; background: rgba(40,30,10,.65); color: #fff; }
   .chipRow { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; } .chipRow button { padding: 5px 10px; font-size: 13px; border-radius: 999px; border: 1.5px solid var(--line, #f3dcb8); background: #fff; cursor: pointer; }
+  .placeRow { display: flex; gap: 6px; } .placeRow input { flex: 1; min-width: 0; } .placeRow button { flex: none; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line, #f3dcb8); background: #fff; cursor: pointer; font-size: 13px; }
+  #placeBox:empty, #placePick:empty, #wxNote:empty { display: none; }
+  #placeBox { margin: 6px 0; border: 1.5px solid var(--line, #f3dcb8); border-radius: 12px; background: #fffdf8; max-height: 260px; overflow: auto; font-size: 13px; }
+  #placeBox .pl { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid #f6e7cf; background: none; cursor: pointer; font-size: 13px; } #placeBox .pl:hover { background: #fff3df; } #placeBox .pl small { color: var(--sub); }
+  #placeBox .msg { padding: 10px; line-height: 1.5; } #placeBox .msg input { width: 100%; margin: 6px 0; }
+  #placePick { margin: 6px 0; font-size: 13px; background: #eef8f2; border-radius: 10px; padding: 6px 10px; } #placePick button { border: 0; background: none; cursor: pointer; color: var(--sub); display: inline; width: auto; min-width: 0; height: auto; min-height: 0; padding: 0 4px; margin: 0; font-size: 12px; box-shadow: none; }
+  #wxNote { font-size: 12px; color: var(--sub); margin: -4px 0 8px; }
   .chipRow button.on { background: #ffe9c7; border-color: var(--orange, #ff9a3c); font-weight: bold; }
   #inCaps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } #inCaps:empty { display: none; }
   #inCaps .cap { display: flex; gap: 8px; align-items: center; } #inCaps img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; } #inCaps input { font-size: 14px !important; }
@@ -112,10 +119,12 @@
   <div class="note">
     <div class="pol"><img id="polImg" alt=""></div>
     <label>🏷️ 이름 <small style="color:var(--sub)">(이 건물의 이름은 직접 정해 주세요)</small></label><input type="text" id="bname" placeholder="예) 세화 바다 앞 카페" maxlength="20">
-    <label>📍 장소</label><input type="text" id="region" placeholder="예) 구좌읍 세화리" maxlength="30">
+    <label>📍 장소 <small style="color:var(--sub)">(🔎 찾기로 카카오맵에서 고르면 주소와 그곳 날씨를 채워 둬요)</small></label>
+    <div class="placeRow"><input type="text" id="region" placeholder="예) 세화 카페, 구좌읍 세화리" maxlength="30"><button type="button" id="placeBtn">🔎 찾기</button></div>
+    <div id="placePick"></div><div id="placeBox"></div>
     <label>✨ 오늘의 한 줄 <small style="color:var(--sub)">(나중에 목록에 제일 먼저 보여요)</small></label><input type="text" id="line" placeholder="예) 바람이 시원했던 오후" maxlength="40">
     <label>🙂 기분</label><div class="chipRow" id="moodRow" data-k="mood"><button type="button" data-v="😍">😍 최고</button><button type="button" data-v="😊">😊 좋음</button><button type="button" data-v="😌">😌 평온</button><button type="button" data-v="😮‍💨">😮‍💨 지침</button><button type="button" data-v="🥲">🥲 뭉클</button></div>
-    <label>🌤️ 날씨</label><div class="chipRow" id="wxRow" data-k="weather"><button type="button" data-v="☀️">☀️ 맑음</button><button type="button" data-v="⛅">⛅ 구름</button><button type="button" data-v="🌧️">🌧️ 비</button><button type="button" data-v="💨">💨 바람</button><button type="button" data-v="🌫️">🌫️ 안개</button></div>
+    <label>🌤️ 날씨</label><div class="chipRow" id="wxRow" data-k="weather"><button type="button" data-v="☀️">☀️ 맑음</button><button type="button" data-v="⛅">⛅ 구름</button><button type="button" data-v="🌧️">🌧️ 비</button><button type="button" data-v="💨">💨 바람</button><button type="button" data-v="🌫️">🌫️ 안개</button></div><div id="wxNote"></div>
     <label>👥 함께한 사람 <small style="color:var(--sub)">(선택)</small></label><input type="text" id="who" placeholder="예) 혼자, 엄마, 친구 지은" maxlength="30">
     <label>💬 메모</label><textarea id="memo" placeholder="여기서 무엇을 했나요? 무엇이 기억에 남나요?"></textarea>
     <div id="inCaps"></div>
@@ -146,9 +155,9 @@
 
 <dialog id="aiDlg">
   <h2 style="font-family:Jua,sans-serif;font-weight:normal;margin:0 0 6px">⚙️ AI 연결</h2>
-  <p>Claude API 키를 넣으면 사진을 진짜 AI(비전)로 분석해요. 키가 없으면 사진의 색을 읽는 <b>데모 분석</b>으로 대신해요.</p>
-  <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
-  <p>키는 이 브라우저(localStorage)에만 저장되고, 사진을 분석할 때 api.anthropic.com으로만 전송돼요. 공용 컴퓨터에서는 쓰지 마세요.</p>
+  <p><b>Gemini 무료 키</b>를 넣으면 PC 없이 휴대폰에서 바로 사진을 분석해 미니어처를 만들어요.<br><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 키(AIza…)를 받아 붙여 넣어 주세요.</p>
+  <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off">
+  <p style="font-size:12px;color:var(--sub)">키는 이 기기에만 저장되고, 분석할 때 사진과 함께 Google(generativelanguage.googleapis.com)로만 보내져요. 무료 등급은 Google이 보낸 내용을 서비스 개선에 쓸 수 있어요.</p>
   <div class="row" style="justify-content:flex-end"><button id="keyDel" class="ghost">키 지우기</button><button id="keyClose">닫기</button><button class="main" id="keySave">저장</button></div>
 </dialog>
 
@@ -225,6 +234,64 @@ $('to2').onclick = () => {
   show(2);
 };
 $('back1').onclick = () => show(1);
+
+/* ---------- 장소 찾기 (카카오맵) + 그곳 날씨 미리 고르기 ---------- */
+// 카카오 JavaScript 키는 이 기기에만 저장해요 (코드·GitHub에 넣지 않아요). 날씨는 Open-Meteo (키 없음, CC BY 4.0)
+const KAKAO_KEY = 'seomkku_kakao_key';
+let kakaoP = null;
+const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function loadKakao(key) {
+  if (window.kakao && kakao.maps && kakao.maps.services) return Promise.resolve();
+  if (!kakaoP) kakaoP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey=' + encodeURIComponent(key);
+    sc.onload = () => window.kakao && kakao.maps ? kakao.maps.load(res) : rej(new Error('load')); sc.onerror = () => { sc.remove(); rej(new Error('key')); }; document.head.appendChild(sc);
+  }).catch(e => { kakaoP = null; throw e; });
+  return kakaoP;
+}
+function keyForm(msg) {
+  $('placeBox').innerHTML = `<div class="msg">${msg || ''}카카오맵에서 장소를 찾으려면 <b>카카오 JavaScript 키</b>가 한 번 필요해요.<br>
+    <a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener">카카오 개발자 콘솔</a> → 내 애플리케이션 → <b>앱 키</b>의 JavaScript 키를 붙여 넣어 주세요.<br>
+    <small>앱 설정 → 플랫폼 → Web 사이트 도메인에 <b>${escH(location.origin)}</b> 를 등록하고, 카카오맵 사용 설정을 켜 두어야 해요. 키는 이 기기에만 저장돼요.</small>
+    <input type="text" id="kkey" placeholder="JavaScript 키" autocomplete="off"><button type="button" class="teal" id="kkeySave">저장하고 찾기</button></div>`;
+  $('kkeySave').onclick = () => { const k = $('kkey').value.trim(); if (!k) return; localStorage.setItem(KAKAO_KEY, k); placeSearch(); };
+}
+const shortAddr = a => String(a || '').replace(/^(제주특별자치도|제주도)\s*/, '').replace(/^(제주시|서귀포시)\s*/, '').replace(/\s*(산\s*)?\d+(-\d+)?$/, '').trim();
+async function placeSearch() {
+  const q = $('region').value.trim(); if (!q) { $('placeBox').innerHTML = '<div class="msg">가게나 장소 이름을 먼저 적어 주세요. 예) 세화 카페</div>'; return; }
+  const key = localStorage.getItem(KAKAO_KEY); if (!key) return keyForm();
+  $('placeBox').innerHTML = '<div class="msg">카카오맵에서 찾는 중…</div>';
+  try { await loadKakao(key); } catch (e) { localStorage.removeItem(KAKAO_KEY); return keyForm('⚠️ 키로 카카오맵을 불러오지 못했어요. 키와 도메인 등록을 확인해 주세요.<br>'); }
+  const ps = new kakao.maps.services.Places(), S = kakao.maps.services.Status;
+  const find = opt => new Promise(r => ps.keywordSearch(q, (d, st2) => r(st2 === S.OK ? d : []), { size: 10, ...opt }));
+  const jeju = new kakao.maps.LatLngBounds(new kakao.maps.LatLng(33.1, 126.1), new kakao.maps.LatLng(33.6, 127.0));
+  let list = await find({ bounds: jeju }); if (!list.length) list = await find({});
+  if (!list.length) { $('placeBox').innerHTML = '<div class="msg">찾는 장소가 없어요. 이름을 조금 바꿔 보거나, 주소를 그대로 적어 두어도 괜찮아요.</div>'; return; }
+  $('placeBox').innerHTML = list.map((p, i) => `<button type="button" class="pl" data-p="${i}"><b>${escH(p.place_name)}</b> <small>${escH((p.category_name || '').split(' > ').pop())}</small><br><small>${escH(p.road_address_name || p.address_name)}</small></button>`).join('');
+  $('placeBox').onclick = e => { const b = e.target.closest('[data-p]'); if (b) pickPlace(list[+b.dataset.p]); };
+}
+function pickPlace(p) {
+  st.place = { name: p.place_name, addr: p.road_address_name || p.address_name, lat: +p.y, lng: +p.x, cat: (p.category_name || '').split(' > ').pop(), url: p.place_url || '' };
+  $('region').value = (shortAddr(p.address_name) || p.place_name).slice(0, 30);
+  $('placeBox').innerHTML = '';
+  $('placePick').innerHTML = `✔ <b>${escH(st.place.name)}</b> · ${escH(st.place.addr)} <button type="button" id="placeOff" title="고른 장소 지우기">✕</button>`;
+  $('placeOff').onclick = () => { st.place = null; $('placePick').innerHTML = ''; };
+  placeWeather(st.place);
+}
+// 날씨 코드(WMO) → 기록 칩
+const wmoChip = (c, wind) => { if (c == null) return ''; let v = c === 45 || c === 48 ? '🌫️' : c >= 51 ? '🌧️' : c >= 2 ? '⛅' : '☀️'; if ((v === '☀️' || v === '⛅') && wind >= 30) v = '💨'; return v; };
+async function placeWeather(pl) {
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat.toFixed(2)}&longitude=${pl.lng.toFixed(2)}&current=weather_code,wind_speed_10m&timezone=Asia%2FSeoul`);
+    const c = (await r.json()).current || {}, v = wmoChip(c.weather_code, c.wind_speed_10m); if (!v || st.place !== pl) return;
+    const on = document.querySelector('#wxRow .on'); if (on && !st.wxAuto) return;              // 이미 직접 고른 날씨는 그대로 둬요
+    document.querySelectorAll('#wxRow button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); st.wxAuto = true;
+    $('wxNote').textContent = `📍 ${pl.name} 지금 날씨로 골라 뒀어요 · 다르면 눌러서 바꿔 주세요 (날씨 정보: Open-Meteo)`;
+  } catch (e) {}
+}
+$('placeBtn').onclick = placeSearch;
+$('region').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); placeSearch(); } });
+$('region').addEventListener('input', () => { if (st.place) { st.place = null; $('placePick').innerHTML = ''; } });
+$('wxRow').addEventListener('click', () => { st.wxAuto = false; $('wxNote').textContent = ''; });
 
 /* ---------- AI 분석 ---------- */
 const SYSTEM = '너는 사진 속 건물과 풍경을 귀여운 저폴리 3D 모델의 조립 값으로 옮기는 전문가야. 사진을 꼼꼼히 관찰하고, 지시한 JSON만 출력해. JSON 밖의 글은 쓰지 마.';
@@ -360,6 +427,19 @@ async function analyzeBridge(memo) {
   const j = await r.json(); if (!r.ok) throw new Error(j.error || '분석 서버 오류');
   return parseAnswer(j);
 }
+/* 키 보호: AI가 쓴 코드는 키·저장소(localStorage)에 닿을 수 없는 별도 작업자에서만 실행하고, 결과 모양(JSON)만 받아요 */
+let sbWorker = null, sbSeq = 0;
+function sbRun(code) {
+  return new Promise(resolve => {
+    if (!sbWorker) { try { sbWorker = new Worker('sandbox_worker.js', { type: 'module' }); } catch (e) { resolve({ error: '안전 작업자를 열 수 없어요' }); return; } }
+    const w = sbWorker, id = ++sbSeq; let done = false;
+    const fin = r => { if (done) return; done = true; clearTimeout(timer); w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr); resolve(r); };
+    const onMsg = e => { if (e.data && e.data.id === id) fin(e.data.json ? { json: e.data.json } : { error: e.data.error || '실패' }); };
+    const onErr = () => { try { w.terminate(); } catch (e) {} if (sbWorker === w) sbWorker = null; fin({ error: '코드를 실행하지 못했어요' }); };
+    const timer = setTimeout(() => { try { w.terminate(); } catch (e) {} if (sbWorker === w) sbWorker = null; fin({ error: '시간이 너무 오래 걸려요' }); }, 6000);
+    w.addEventListener('message', onMsg); w.addEventListener('error', onErr); w.postMessage({ id, code });
+  });
+}
 async function parseAnswer(j) {                                        // 답(이름/관찰/```js 코드) → 건물 값
   let txt = j.text || ''; window.lastRaw = txt;
   if (txt.trim().startsWith('{"text"')) { try { txt = JSON.parse(txt).text; } catch (e) {} }       // 답이 {"text":"..."}로 싸여 와도 풀어요
@@ -367,7 +447,8 @@ async function parseAnswer(j) {                                        // 답(�
   if (cm) {
     const nm = (txt.match(/이름\s*[:：]\s*(.+)/) || [])[1], ob = (txt.match(/관찰\s*[:：]\s*([\s\S]*?)(?=\n```|$)/) || [])[1];
     const f = sanitize({ type: 'code', name: (nm || '').trim().replace(/^["'`*]+|["'`*]+$/g, ''), code: cm[1] });
-    const g = BUILDERS.code(f); if (g.userData.error) throw new Error('AI가 쓴 코드를 실행하지 못했어요: ' + g.userData.error);
+    const sb = await sbRun(f.code); if (!sb.json) throw new Error('AI가 쓴 코드를 실행하지 못했어요: ' + sb.error);
+    globalThis.__seomkkuShapes.set(f.code, sb.json); const g = BUILDERS.code(f); if (g.userData.error) throw new Error('모양 데이터를 읽지 못했어요: ' + g.userData.error);
     const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); let meshes = 0; g.traverse(o => { if (o.isMesh) meshes++; });
     if (!isFinite(sz.x + sz.y + sz.z) || meshes < 3 || Math.max(sz.x, sz.y, sz.z) < 0.3) throw new Error('AI가 쓴 코드로 모양이 만들어지지 않았어요');
     st.obs = (ob || '').trim().slice(0, 700); return f;
@@ -391,7 +472,25 @@ async function trialPick(step = 0) {
   const b = trialList[st.trialI]; await sleep(1800);                  // 만드는 느낌만 잠깐
   st.obs = ''; return sanitize({ type: 'code', name: st.name || b.name, code: b.code });
 }
+/* ---- Gemini 무료 키: PC 없이 휴대폰에서 바로 분석 (같은 코드 방식 프롬프트) ---- */
+const geminiKey = () => { const k = localStorage.getItem(KEYNAME) || ''; return /^AIza/.test(k) ? k : ''; };
+async function analyzeGemini(key, memo) {
+  const imgs = [st.photoAI, ...st.out.slice(1).map(o => o.photoAI)].map(d => ({ inline_data: { mime_type: 'image/jpeg', data: d.split(',')[1] } }));
+  const body = JSON.stringify({ contents: [{ role: 'user', parts: [...imgs, { text: codePrompt(memo) + '\n\n함께 보낸 사진' + (imgs.length > 1 ? `들(${imgs.length}장, 첫 장이 대표)` : '') + '을 보고 위 형식 그대로 답하세요.' }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000 } });
+  let last = '';
+  for (const model of ['gemini-flash-latest', 'gemini-2.5-flash']) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body, signal: AbortSignal.timeout(170000) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404) { last = model + ' 없음'; continue; }
+    if (!r.ok) throw new Error(r.status === 429 ? '오늘 Gemini 무료 사용량을 다 썼거나 너무 자주 눌렀어요. 잠시 뒤에 다시 해 주세요' : r.status === 400 || r.status === 403 ? 'Gemini 키를 확인해 주세요 (⚙️ AI 연결)' : 'Gemini 오류 ' + r.status + (j.error ? ' – ' + String(j.error.message).slice(0, 80) : ''));
+    const txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
+    if (!txt) throw new Error('Gemini가 답을 주지 않았어요. 다른 사진으로 해 보세요');
+    return parseAnswer({ text: txt });
+  }
+  throw new Error('쓸 수 있는 Gemini 모델을 찾지 못했어요 (' + last + ')');
+}
 async function analyze(memo) {
+  const gk = geminiKey(); if (gk) { try { return { f: await analyzeGemini(gk, memo), src: 'gemini' }; } catch (e) { return { f: null, err: e.message }; } }
   if (TRIAL) { try { return { f: await trialPick(), src: 'trial' }; } catch (e) { return { f: null, err: '체험판 건물을 불러오지 못했어요. 잠시 뒤에 다시 해 주세요' }; } }
   const S = await getSample(); if (S) { try { return { f: await analyzeSample(S, memo), src: 'claude' }; } catch (e) { return { f: null, err: e.message }; } }
   // 테스트 중에는 미리 적어 둔 값(PRE)이나 색만 읽는 분석을 쓰지 않아요. 사진마다 하위 에이전트가 형태와 특징을 직접 분석해요.
@@ -465,9 +564,9 @@ function reveal() {
   setTimeout(() => $('info').classList.add('show'), 2600);
   $('itName').textContent = f.name; $('itPlace').textContent = '📍 ' + (st.region || '장소 미정') + (st.mood || st.weather ? '  ' + (st.mood || '') + (st.weather || '') : '') + (st.line ? ' · ' + st.line : ''); $('memoView').textContent = st.memo || '(메모 없음)';
   $('chips').innerHTML = describe(f).map(([t, col]) => `<span>${col ? `<i class="sw" style="background:${col}"></i>` : ''}${t}</span>`).join('');
-  const seen = st.src === 'ai' || st.src === 'pre' || st.src === 'agent' || st.src === 'claude';
+  const seen = st.src === 'ai' || st.src === 'pre' || st.src === 'agent' || st.src === 'claude' || st.src === 'gemini';
   $('obs').textContent = seen && st.obs ? '🔎 AI가 본 것: ' + st.obs : ''; $('obs').classList.toggle('on', seen && !!st.obs);
-  $('src').textContent = st.src === 'trial' ? '🧪 체험판이에요. 사진을 직접 보는 AI 대신, Claude가 미리 만들어 둔 제주 건물 중 하나로 만들었어요. 🔁 버튼으로 다른 건물로 바꿀 수 있어요.' : st.src === 'claude' ? '🤖 Claude가 내 계정으로 사진을 직접 보고 만들었어요. (API 키 없음)' : st.src === 'agent' ? '🤖 이 PC의 Claude Code가 사진을 직접 보고 분석했어요.' : st.src === 'pre' ? '🤖 Claude가 이 사진을 직접 보고 적어 둔 분석이에요. (테스트 사진용, API 없음)' : st.src === 'ai' ? '🤖 Claude 비전 AI가 사진을 분석했어요.' : `🎨 데모 분석이에요 (사진의 색을 읽어서 만들었어요). ⚙️ AI 연결에서 API 키를 넣으면 진짜 AI가 분석해요.${st.err ? ' · AI 호출 실패: ' + st.err : ''}`;
+  $('src').textContent = st.src === 'trial' ? '🧪 체험판이에요. 사진을 직접 보는 AI 대신, Claude가 미리 만들어 둔 제주 건물 중 하나로 만들었어요. 🔁 버튼으로 다른 건물로 바꿀 수 있어요.' : st.src === 'gemini' ? '🤖 Gemini가 사진을 직접 보고 만들었어요. (PC 없이 이 기기에서 바로)' : st.src === 'claude' ? '🤖 Claude가 내 계정으로 사진을 직접 보고 만들었어요. (API 키 없음)' : st.src === 'agent' ? '🤖 이 PC의 Claude Code가 사진을 직접 보고 분석했어요.' : st.src === 'pre' ? '🤖 Claude가 이 사진을 직접 보고 적어 둔 분석이에요. (테스트 사진용, API 없음)' : st.src === 'ai' ? '🤖 Claude 비전 AI가 사진을 분석했어요.' : `🎨 데모 분석이에요 (사진의 색을 읽어서 만들었어요). ⚙️ AI 연결에서 API 키를 넣으면 진짜 AI가 분석해요.${st.err ? ' · AI 호출 실패: ' + st.err : ''}`;
   $('acts').innerHTML = '<button class="main" id="saveBtn">📦 인벤토리에 저장</button>' + (st.src === 'trial' ? '<button id="nextB">🔁 다른 건물</button>' : '') + '<button id="again">다시 만들기</button>'; $('saveBtn').onclick = save; $('again').onclick = reset;
   if ($('nextB')) $('nextB').onclick = async () => { $('nextB').disabled = true; st.feats = await trialPick(1); reveal(); };
   pivot.scale.setScalar(0.001); rings.forEach(r => { r.material.opacity = 0; }); for (let i = 0; i < N; i++) burst(i, false);
@@ -525,7 +624,7 @@ function save() {
   if (u.items.some(it => it.hash && ham(it.hash, st.hash) <= 5)) { $('src').textContent = '이미 만든 사진이에요.'; return; }
   const item = { id: 'it' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), preset: TYPE2PRESET[f.type] || 'stoneHouse', name: f.name, photo: st.photo, hash: st.hash,
     photos: [...st.out.map(o => ({ s: o.photo, k: 'out', c: '' })), ...st.inn.map(o => ({ s: o.photo, k: 'in', c: o.cap || '' }))],
-    memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), ts: Date.now(), day: dayKey(new Date()), line: st.line || '', mood: st.mood || '', weather: st.weather || '', who: st.who || '', opts: { ...f, _full: true } };
+    memo: st.memo, region: st.region, date: new Date().toLocaleDateString('ko-KR'), ts: Date.now(), day: dayKey(new Date()), line: st.line || '', mood: st.mood || '', weather: st.weather || '', who: st.who || '', ...(st.place ? { place: st.place } : {}), opts: { ...f, _full: true } };
   const rw = rewardFor(u, item); u.items.push(item); u.collected = (u.collected || 0) + 1; u.coins = (u.coins || 0) + rw.total;
   try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { $('src').textContent = '저장 공간이 부족해요. 섬에서 아이템 몇 개를 정리해 주세요.'; return; }
   $('acts').innerHTML = '<a class="btn main" href="island.html">🏝️ 섬에서 설치하기</a><button id="again2">하나 더 만들기</button>'; $('again2').onclick = reset;
@@ -554,7 +653,7 @@ function rewardFor(u, item) {
   return { total, parts, streak };
 }
 function reset() {
-  running = false; st.feats = null; st.trialI = undefined; st.photo = st.photoAI = st.hash = ''; st.out = []; st.inn = []; $('memo').value = ''; $('region').value = ''; $('line').value = ''; $('who').value = ''; $('bname').value = ''; document.querySelectorAll('.chipRow .on').forEach(b => b.classList.remove('on')); $('dupWarn').textContent = '';
+  running = false; st.feats = null; st.trialI = undefined; st.photo = st.photoAI = st.hash = ''; st.out = []; st.inn = []; $('memo').value = ''; $('region').value = ''; st.place = null; st.wxAuto = false; $('placePick').innerHTML = $('placeBox').innerHTML = $('wxNote').textContent = ''; $('line').value = ''; $('who').value = ''; $('bname').value = ''; document.querySelectorAll('.chipRow .on').forEach(b => b.classList.remove('on')); $('dupWarn').textContent = '';
   renderThumbs(); show(1);
 }
 

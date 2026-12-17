@@ -60,7 +60,7 @@
   #dockBody > .card > h2, #dockBody > .card > div.small:not(#skyInfo), #dockBody > .card > #roadHelp { display: none; }
   #dockBody .tabs { display: none; margin: 0; }
   #dockSub .tabs { display: flex; margin: 0; } #dockSub .tabs button { padding: 4px 12px; }
-  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox, #dockBody #skyBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox, #dockBody #skyBox, #dockBody #wxBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
   .bstep { padding: 2px 9px; min-width: 0; border-radius: 10px; font-size: 13px; line-height: 1.2; }
   .hdrag, .hdrag * { cursor: grabbing !important; user-select: none; }
   #dockBody #inv .it { flex: none; width: 104px; flex-direction: column; text-align: center; gap: 4px; padding: 8px 6px; border-radius: 14px; align-items: center; }
@@ -223,7 +223,7 @@
   #undoBar button { background: rgba(255,255,255,.9); box-shadow: 0 4px 12px rgba(0,0,0,.1); font-size: 13.5px; padding: 8px 14px; }
   #undoBar button[disabled] { opacity: .4; cursor: default; }
   #roadBox button, #terrBox button { display: flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 12.5px; }
-  #terrBox, #roadBox, #skyBox { display: flex; flex-wrap: wrap; gap: 6px; }
+  #terrBox, #roadBox, #skyBox, #wxBox { display: flex; flex-wrap: wrap; gap: 6px; }
   #roadBox button.on, #terrBox button.on { background: var(--teal); color: #fff; box-shadow: 0 0 0 3px var(--teal-l); }
   .shopit { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
   .shopit:last-child { border-bottom: none; } .shopit .ic { font-size: 20px; } .shopit .nm { flex: 1; }
@@ -515,6 +515,9 @@
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="skyAuto" checked> 실제 시간에 맞춰 하늘이 바뀌어요</label>
     <input type="range" id="skyHour" min="0" max="24" step="0.05" value="12" disabled style="width:100%;margin-top:6px">
     <div class="small">체크를 끄면 슬라이더로 원하는 시각의 하늘을 미리 볼 수 있어요.</div>
+    <h2 style="margin-top:12px">🌦️ 섬 날씨</h2>
+    <div id="wxBox"></div>
+    <div class="small" id="wxInfo"></div>
   </div>
 
   <div class="card" id="charCard">
@@ -813,7 +816,7 @@ composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new OutputPass());
 const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
 tiltH.uniforms.r.value = tiltV.uniforms.r.value = 0.5; composer.addPass(tiltH); composer.addPass(tiltV);
-composer.addPass(new ShaderPass(GradeShader));
+const gradeP = new ShaderPass(GradeShader); composer.addPass(gradeP);
 const islandG = new THREE.Group(); scene.add(islandG);
 const itemsGroup = new THREE.Group(); scene.add(itemsGroup);
 const roadG = new THREE.Group(); scene.add(roadG);
@@ -1215,6 +1218,7 @@ function seedVillage() {                                                 // 새 
   if (!villageCenter()) { makeMainRoad(1e4, 1e4, 1, rnd); clearRoads(); paintRoads(); }
 }
 function rebuild() {
+  setTimeout(() => sandboxOwn().catch(() => {}), 0);                   // 아직 모양 데이터가 없는 코드 건물은 작업자에서 만들어 와요
   if (U().needVillage) { delete U().needVillage; seedVillage(); save(); padSig = null; }
   if (!U().lampMig) { U().lampMig = true; let n = 0; for (const rd of U().roads || []) if (rd.auto && (rd.p || []).length > 1) n += roadLamps(rd, rd.w >= 0.55 ? 'main' : 'lane'); if (n) { clearRoads(); save(); } }   // 예전에 깐 마을 길에도 가로등을 더 세워요 (한 번만)
   itemsGroup.clear(); spinners = [];
@@ -3075,13 +3079,117 @@ function applySky(h) {
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   $('skyInfo').textContent = `🕒 ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${periodName(h)}${skyAuto ? ' (지금 시각)' : ' (미리보기)'}`;
 }
+/* ================= 섬 날씨: 맑음 · 구름 · 비 · 바람 · 안개 =================
+   하늘(applySky)이 정한 빛과 색 위에 날씨만큼 덧칠해요. 고른 날씨는 이 기기에 기억해요 (seomkku_wx).
+   나중에 '제주 지금 날씨'(기상청)를 붙이면 wxSet() 만 불러 주면 돼요. */
+const WX_LIST = [['clear', '☀️', '맑음'], ['cloud', '⛅', '구름'], ['rain', '🌧️', '비'], ['wind', '💨', '바람'], ['fog', '🌫️', '안개']];
+// 날씨마다: 햇빛 배율, 조명 배율, 하늘을 섞을 색과 정도, 해·달·별 보이는 정도, 채도, 구름 색·개수, 구름 속도
+const WX_FX = {
+  clear: { sun: 1, hemi: 1, tint: '#ffffff', mix: 0, orb: 1, sat: 1.12, cloud: 0, cloudCol: '#ffffff', speed: 1 },
+  cloud: { sun: 0.55, hemi: 0.97, tint: '#b9c4cc', mix: 0.42, orb: 0.35, sat: 1.0, cloud: 1, cloudCol: '#e9edf0', speed: 1.4 },
+  rain: { sun: 0.28, hemi: 0.85, tint: '#8a96a3', mix: 0.62, orb: 0, sat: 0.9, cloud: 1, cloudCol: '#a9b2bb', speed: 2 },
+  wind: { sun: 0.95, hemi: 1, tint: '#d8eef6', mix: 0.12, orb: 1, sat: 1.1, cloud: 0.5, cloudCol: '#ffffff', speed: 5 },
+  fog: { sun: 0.5, hemi: 1.05, tint: '#dfe5e8', mix: 0.65, orb: 0.15, sat: 0.92, cloud: 0, cloudCol: '#ffffff', speed: 0.6 }
+};
+let wx = (() => { try { const v = localStorage.getItem('seomkku_wx'); return WX_FX[v] ? v : 'clear'; } catch (e) { return 'clear'; } })();
+// 흐린 날 섬 둘레 먼 하늘에 낮게 깔리는 구름 (평소엔 숨겨 둬요)
+const wxClouds = [];
+for (let k = 0; k < 9; k++) {
+  const c = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#e9edf0', transparent: true, opacity: 0.9 });
+  [[0, 0, 0, 1], [1.2, -0.15, 0.3, 0.8], [-1.1, -0.2, 0.1, 0.75], [0.4, 0.35, -0.2, 0.7], [-0.4, 0.25, 0.35, 0.6]].forEach(([x, y, z, r]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), m); s.position.set(x, y, z); c.add(s); });
+  c.userData.a = k / 9 * Math.PI * 2; c.userData.r = 1 + (k % 3) * 0.18; c.userData.y = 6 + (k % 4) * 1.1;
+  c.scale.set(2.2 + (k % 2), 1.3, 1.8); c.visible = false; scene.add(c); wxClouds.push(c);
+}
+// 구름 그림자: 눈에는 안 보이고 그림자만 드리우는 구름 덩이가 섬 위를 천천히 지나가요 (구름·바람 날)
+const shadeClouds = [], shadeM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+for (let k = 0; k < 4; k++) {
+  const c = new THREE.Group();
+  [[0, 0, 0, 1.3], [1.4, 0, 0.5, 1.0], [-1.3, 0, -0.3, 1.1], [0.5, 0, -1.1, 0.9]].forEach(([x, y, z, r]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10), shadeM); s.position.set(x, y, z); s.scale.y = 0.3; s.castShadow = true; c.add(s); });
+  c.userData.o = k / 4; c.userData.z = (k % 2 ? 1 : -1) * (0.15 + k * 0.12); c.visible = false; scene.add(c); shadeClouds.push(c);
+}
+// 빗줄기: 보는 곳 둘레 상자 안에서 떨어지고, 바닥에 닿으면 다시 위에서 내려와요
+const RAIN_N = LITE ? 500 : 1400, rainPos = new Float32Array(RAIN_N * 6), rainSeed = new Float32Array(RAIN_N * 3);
+for (let i = 0; i < RAIN_N; i++) { rainSeed[i * 3] = Math.random(); rainSeed[i * 3 + 1] = Math.random(); rainSeed[i * 3 + 2] = Math.random(); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#d6e4f0', transparent: true, opacity: 0.55, depthWrite: false }));
+rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+// 바람에 날리는 잎·꽃잎
+const LEAF_N = LITE ? 70 : 160, leafPos = new Float32Array(LEAF_N * 3), leafCol = new Float32Array(LEAF_N * 3), leafSeed = new Float32Array(LEAF_N * 3);
+const LEAF_C = ['#8cc95a', '#b5d96b', '#f2b8c6', '#ffe08a'].map(c => new THREE.Color(c));
+for (let i = 0; i < LEAF_N; i++) { leafSeed[i * 3] = Math.random(); leafSeed[i * 3 + 1] = Math.random(); leafSeed[i * 3 + 2] = Math.random(); const c = LEAF_C[i % 4]; leafCol.set([c.r, c.g, c.b], i * 3); }
+const leafGeo = new THREE.BufferGeometry(); leafGeo.setAttribute('position', new THREE.BufferAttribute(leafPos, 3)); leafGeo.setAttribute('color', new THREE.BufferAttribute(leafCol, 3));
+const leaves = new THREE.Points(leafGeo, new THREE.PointsMaterial({ size: 0.3, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, alphaTest: 0.4, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(16, 16, 14, 8, 0.6, 0, Math.PI * 2); x.fill(); return new THREE.CanvasTexture(c); })() }));
+leaves.frustumCulled = false; leaves.visible = false; scene.add(leaves);
+// 바람 줄: 하얀 짧은 선이 휙휙 지나가요
+const STREAK_N = LITE ? 14 : 28, streakPos = new Float32Array(STREAK_N * 6), streakSeed = new Float32Array(STREAK_N * 3);
+for (let i = 0; i < STREAK_N * 3; i++) streakSeed[i] = Math.random();
+const streakGeo = new THREE.BufferGeometry(); streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPos, 3));
+const streaks = new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false }));
+streaks.frustumCulled = false; streaks.visible = false; scene.add(streaks);
+const wxFog = new THREE.Fog('#dfe5e8', 20, 60);
+function applyWeather(h) {                                             // applySky 바로 뒤에 불러요 (하늘이 매번 새 값을 정하니까 곱해도 쌓이지 않아요)
+  const f = WX_FX[wx], s = skyAt(h), tint = new THREE.Color(f.tint);
+  sun.intensity *= f.sun; hemi.intensity *= f.hemi;
+  if (f.mix) { const cols = skyCols.map(c => hex(new THREE.Color(c).lerp(tint.clone().multiplyScalar(0.35 + 0.65 * (1 - s.night * 0.85)), f.mix)));
+    view.style.background = `linear-gradient(180deg, ${cols[0]} 0%, ${cols[1]} 52%, ${cols[2]} 100%)`; }
+  sunSp.material.opacity *= f.orb; moonSp.material.opacity *= f.orb; starsPts.material.opacity *= f.orb;
+  gradeP.uniforms.uSat.value = f.sat;
+  const night = s.night, cc = new THREE.Color(f.cloudCol).multiplyScalar(1 - night * 0.6);
+  if (f.mix) clouds.forEach(c => c.children.forEach(m => m.material.color.copy(cc)));
+  wxClouds.forEach((c, k) => { c.visible = k < Math.round(wxClouds.length * f.cloud); c.children[0].material.color.copy(cc); });
+  rain.visible = wx === 'rain'; leaves.visible = streaks.visible = wx === 'wind'; shadeClouds.forEach(c => c.visible = (wx === 'cloud' || wx === 'wind') && s.night < 0.5);
+  scene.fog = wx === 'fog' || wx === 'rain' ? wxFog : null;
+  if (scene.fog) wxFog.color.copy(new THREE.Color(skyCols[2]).lerp(tint, wx === 'fog' ? 0.7 : 0.5).multiplyScalar(1 - night * 0.7));
+  const lampOn = Math.max(night, wx === 'rain' ? 0.45 : wx === 'fog' ? 0.3 : 0);   // 비·안개 날엔 낮에도 가로등이 은은하게 켜져요
+  if (lampOn > night) { lamps.forEach(l => { l.bulb.material.emissiveIntensity = 0.15 + 1.0 * lampOn; if (l.light) l.light.intensity = LAMP_I * lampOn; }); lampFx.visible = true; haloMat.opacity = 0.6 * lampOn; poolMat.opacity = 0.3 * lampOn; }
+  const w = WX_LIST.find(x => x[0] === wx); $('wxInfo').textContent = `${w[1]} 지금 섬 날씨: ${w[2]}`;
+}
+function tickWeather(dt, tt) {                                         // 매 장면마다: 빗줄기·잎을 움직이고, 안개 거리를 카메라 거리에 맞춰요
+  const T = controls.target, d = camera.position.distanceTo(T), R = Math.max(6, Math.min(landR + 3, d * 0.9));
+  if (scene.fog) { wxFog.near = d * (wx === 'fog' ? 0.45 : 0.95); wxFog.far = d * (wx === 'fog' ? 1.65 : 3.2); }
+  const spd = WX_FX[wx].speed;
+  wxClouds.forEach(c => { if (!c.visible) return; c.userData.a += dt * 0.004 * spd; const r = (landR + 9) * c.userData.r; c.position.set(Math.cos(c.userData.a) * r, c.userData.y, Math.sin(c.userData.a) * r); });
+  if (rain.visible) {
+    const H = 9, fall = 9, len = 0.32, slant = 0.12;
+    for (let i = 0; i < RAIN_N; i++) {
+      const a = rainSeed[i * 3], b = rainSeed[i * 3 + 1], c = rainSeed[i * 3 + 2];
+      const y = H - ((tt * fall * (0.85 + c * 0.3) + a * H) % H), x = T.x + (b - 0.5) * 2 * R + slant * y, z = T.z + (c - 0.5) * 2 * R;
+      rainPos.set([x, y, z, x + slant * len, y + len, z], i * 6);
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  shadeClouds.forEach(c => { if (!c.visible) return; const W = 2 * (landR + 4), x = -W / 2 + ((tt * 0.25 * spd + c.userData.o * W) % W); c.position.set(x, 5, c.userData.z * landR * 1.6); c.scale.setScalar(landR / 6); });
+  if (streaks.visible) {
+    const W = 2 * R;
+    for (let i = 0; i < STREAK_N; i++) {
+      const a = streakSeed[i * 3], b = streakSeed[i * 3 + 1], c = streakSeed[i * 3 + 2], L = 0.9 + c * 0.9;
+      const x = T.x - R + ((tt * (6 + c * 4) + a * W) % W), y = 0.6 + b * 2.2, z = T.z + (c - 0.5) * W, wob = Math.sin(tt * 3 + a * 9) * 0.08;
+      streakPos.set([x, y + wob, z, x + L, y - wob, z], i * 6);
+    }
+    streakGeo.attributes.position.needsUpdate = true;
+  }
+  if (leaves.visible) {
+    const W = 2 * R;
+    for (let i = 0; i < LEAF_N; i++) {
+      const a = leafSeed[i * 3], b = leafSeed[i * 3 + 1], c = leafSeed[i * 3 + 2];
+      const x = T.x - R + ((tt * (1.6 + c * 1.4) + a * W) % W), y = 0.4 + b * 2.6 + Math.sin(tt * 2.3 + a * 9) * 0.25, z = T.z + (c - 0.5) * W + Math.sin(tt * 1.7 + b * 7) * 0.4;
+      leafPos.set([x, y, z], i * 3);
+    }
+    leafGeo.attributes.position.needsUpdate = true;
+  }
+}
+function wxSet(v) { if (!WX_FX[v]) return; wx = v; try { localStorage.setItem('seomkku_wx', v); } catch (e) {} skyNow(); }
+function renderWxBox() {
+  const b = $('wxBox'); if (!b || (b.dataset.k === wx && b.children.length)) return; b.dataset.k = wx; b.innerHTML = '';
+  WX_LIST.forEach(([v, ic, nm]) => { const x = document.createElement('button'); x.className = 'it hcard' + (wx === v ? ' on' : ''); x.innerHTML = `<span class="ic">${ic}</span><span class="nm">${nm}</span>`; x.onclick = () => wxSet(v); b.appendChild(x); });
+}
 const SKY_PRE = [['auto', '🕒', '지금 시각'], [5.6, '🌄', '새벽'], [8, '🌤️', '아침'], [13, '☀️', '한낮'], [18.4, '🌇', '노을'], [20.3, '🌆', '저녁'], [23.5, '🌙', '한밤']];
 function renderSkyBox() {                                              // 하늘도 다른 줄처럼 카드를 옆으로 넘기며 골라요
   const b = $('skyBox'), key = skyAuto ? 'auto' : String(skyManual); if (!b || (b.dataset.k === key && b.children.length)) return; b.dataset.k = key; b.innerHTML = '';   // 바뀔 때만 다시 그려요
   SKY_PRE.forEach(([h, ic, nm]) => { const x = document.createElement('button'); x.className = 'it hcard' + ((h === 'auto' ? skyAuto : !skyAuto && Math.abs(skyManual - h) < 0.01) ? ' on' : ''); x.innerHTML = `<span class="ic">${ic}</span><span class="nm">${nm}</span>`;
     x.onclick = () => { skyAuto = h === 'auto'; $('skyAuto').checked = skyAuto; $('skyHour').disabled = skyAuto; if (!skyAuto) { skyManual = h; $('skyHour').value = h; } skyNow(); }; b.appendChild(x); });
 }
-const skyNow = () => { applySky(skyAuto ? nowHour() : skyManual); renderSkyBox(); };
+const skyNow = () => { const h = skyAuto ? nowHour() : skyManual; applySky(h); applyWeather(h); renderSkyBox(); renderWxBox(); };
 $('skyAuto').onchange = e => { skyAuto = e.target.checked; $('skyHour').disabled = skyAuto; if (!skyAuto) { skyManual = nowHour(); $('skyHour').value = skyManual; } skyNow(); };
 $('skyHour').oninput = e => { skyManual = +e.target.value; skyNow(); };
 
@@ -3091,7 +3199,8 @@ renderer.setAnimationLoop(() => {
   if ((skyAcc += dt) > 1) { skyAcc = 0; skyNow(); }
   updateAnimals(dt, tt); updatePlayer(dt, tt); updateOthers(dt, tt); tickFlow(dt);
   spinners.forEach(s => s.rotation.z -= dt * 1.4);
-  clouds.forEach((c, k) => { c.position.x += dt * (0.5 + k * 0.12); if (c.position.x > 30) c.position.x = -30; });
+  clouds.forEach((c, k) => { c.position.x += dt * (0.5 + k * 0.12) * WX_FX[wx].speed; if (c.position.x > 30) c.position.x = -30; });
+  tickWeather(dt, tt);
   if (fp.on) updateFP();
   else {
     controls.update();
@@ -3214,6 +3323,18 @@ function sbRun(code) {
     w.addEventListener('message', onMsg); w.addEventListener('error', onErr); w.postMessage({ id, code });
   });
   const p = sbChain.then(job, job); sbChain = p.catch(() => {}); return p;
+}
+let sbOwnBusy = false;
+async function sandboxOwn() {                                        // 키 보호: 내 섬의 코드 건물을 작업자에서 모양 데이터로 바꿔요 (저장 공간을 아끼려고 메모리에만 둬요)
+  if (sbOwnBusy) return; sbOwnBusy = true;
+  try {
+  const S = globalThis.__seomkkuShapes; let n = 0;
+  for (const u of Object.values(db.users || {})) for (const o of [...Object.values(u.tiles || {}), ...(u.items || [])].map(t => t && t.opts)) {
+    if (!o || o.type !== 'code' || !o.code || o.json || S.has(o.code)) continue;
+    const r = await sbRun(o.code); if (r.json) { S.set(o.code, r.json); n++; }
+  }
+  if (n) rebuild();
+  } finally { sbOwnBusy = false; }
 }
 async function sandboxIsland(u) {
   const cache = new Map(), fix = async o => {

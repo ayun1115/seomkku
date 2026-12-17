@@ -130,12 +130,17 @@ function cleanVolumes(list) {
   }).filter(Boolean);
 }
 /* 사진 전용 코드: AI가 그 사진의 건물만을 위해 쓴 Three.js 코드를 실행해서 모델을 만들어요 (THREE 외에는 접근하지 못하게 막아 둠) */
+const SHAPES = globalThis.__seomkkuShapes || (globalThis.__seomkkuShapes = new Map());   // 코드 → 작업자가 만든 모양 데이터 (저장하지 않고 메모리에만)
 function buildCode(f) {
   const g = new THREE.Group();
+  if (!f.json && f.code && SHAPES.has(f.code)) f = { ...f, json: SHAPES.get(f.code) };
   if (f.json) {                                                        // 남에게서 받은 아이템: 코드를 실행하지 않고 이미 안전하게 만들어 둔 모양 데이터만 읽어요
     try { const o = new THREE.ObjectLoader().parse(f.json); if (o && o.isObject3D) g.add(o); } catch (e) { g.userData.error = String(e && e.message || e); }
     return g;
   }
+  // 키 보호: AI가 쓴 코드는 키·저장소에 닿지 않는 작업자(sandbox_worker.js)에서만 실행하고, 화면에서는 모양 데이터(json)만 읽어요.
+  // (개발용 페이지만 globalThis.__SEOMKKU_DEV_RUN_CODE 로 직접 실행을 켤 수 있어요. 앱 화면은 절대 켜지 않아요)
+  if (globalThis.__SEOMKKU_DEV_RUN_CODE !== true) { g.userData.error = '모양 데이터를 준비하는 중'; g.userData.needSandbox = true; return g; }
   try {
     const fn = new Function('THREE', 'window', 'document', 'fetch', 'localStorage', 'globalThis', 'self', 'XMLHttpRequest', '"use strict";\n' + f.code);
     const out = fn(THREE);
@@ -1553,7 +1558,7 @@ const SOFT_B = new Map();
 function softBuilding(p, make) {
   if (['oreum', 'hallasan', 'lighthouse', 'seongsan', 'sanbang', 'yongmeori', 'jusang', 'waterfall'].includes(p.type)) return make();   // 이미 몽글하게 만든 자연물·등대는 그대로
   const key = JSON.stringify(p);
-  if (!SOFT_B.has(key)) SOFT_B.set(key, softify(make(), p));
+  if (!SOFT_B.has(key)) { const g = make(); if (g.userData.needSandbox) return g; SOFT_B.set(key, softify(g, p)); }   // 모양 데이터를 기다리는 중이면 잠깐 비워 두고, 다 되면 다시 그려요
   return SOFT_B.get(key).clone();
 }
 /* 틈·뜬 조각 다듬기 (ms: 모형 크기 단위)

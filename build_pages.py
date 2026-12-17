@@ -17,6 +17,17 @@ rec, n = re.subn(r'(<script type="importmap">)', r'<script>window.__TRIAL = true
 if n != 1: sys.exit('importmap 을 못 찾음')
 wr('record.html', rec)
 for f in ('buildings.js', 'character.js'): wr(f, rd(f))
+wr('sandbox_worker.js', rd('sandbox_worker.js').replace('./node_modules/three', CDN))   # AI 코드는 이 작업자에서만 실행 (키 보호)
+# 휴대폰 앱(홈 화면 설치): 아이콘·manifest·서비스 워커를 넣고, 두 화면 머리에 연결해요
+for f in os.listdir(os.path.join(R, '앱')): shutil.copy(os.path.join(R, '앱', f), os.path.join(W, f))
+APP = ('<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b8e8f0">'
+       '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
+       '<meta name="apple-mobile-web-app-title" content="섬꾸"><link rel="apple-touch-icon" href="icon-180.png">'
+       "<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>")
+for f in ('index.html', 'record.html'):
+    t = open(os.path.join(W, f), encoding='utf8').read()
+    if '</head>' not in t: sys.exit(f + ': </head> 없음')
+    open(os.path.join(W, f), 'w', encoding='utf8').write(t.replace('</head>', APP + '\n</head>', 1))
 # 체험판 건물: 시연 섬과 체험판_건물.json 에 있는, Claude가 사진을 보고 만든 건물 코드 (이름과 코드만, 사진·메모는 넣지 않아요)
 d = json.loads(rd('presentation/app/demo.json')); C = d.get('codes') or []; out, seen = [], set(); GEN = ['돌담 책방 카페', '바닷가 돌집', '오름 아래 집', '제주 건물']
 for u in d['users'].values():
