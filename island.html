@@ -135,7 +135,7 @@
   body.viewing #guideCard, body.viewing #topbar, body.viewing #dock { display: none !important; }
   body.viewing #panel > *:not(.logo):not(#viewCard):not(#visitCard):not(#skyCard):not(#charCard) { display: none !important; }       /* 놀러가기 모드: 편집 카드는 숨겨요 */
   body.viewing #viewCard { display: block !important; }
-  body.viewing #pcol, body.viewing #phat { display: none !important; }
+  body.viewing #pcust { display: none !important; }
   .visitRow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid #f0dcc0; cursor: pointer; font: inherit; text-align: left; width: 100%; }
   .visitRow:hover { background: #fff1d6; } .visitRow b { flex: 1; } .visitRow small { color: #a58a66; }
   body.viewing #undoBar, body.viewing #pop .bar2, body.viewing #pop .sw { display: none !important; }
@@ -195,8 +195,27 @@
   #fpPad button[data-k=f] { grid-column: 2; grid-row: 1; } #fpPad button[data-k=l] { grid-column: 1; grid-row: 2; } #fpPad button[data-k=b] { grid-column: 2; grid-row: 2; } #fpPad button[data-k=r] { grid-column: 3; grid-row: 2; }
   .sw2 { display: flex; gap: 9px; align-items: center; }
   .sw2 i { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px var(--line); }
-  #phat button.on, #pact button.on { background: var(--teal); color: #fff; }
-  #pact button, #phat button { padding: 6px 10px; font-size: 12.5px; }
+  #pact button.on { background: var(--teal); color: #fff; }
+  #pact button { padding: 6px 10px; font-size: 12.5px; }
+  #pcust { width: 100%; margin-top: 2px; padding: 9px; font-size: 14px; font-family: "Jua", sans-serif; background: linear-gradient(180deg, #ffad5c, var(--orange-d)); color: #fff; border-radius: 14px; box-shadow: 0 3px 0 #c96a0f; }
+  /* 캐릭터 꾸미기 창: 위는 빙글 도는 미리보기, 아래는 고르기 */
+  #charModal { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(60,40,20,.35); align-items: center; justify-content: center; }
+  #charModal.open { display: flex; }
+  .chBox { width: min(760px, 96vw); max-height: 94vh; display: flex; gap: 12px; background: var(--cream); border: 3px solid var(--yellow); border-radius: 22px; padding: 12px; box-shadow: 0 14px 40px rgba(80,50,10,.35); }
+  .chPrev { flex: none; width: 300px; display: flex; flex-direction: column; gap: 6px; }
+  #chCv { width: 300px; height: 330px; border-radius: 18px; background: radial-gradient(circle at 50% 38%, #fffaf0 0%, #ffe9c9 60%, #f7d6a6 100%); touch-action: none; cursor: grab; }
+  .chOpts { flex: 1; overflow-y: auto; min-width: 0; padding-right: 4px; }
+  .chHead { display: flex; justify-content: space-between; align-items: center; font-family: "Jua", sans-serif; font-size: 19px; color: var(--orange-d); }
+  .chSec { margin: 10px 0 4px; font-size: 13px; font-weight: bold; color: #8a6a44; }
+  .chRow { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chRow button { padding: 6px 10px; font-size: 13px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; display: flex; align-items: center; gap: 4px; }
+  .chRow button.on { background: #ffe9c7; border-color: var(--orange); font-weight: bold; box-shadow: 0 0 0 2px #ffe2b8; }
+  .chRow button i { font-style: normal; font-size: 16px; } .chRow button b { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+  .chBase button { flex: 1; justify-content: center; font-size: 15px; padding: 9px; }
+  @media (max-width: 700px) {
+    .chBox { flex-direction: column; width: 100vw; max-height: 100vh; height: 100%; border-radius: 0; border: 0; padding: 10px; }
+    .chPrev { width: 100%; } #chCv { width: 100%; height: 34vh; }
+  }
   #undoBar { position: absolute; right: 16px; top: 16px; display: flex; gap: 6px; z-index: 5; }
   #undoBar button { background: rgba(255,255,255,.9); box-shadow: 0 4px 12px rgba(0,0,0,.1); font-size: 13.5px; padding: 8px 14px; }
   #undoBar button[disabled] { opacity: .4; cursor: default; }
@@ -367,8 +386,7 @@
 
   <div class="card" id="charCard">
     <h2>🧑 내 캐릭터</h2>
-    <div class="sw2" id="pcol"></div>
-    <div class="row" id="phat" style="margin-top:8px;flex-wrap:wrap"></div>
+    <button id="pcust">🎨 캐릭터 꾸미기</button>
     <div class="row" style="margin-top:8px;flex-wrap:wrap" id="pact"><button id="pfollow">📷 따라가기</button><button id="pwave">👋 인사하기</button><button id="phome">🏠 처음 자리로</button><button id="pfp">👁️ 1인칭 보기</button></div>
     <div class="small" style="margin-top:6px">빈 땅을 누르면 그곳으로 걸어가요. W A S D 나 방향키로도 움직일 수 있어요.</div>
   </div>
@@ -437,6 +455,11 @@
   <input type="file" id="file" accept="image/*" capture="environment" style="display:none">
 </div>
 
+  <div id="charModal"><div class="chBox">
+    <div class="chPrev"><div class="chHead"><span>🎨 캐릭터 꾸미기</span></div><canvas id="chCv"></canvas><div class="small" style="text-align:center">끌어서 돌려 볼 수 있어요</div></div>
+    <div class="chOpts"><div class="chHead"><span id="chTitle"></span><button id="chDone">✔ 다 했어요</button></div><div id="chBody"></div></div>
+  </div></div>
+
 <script type="importmap">
 { "imports": {
   "three": "./node_modules/three/build/three.module.js",
@@ -454,6 +477,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
 import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
 import { PRESETS, sanitize, BUILDERS, META, mat, ANIMALS, NATURE, loadNature, softBuilding, softenProps, tickFlow } from './buildings.js';
+import { CHAR, DECOR as CH_DECOR, charOf, makeCharacter } from './character.js';
 let natLoaded = 0; try { natLoaded = await loadNature('./에셋/자연팩/'); } catch (e) { console.warn('자연 장식 팩을 불러오지 못했어요', e); }      // 자연 장식 모델은 화면을 그리기 전에 미리 불러와요 (CC0, 에셋/자연팩/출처.txt)
 
 /* ================= 게임 규칙 ================= */
@@ -1158,7 +1182,27 @@ function occ(exclude) {
 function canPlace(i, j, preset, exclude) {
   const s = span(preset); if (!cellsOf(i, j, s).every(c => cellOk(...c.split(',').map(Number)))) return false;
   if (isSmall(preset)) return true;
-  const o = occ(exclude); return cellsOf(i, j, s).every(c => !o[c]);
+  const o = occ(exclude); if (!cellsOf(i, j, s).every(c => !o[c])) return false;
+  return !smallUnder(i, j, s).some(([k, d]) => !d.auto || d.keep);    // 내가 놓거나 손댄 작은 장식 위에는 건물을 놓지 않아요 (내가 꾸민 건 그대로)
+}
+function smallUnder(i, j, s) {                                         // 건물 자리(칸 안쪽)에 깔린 작은 장식들
+  const cx = i + s / 2, cz = j + s / 2, h = s / 2 - 0.06;
+  return Object.entries(U().tiles).filter(([k, d]) => META[d.preset] && isSmall(d.preset) && !d.vc && (() => { const [a, b] = kpos(k), x = a + 0.5 + (d.ox || 0), z = b + 0.5 + (d.oz || 0); return Math.abs(x - cx) < h && Math.abs(z - cz) < h; })());
+}
+function clearUnder(i, j, s) {                                         // 새 건물 자리에 깔린 자동 장식은 치워요 (보관함에서 꺼낸 것은 보관함으로 돌아가요 · 내가 손댄 건 그대로)
+  const T = U().tiles; let inv = 0;
+  for (const [k, d] of smallUnder(i, j, s)) { if (!d.auto || d.keep) continue; if (d.inv) inv++; delete T[k]; }
+  return inv;
+}
+const underNote = c => c ? ` · 집 자리에 있던 장식 ${c}개는 보관함으로 돌아갔어요` : '';
+/* 자동 꾸미기가 켜져 있을 때 고른 칸이 막혀 있으면(내 장식·다른 건물 등) 가까운 곳에서 건물이 들어갈 빈 자리를 찾아요.
+   가까운 자리 중에서도 둘레가 넉넉한 곳(마당 장식을 몇 개라도 놓을 수 있게)을 골라요 */
+function findSpot(i0, j0, preset, R = 4) {
+  const s = span(preset), T = U().tiles, o = occ(), used = new Set(Object.keys(T).map(k => k.split('#')[0]));
+  const room = (i, j) => { let n = 0; for (let a = i - 1; a <= i + s; a++) for (let b = j - 1; b <= j + s; b++) { if (a >= i && a < i + s && b >= j && b < j + s) continue; if (cellOk(a, b) && !o[`${a},${b}`] && !used.has(`${a},${b}`) && !nearRoad(a, b)) n++; } return n; };
+  const c = []; for (let i = i0 - R; i <= i0 + R; i++) for (let j = j0 - R; j <= j0 + R; j++) { const d = Math.hypot(i - i0, j - j0); if (d <= R && canPlace(i, j, preset)) c.push([i, j, d]); }
+  if (!c.length) return null; const dmin = Math.min(...c.map(q => q[2]));
+  return c.filter(q => q[2] <= dmin + 1.5).map(q => [q[0], q[1], q[2] - room(q[0], q[1]) * 0.35]).sort((a, b) => a[2] - b[2])[0];
 }
 const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.itemId && (!d.auto || d.inv)).length;   // 마을이 저절로 깐 장식은 보관함 개수를 쓰지 않아요 (🌿 자동 꾸미기로 보관함에서 꺼낸 것(inv)은 써요)
 /* 추억이 담기지 않는 꾸미기 소품(울타리·돌·풀·가로등 등)은 사진·메모 없이 이름과 보관 버튼만 보여요. 꽃·나무·동물·건물은 명소·추억이 있을 수 있어 그대로 */
@@ -1305,9 +1349,11 @@ function fillGreens() {
   }
   return n;
 }
+function minePts() { return Object.entries(U().tiles).filter(([k, d]) => META[d.preset] && isSmall(d.preset) && (!d.auto || d.keep)).map(([k, d]) => { const [a, b] = kpos(k); return [a + 0.5 + (d.ox || 0), b + 0.5 + (d.oz || 0)]; }); }   // 내가 놓거나 손댄 작은 장식 자리
+function nearMine(x, z, r) { return minePts().some(([px, pz]) => Math.hypot(px - x, pz - z) < r); }   // 자동으로 놓는 것(가로등·길가 꽃·나무 무리)은 내 장식을 비켜요
 function offRoad(x, z, m = 0.08) { return (U().roads || []).every(r => (r.p || []).length < 2 || nearestOn(r, x, z).d > (r.w || 0.5) / 2 + m); }   // 길(둥근 마당 제외) 위가 아닌가
 function putW(x, z, p, rot = 0, sc = 1, color) {                       // 섬 위치(x,z)에 자동 소품 하나 (건물 칸·바다는 피해요)
-  const a = Math.floor(x), b = Math.floor(z); if (!cellOk(a, b) || occ()[`${a},${b}`] || !invOk(p)) return false;
+  const a = Math.floor(x), b = Math.floor(z); if (!cellOk(a, b) || occ()[`${a},${b}`] || !invOk(p) || nearMine(x, z, 0.3)) return false;
   const d = { ...mk(p), rot: ((rot % 8) + 8) % 8, r8: true, auto: true, ox: x - a - 0.5, oz: z - b - 0.5 }; if (invMode) d.inv = true;
   if (sc !== 1) d.scale = Math.round(sc * 100) / 100; if (color && p === 'flower') d.opts = { color };
   U().tiles[freeKey(a, b)] = d; return true;
@@ -1463,10 +1509,11 @@ function autoDecorate0(i, j, preset, tile) {
   const taken = new Set(Object.entries(tiles).filter(([k, d]) => !mine.has(kpos(k).join(',')) && !userSmall(d)).map(([k]) => k.split('#')[0]));
   const keepPts = Object.entries(tiles).filter(([k, d]) => d !== tile && META[d.preset] && (mine.has(kpos(k).join(',')) || userSmall(d))).map(([k, d]) => { const [a, b] = kpos(k); return [a + 0.5 + (d.ox || 0), b + 0.5 + (d.oz || 0), Math.max(0.12, META[d.preset].fit * (d.scale || 1) * 0.45) + 0.1]; });   // 집 칸 안 장식·손댄 장식의 둘레
   const ok = (a, b) => cellOk(a, b) && !o[`${a},${b}`] && !taken.has(`${a},${b}`) && !nearRoad(a, b);
-  let n = 0;
+  let n = 0, full = 0;
   const putL = (lx, lz, p, { rot, sc = 1, color } = {}) => {             // 건물 기준 위치에 놓기
     const [x, z] = W(lx, lz), a = Math.floor(x), b = Math.floor(z);
-    if (!p || !PRESETS[p] || !ok(a, b) || !invOk(p) || keepPts.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr)) return;
+    if (!p || !PRESETS[p] || !invOk(p)) return;
+    if (!ok(a, b) || keepPts.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr)) { full++; return; }   // 자리가 막혀서 못 놓음 (내 장식·다른 집·길·바다)
     const d = { ...mk(p), rot: rot === undefined ? Math.floor(rnd() * 8) : (rot + r) % 8, r8: true, auto: true, ox: x - a - 0.5, oz: z - b - 0.5 }; if (invMode) d.inv = true;
     if (sc !== 1) d.scale = Math.round(sc * 100) / 100; if (color && p === 'flower') d.opts = { color };
     tiles[freeKey(a, b)] = d; n++;
@@ -1497,7 +1544,7 @@ function autoDecorate0(i, j, preset, tile) {
   const o2 = occ(), mineK = new Set(cellsOf(i, j, s));
   const bez = (p0, p1, p2, n) => Array.from({ length: n }, (_, k) => { const t = (k + 1) / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, d = t * t; return [a * p0[0] + b * p1[0] + d * p2[0], a * p0[1] + b * p1[1] + d * p2[1]]; });
   const solid = Object.entries(tiles).filter(([k, d]) => d.preset === 'p_well' || d.preset === 'p_pond').map(([k, d]) => { const [a, b] = kpos(k); return [a + 0.5 + (d.ox || 0), b + 0.5 + (d.oz || 0), META[d.preset].fit * (d.scale || 1) / 2 + 0.25]; });   // 우물·연못은 올레가 비켜 가요
-  const clearPath = pts => pts.every(([x, z]) => { const key = `${Math.floor(x)},${Math.floor(z)}`; return (!o2[key] || mineK.has(key)) && solid.every(([sx, sz, sr]) => Math.hypot(sx - x, sz - z) > sr); });
+  const mp = minePts(), clearPath = pts => pts.every(([x, z]) => { const key = `${Math.floor(x)},${Math.floor(z)}`; return (!o2[key] || mineK.has(key)) && solid.every(([sx, sz, sr]) => Math.hypot(sx - x, sz - z) > sr) && mp.every(([px, pz]) => Math.hypot(px - x, pz - z) > 0.3); });   // 올레는 내 장식 위로 지나가지 않아요
   const cands = roads.map(rd => nearestOn(rd, out[0], out[1])).filter(Boolean).sort((A, B) => A.d - B.d);
   for (const q of cands) {
     if (q.d < 0.15) { added.push({ t: 'pave', w: 0.34, p: [door, out], auto: true }); break; }
@@ -1518,7 +1565,7 @@ function autoDecorate0(i, j, preset, tile) {
   const inv0 = invMode; invMode = false; const g = fillGreens(); invMode = inv0;   // 집·길에서 떨어진 빈 땅은 나무 무리로 (섬 것이라 보관함을 쓰지 않아요)
   n -= clearRoads();                                                   // 길 위에 걸친 자동 장식은 모두 치워요
   paintRoads();
-  return { n, g, theme: th.name };
+  return { n, g, full, theme: th.name };
 }
 
 /* ================= UI 상태 ================= */
@@ -2221,10 +2268,11 @@ function decoYard(key) {                                               // 🌿 �
   const had = Object.values(U().tiles).some(t => t.own === (d.itemId || d.name)); if (had) clearYard(d, i + s / 2, j + s / 2, s);
   const ad = autoDecorate(i, j, d.preset, d, { inv: true }); save(); closeItem(); rebuild(); refreshUI(); toast(decoMsg(ad));
 }
-function decoMsg(ad) {
-  const g = ad.g ? ` · 빈 땅에 나무 무리 ${ad.g}그루` : '';
-  if (ad.n) return `<b>🌿 보관함 장식 ${ad.n}개로 '${ad.theme}' 느낌 마당을 꾸몄어요</b><br><span class="small">손으로 놓거나 옮긴 장식은 피해서 꾸며요${g} · ↩️ 되돌리기로 취소돼요</span>`;
-  return `<b>보관함에 놓을 마당 장식이 없어요</b><br><span class="small">상점에서 꽃·나무를 사거나, 새 추억을 만들면 마당 장식 꾸러미를 받아요${g}</span>`;
+function decoMsg(ad, note = '', relo = false) {
+  const g = (ad.g ? ` · 빈 땅에 나무 무리 ${ad.g}그루` : '') + note, rl = relo ? '고른 칸이 차 있어서 가까운 빈 자리에 놓았어요 · ' : '';
+  if (ad.n > 0) return `<b>🌿 보관함 장식 ${ad.n}개로 '${ad.theme}' 느낌 마당을 꾸몄어요</b><br><span class="small">${rl}손으로 놓거나 옮긴 장식은 피해서 꾸며요${ad.full ? ` · 빈자리가 모자라 ${ad.full}개는 보관함에 남겨 뒀어요` : ''}${g} · ↩️ 되돌리기로 취소돼요</span>`;
+  if (ad.full) return `<b>🌿 마당에 빈자리가 없어요</b><br><span class="small">${rl}집 둘레가 다른 장식·집·길로 차 있어요. 장식을 조금 옮기거나 집을 넓은 곳으로 옮겨 보세요 (보관함 장식은 그대로 있어요)${g}</span>`;
+  return `<b>보관함에 놓을 마당 장식이 없어요</b><br><span class="small">${rl}상점에서 꽃·나무를 사거나, 새 추억을 만들면 마당 장식 꾸러미를 받아요${g}</span>`;
 }
 function clearYard(d, cx, cz, s) {
   const u = U(), tiles = u.tiles, own = d.itemId || d.name, R = s / 2 + 0.85;
@@ -2251,8 +2299,11 @@ function endDrag() {
   }
   else if (ai !== null && ok && `${ai},${aj}` !== key) { const d = tiles[key], [oi, oj] = kpos(key), s0 = span(d.preset);
     if (d.itemId && META[d.preset].cat === 'build' && clearYard(d, oi + s0 / 2, oj + s0 / 2, s0)) { paintRoads(); toast('<b>옛 자리의 마당 장식과 올레를 치웠어요</b><br><span class="small">보관함에서 꺼낸 장식은 보관함으로 돌아가요 · ↩️ 되돌리기로 다시 돌릴 수 있어요</span>'); }
-    touch(d); delete tiles[key]; k = freeKey(ai, aj); tiles[k] = d; if (META[d.preset].cat === 'build') flattenUnder(ai, aj, span(d.preset)); waterfallHill(k); save(); }
-  else if (ai !== null && !ok) toast('<b>거기에는 놓을 수 없어요</b><br><span class="small">원래 자리로 돌아갔어요</span>');
+    touch(d); delete tiles[key]; const cu = META[d.preset].cat === 'build' ? clearUnder(ai, aj, span(d.preset)) : 0; k = freeKey(ai, aj); tiles[k] = d; if (META[d.preset].cat === 'build') flattenUnder(ai, aj, span(d.preset)); waterfallHill(k);
+    if (d.itemId && META[d.preset].cat === 'build' && autoOn()) toast(decoMsg(autoDecorate(ai, aj, d.preset, d, { inv: true }), underNote(cu)));   // 자동 꾸미기가 켜져 있으면 옮긴 자리도 바로 꾸며요
+    else if (cu) toast(`<b>🏠 옮겼어요</b><br><span class="small">${underNote(cu).slice(3)}</span>`);
+    save(); }
+  else if (ai !== null && !ok) toast(`<b>거기에는 놓을 수 없어요</b><br><span class="small">${!small && cellsOf(ai, aj, span(U().tiles[key].preset)).every(c => cellOk(...c.split(',').map(Number))) && smallUnder(ai, aj, span(U().tiles[key].preset)).some(([q, d]) => !d.auto || d.keep) ? '직접 놓거나 옮긴 장식이 있는 자리예요 · ' : ''}원래 자리로 돌아갔어요</span>`);
   editKey = k; rebuild(); showGizmo(); renderHint();
 }
 /* ☑️ 여러 개 고르기 (폰에서도): 버튼을 켜면 누르는 것마다 골라지고(다시 누르면 빠져요), 빈 곳에서 끌면 네모 안의 것이 한꺼번에 골라져요.
@@ -2314,19 +2365,20 @@ function multiUp() {
 }
 function moveGroup(dx, dz) {
   const T = U().tiles, keys = [...multi.set].filter(k => T[k]); if (!keys.length || (!dx && !dz)) { rebuild(); renderHint(); return; }
+  const u0 = U(), snapT = JSON.stringify(u0.tiles), snapO = JSON.stringify(u0.owned);   // 못 놓게 되면 통째로 되돌려요
   const back = keys.map(k => [k, T[k], T[k].ox, T[k].oz]); keys.forEach(k => delete T[k]);
   const big = back.filter(([, d]) => !isSmall(d.preset)), small = back.filter(([, d]) => isSmall(d.preset)), out = [];
-  let ok = true;
-  for (const [k, d] of big) { const [i, j] = kpos(k), ni = i + dx, nj = j + dz; if (!canPlace(ni, nj, d.preset)) { ok = false; break; } const nk = freeKey(ni, nj); T[nk] = d; out.push([nk, d, true]); }
+  let ok = true, cuG = 0;
+  for (const [k, d] of big) { const [i, j] = kpos(k), ni = i + dx, nj = j + dz; if (!canPlace(ni, nj, d.preset)) { ok = false; break; } if (META[d.preset].cat === 'build') cuG += clearUnder(ni, nj, span(d.preset)); const nk = freeKey(ni, nj); T[nk] = d; out.push([nk, d, true]); }
   if (ok) for (const [k, d] of small) {
     const [x, z] = itemXZ(k, d), nx = x + dx, nz = z + dz; if (landSD(nx, nz) > -0.35) { ok = false; break; }
     const a = Math.floor(nx), b = Math.floor(nz), nk = freeKey(a, b); T[nk] = d; d.ox = Math.round((nx - a - 0.5) * 100) / 100; d.oz = Math.round((nz - b - 0.5) * 100) / 100; out.push([nk, d, false]);
   }
-  if (!ok) { out.forEach(([nk]) => delete T[nk]); back.forEach(([k, d, ox, oz]) => { d.ox = ox; d.oz = oz; T[k] = d; });
+  if (!ok) { u0.tiles = JSON.parse(snapT); u0.owned = JSON.parse(snapO);
     rebuild(); renderHint(); toast('<b>거기에는 다 같이 놓을 수 없어요</b><br><span class="small">바다나 다른 건물에 걸려서 원래 자리로 돌아갔어요</span>'); return; }
   for (const [nk, d, isBig] of out) { touch(d); if (isBig && META[d.preset].cat === 'build') { const [i, j] = kpos(nk); flattenUnder(i, j, span(d.preset)); } }
   out.forEach(([nk]) => waterfallHill(nk)); multi.set = new Set(out.map(o => o[0]));
-  save(); rebuild(); renderHint(); toast(`<b>☑️ ${out.length}개를 같이 옮겼어요</b><br><span class="small">↩️ 되돌리기 한 번이면 다 같이 돌아가요</span>`);
+  save(); rebuild(); renderHint(); toast(`<b>☑️ ${out.length}개를 같이 옮겼어요</b><br><span class="small">↩️ 되돌리기 한 번이면 다 같이 돌아가요${underNote(cuG)}</span>`);
 }
 function storeMulti() {
   const T = U().tiles, keys = [...multi.set].filter(k => multiOk(T[k])); if (!keys.length) { setHint('먼저 보관할 것을 골라 주세요'); return; }
@@ -2397,13 +2449,19 @@ addEventListener('pointerup', e => {
   if (u.key !== undefined) { openItem(u.key); return; }
   const hit = occ()[`${u.i},${u.j}`]; if (hit) { openItem(hit); return; }
   if (selected) {
-    if (!canPlace(u.i, u.j, selected)) { setHint(span(selected) > 1 ? '2x2칸이 모두 비어 있어야 놓을 수 있어요.' : '거기에는 놓을 수 없어요.'); return; }
-    const k = freeKey(u.i, u.j), pk = selected; tiles[k] = newTile(); if (META[pk].cat === 'build') flattenUnder(u.i, u.j, span(pk)); waterfallHill(k);
-    const memo = !!selectedItem && META[pk].cat === 'build', ad = memo && autoOn() ? autoDecorate(u.i, u.j, pk, tiles[k], { inv: true }) : null;   // 자동 꾸미기가 켜져 있으면 보관함 장식으로 바로 마당을
+    let pi = u.i, pj = u.j, relo = false;
+    if (!canPlace(pi, pj, selected) && selectedItem && META[selected].cat === 'build' && autoOn()) {   // 🌿 자동 꾸미기: 막힌 칸이면 가까운 빈 자리에 대신 놓아요
+      const sp = findSpot(pi, pj, selected); if (sp) { pi = sp[0]; pj = sp[1]; relo = true; } else { setHint('근처에 건물이 들어갈 빈 자리가 없어요. 넓은 곳을 눌러 주세요.'); return; }
+    }
+    if (!canPlace(pi, pj, selected) && !isSmall(selected) && smallUnder(pi, pj, span(selected)).some(([k, d]) => !d.auto || d.keep)) { setHint('거기에는 직접 놓거나 옮긴 장식이 있어요. 장식을 먼저 옮기거나 다른 칸을 골라 주세요.'); return; }
+    if (!canPlace(pi, pj, selected)) { setHint(span(selected) > 1 ? '2x2칸이 모두 비어 있어야 놓을 수 있어요.' : '거기에는 놓을 수 없어요.'); return; }
+    const pk = selected, cu = META[pk].cat === 'build' ? clearUnder(pi, pj, span(pk)) : 0; const k = freeKey(pi, pj); tiles[k] = newTile(); if (META[pk].cat === 'build') flattenUnder(pi, pj, span(pk)); waterfallHill(k);
+    const memo = !!selectedItem && META[pk].cat === 'build', ad = memo && autoOn() ? autoDecorate(pi, pj, pk, tiles[k], { inv: true }) : null;   // 자동 꾸미기가 켜져 있으면 보관함 장식으로 바로 마당을
     if (selectedItem || avail(pk) <= 0) selected = selectedItem = null; save(); rebuild(); clearHL(); openItem(k);
     if (FREE.has(pk)) askName(k);                                      // 오름은 놓자마자 이름을 지어요
-    if (ad) toast(decoMsg(ad));
-    else if (memo) toast('<b>🏠 추억 건물을 놓았어요</b><br><span class="small">보관함 > 장식의 마당 장식으로 직접 꾸미거나, 건물 창의 🌿 꾸미기를 누르면 보관함 장식으로 자동으로 꾸며요</span>');
+    if (ad) toast(decoMsg(ad, underNote(cu), relo));
+    else if (memo) toast(`<b>🏠 추억 건물을 놓았어요</b><br><span class="small">보관함 > 장식의 마당 장식으로 직접 꾸미거나, 건물 창의 🌿 꾸미기를 누르면 보관함 장식으로 자동으로 꾸며요${underNote(cu)}</span>`);
+    else if (cu) toast(`<b>🏠 놓았어요</b><br><span class="small">${underNote(cu).slice(3)}</span>`);
   } else { closeItem(); refreshUI(); if (u.tile) walkTo(groundPt(e)); }          // 빈 땅을 누르면 내 캐릭터가 걸어가요
 });
 
@@ -2529,7 +2587,6 @@ function updateAnimals(dt, t) {
   });
 }
 /* ---------- 내 캐릭터 ---------- */
-const PCOL = ['#ff9a3c', '#ff7a93', '#4a86c5', '#2fb5ab', '#9b7bd0', '#f4efe6'], HATS = [['straw', '👒 밀짚모자'], ['tangerine', '🍊 귤모자'], ['none', '맨머리']];
 const player = { g: null, x: 0.5, z: 0.5, tx: null, tz: null, dir: 0, moving: false, legs: [], arms: [], emote: 0, was: false, key: '' };
 const keys = new Set();
 /* ---------- 1인칭 보기: 캐릭터의 눈높이에서 섬을 걸어 다녀요 ---------- */
@@ -2552,22 +2609,13 @@ function updateFP() {
   const p = player, y = 0.08 + heightAt(p.x, p.z) + EYE + (ride ? RIDE_H : 0), cp = Math.cos(fp.pitch);
   camera.position.set(p.x, y, p.z); camera.lookAt(p.x + Math.cos(fp.yaw) * cp, y + Math.sin(fp.pitch), p.z + Math.sin(fp.yaw) * cp);
 }
-const playerData = () => { const u = U(); if (!u.player) u.player = { color: '#ff9a3c', hat: 'straw', x: null, z: null, follow: false }; return u.player; };
+const playerData = () => { const u = U(); if (!u.player) u.player = { base: 'dol', x: null, z: null, follow: false }; return u.player; };
+const CKEYS = ['base', 'tone', 'skin', 'hair', 'face', 'head', 'body', 'hand'];
+const charSig = pd => { const c = charOf(pd); return CKEYS.map(k => c[k]).join(','); };
 const goal = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 24), new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
 goal.rotation.x = -Math.PI / 2; goal.visible = false; goal.renderOrder = 997; scene.add(goal);
-function makePlayer(color, hat) {
-  const g = new THREE.Group(), skin = '#ffe0c4', pant = '#46506e', mesh = (geo, c) => new THREE.Mesh(geo, mat(c));
-  const body = mesh(new THREE.CapsuleGeometry(0.15, 0.2, 6, 14), color); body.position.y = 0.5; g.add(body);
-  const head = mesh(new THREE.SphereGeometry(0.21, 22, 16), skin); head.position.y = 0.88; g.add(head);
-  [0.075, -0.075].forEach(z => { const e = mesh(new THREE.SphereGeometry(0.026, 10, 8), '#2b2b2b'); e.position.set(0.185, 0.9, z); g.add(e); const c = mesh(new THREE.SphereGeometry(0.03, 10, 8), '#ffb3b3'); c.position.set(0.17, 0.84, z * 1.6); c.scale.set(0.5, 0.8, 1); g.add(c); });
-  const hair = mesh(new THREE.SphereGeometry(0.225, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), '#5b3a29'); hair.position.y = 0.9; hair.rotation.z = 0.3; g.add(hair);
-  if (hat === 'straw') { const br = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 26), '#f0d28a'); br.position.y = 1.03; const dm = mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.14, 20), '#f0d28a'); dm.position.y = 1.1; const bd = mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.04, 20), '#e0645a'); bd.position.y = 1.06; g.add(br, dm, bd); }
-  if (hat === 'tangerine') { const o = mesh(new THREE.SphereGeometry(0.15, 18, 12), '#ff9f1c'); o.position.y = 1.09; o.scale.y = 0.8; const lf = mesh(new THREE.ConeGeometry(0.05, 0.1, 6), '#58b368'); lf.position.set(0, 1.23, 0); lf.rotation.z = 0.5; g.add(o, lf); }
-  const legs = [], arms = [];
-  [[0.07, 0], [-0.07, 1]].forEach(([z, ph]) => { const p = new THREE.Group(); p.position.set(0, 0.3, z); p.userData.leg = ph; const l = mesh(new THREE.CapsuleGeometry(0.055, 0.14, 4, 8), pant); l.position.y = -0.1; p.add(l); const f = mesh(new THREE.SphereGeometry(0.07, 10, 8), '#f4efe6'); f.position.set(0.03, -0.22, 0); f.scale.set(1.3, 0.7, 1); p.add(f); g.add(p); legs.push(p); });
-  [[0.2, 1], [-0.2, 0]].forEach(([z, ph]) => { const p = new THREE.Group(); p.position.set(0, 0.62, z); p.userData.leg = ph; const a = mesh(new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), color); a.position.y = -0.1; p.add(a); const h2 = mesh(new THREE.SphereGeometry(0.05, 10, 8), skin); h2.position.y = -0.22; p.add(h2); g.add(p); arms.push(p); });
-  softenProps(g);                                                       // 섬의 나무·집과 같은 몽글 붓칠 그림체로
-  g.scale.setScalar(0.25); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.userData = { legs, arms }; return g;   // 키 약 0.3 = 건물 문 높이쯤
+function makePlayer(pd) {                                              // 꾸민 대로 만든 로우폴리 캐릭터 (character.js)
+  const g = makeCharacter(charOf(pd)); g.scale.setScalar(0.25); return g;   // 키 약 0.32 = 건물 문 높이쯤
 }
 function nearestWalkable(x, z) {
   if (walkable(x, z)) return [x, z];
@@ -2575,9 +2623,9 @@ function nearestWalkable(x, z) {
   return [0, 0];
 }
 function placePlayer() {
-  const pd = playerData(), sig = `${db.current}|${pd.color}|${pd.hat}`, sameUser = !!player.g && player.key.startsWith(db.current + '|');
+  const pd = playerData(), sig = `${db.current}|${charSig(pd)}`, sameUser = !!player.g && player.key.startsWith(db.current + '|');
   const from = sameUser ? [player.x, player.z] : [pd.x ?? 0.5, pd.z ?? 1.5];                    // 같은 섬에서 다시 그릴 땐 지금 서 있는 자리를 지켜요
-  if (!player.g || player.key !== sig) { if (player.g) scene.remove(player.g); player.g = makePlayer(pd.color, pd.hat); player.legs = player.g.userData.legs; player.arms = player.g.userData.arms; player.key = sig; scene.add(player.g); }
+  if (!player.g || player.key !== sig) { if (player.g) scene.remove(player.g); player.g = makePlayer(pd); player.legs = player.g.userData.legs; player.arms = player.g.userData.arms; player.wave = player.g.userData.waveArm || 0; player.key = sig; scene.add(player.g); }
   player.g.visible = !fp.on;
   const [x, z] = nearestWalkable(from[0], from[1]); if (!sameUser) player.tx = null; if (x !== player.x || z !== player.z) player.tx = null; player.x = x; player.z = z; if (player.tx === null) goal.visible = false;
   player.g.position.set(x, 0.08 + heightAt(x, z), z);
@@ -2611,7 +2659,10 @@ function updatePlayer(dt, t) {
     a.h.position.set(p.x, 0.08 + heightAt(p.x, p.z) + bob, p.z); a.h.rotation.y = p.dir; swing(a.legs, t * 1.6, moving);
   }
   swing(p.legs, t, ride ? false : moving);
-  p.arms.forEach((a, i) => { if (p.emote > 0 && i === 0) a.rotation.z = 2.6 + Math.sin(t * 14) * 0.35; else a.rotation.z = (moving && !ride) ? Math.sin(t * 10 + a.userData.leg * Math.PI) * 0.6 : a.rotation.z * 0.8; });
+  p.arms.forEach((a, i) => {                                          // 인사는 빈손으로 (소품을 들고 있으면 반대 손)
+    if (p.emote > 0 && i === (p.wave || 0)) { a.rotation.x = (i ? 1 : -1) * (2.5 + Math.sin(t * 14) * 0.35); a.rotation.z = 0; return; }
+    a.rotation.x *= 0.8; a.rotation.z = (moving && !ride) ? Math.sin(t * 10 + a.userData.leg * Math.PI) * (i === 0 && p.wave ? 0.25 : 0.6) : a.rotation.z * 0.8;
+  });
   if (p.was && !moving) { pd.x = Math.round(p.x * 100) / 100; pd.z = Math.round(p.z * 100) / 100; save(); }   // 멈추면 위치를 저장해요
   p.was = moving;
   if (pd.follow) { const T = controls.target, k = Math.min(1, dt * 3), dx = (p.x - T.x) * k, dz = (p.z - T.z) * k; T.x += dx; T.z += dz; camera.position.x += dx; camera.position.z += dz; }
@@ -2621,12 +2672,67 @@ addEventListener('keyup', e => { const m = moveKey(e.key); if (m) keys.delete(m)
 addEventListener('blur', () => keys.clear());
 function renderPlayerCard() {
   const pd = playerData();
-  $('pcol').innerHTML = PCOL.map(c => `<i data-c="${c}" style="background:${c};${pd.color === c ? 'box-shadow:0 0 0 3px #ffe2b8,0 0 0 4.5px var(--orange)' : ''}"></i>`).join('');
-  $('phat').innerHTML = HATS.map(([id, nm]) => `<button class="${pd.hat === id ? 'on' : ''}" data-h="${id}">${nm}</button>`).join('');
   $('pfollow').className = pd.follow ? 'on' : ''; $('pfollow').textContent = pd.follow ? '📷 따라가는 중' : '📷 따라가기';
+  if (chv.open) renderCharOpts();
 }
-$('pcol').onclick = e => { const c = e.target.dataset && e.target.dataset.c; if (!c) return; playerData().color = c; save(); placePlayer(); renderPlayerCard(); };
-$('phat').onclick = e => { const h = e.target.dataset && e.target.dataset.h; if (!h) return; playerData().hat = h; save(); placePlayer(); renderPlayerCard(); };
+/* ---------- 캐릭터 꾸미기 창: 고르는 즉시 섬의 캐릭터도 바뀌어요 ---------- */
+const chv = { open: false, r: null, scene: null, cam: null, model: null, yaw: -0.5, drag: null, raf: 0, t0: 0 };
+function renderCharOpts() {
+  const c = charOf(playerData()), b = c.base, dol = b === 'dol';
+  const row = (key, list, cls = '') => `<div class="chRow ${cls}">` + list.map(o => {
+    const [id, a, nm] = o, sw = /^#/.test(a || '') ? `<b style="background:${a}"></b>` : a && a !== '·' ? `<i>${a}</i>` : '';
+    return `<button data-k="${key}" data-v="${id}" class="${c[key] === id ? 'on' : ''}">${sw}${nm ?? a}</button>`;
+  }).join('') + '</div>';
+  $('chTitle').textContent = dol ? '🗿 돌하르방' : '🧒 사람';
+  if (!CH_DECOR) { $('chTitle').textContent = '🗿 돌하르방'; $('chBody').innerHTML = `<div class="chSec">표정</div>` + row('face', CHAR.face.dol); return; }   // 지금은 한 모습만, 표정만 골라요
+  $('chBody').innerHTML = `<div class="chSec">누구로 할까요?</div>` + row('base', CHAR.base, 'chBase')
+    + (dol ? `<div class="chSec">돌 색</div>` + row('tone', CHAR.tone) : `<div class="chSec">피부색</div>` + row('skin', CHAR.skin) + `<div class="chSec">머리 모양</div>` + row('hair', CHAR.hair.map(([i, n]) => [i, '', n])))
+    + `<div class="chSec">표정</div>` + row('face', CHAR.face[b])
+    + (CH_DECOR ? `<div class="chSec">머리 장식</div>` + row('head', CHAR.head[b]) : '')
+    + (CH_DECOR || !dol ? `<div class="chSec">${dol ? '목·몸 장식' : '옷'}</div>` + row('body', CHAR.body[b]) : '')
+    + (CH_DECOR ? `<div class="chSec">손에 들기</div>` + row('hand', CHAR.hand[b]) : '');   // 지금은 장식 없이 기본 모습만
+}
+function chModel() {
+  if (!chv.scene) return;
+  if (chv.model) { chv.scene.remove(chv.model); chv.model.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
+  chv.model = makeCharacter(charOf(playerData())); chv.scene.add(chv.model);
+}
+function chFrame(now) {
+  if (!chv.open) return; chv.raf = requestAnimationFrame(chFrame);
+  const cvs = $('chCv'), w = cvs.clientWidth, h = cvs.clientHeight;
+  if (cvs.width !== Math.round(w * chv.r.getPixelRatio()) || cvs.height !== Math.round(h * chv.r.getPixelRatio())) { chv.r.setSize(w, h, false); chv.cam.aspect = w / h; chv.cam.updateProjectionMatrix(); }
+  const t = now / 1000; if (!chv.drag && !chv.hold) chv.yaw += 0.006;
+  const m = chv.model; if (m) { m.rotation.y = chv.yaw; m.position.y = Math.abs(Math.sin(t * 2.2)) * 0.02;
+    m.userData.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 2.2 + i * Math.PI) * 0.12; }); }
+  chv.r.render(chv.scene, chv.cam);
+}
+function openChar() {
+  if (viewMode) return; chv.open = true; $('charModal').classList.add('open');
+  if (!chv.r) {
+    chv.r = new THREE.WebGLRenderer({ canvas: $('chCv'), antialias: true, alpha: true }); chv.r.setPixelRatio(Math.min(devicePixelRatio, 2)); chv.r.shadowMap.enabled = true;
+    const sc = chv.scene = new THREE.Scene(); chv.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); chv.cam.position.set(3.1, 1.35, 0); chv.cam.lookAt(0, 0.62, 0);
+    sc.add(new THREE.HemisphereLight('#fff4e0', '#c9a27a', 1.5));
+    const sun = new THREE.DirectionalLight('#fff1dc', 2.2); sun.position.set(3, 4, 2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 1.6, bottom: -0.4 }); sc.add(sun);
+    const fill = new THREE.DirectionalLight('#cfe6ff', 0.6); fill.position.set(-2, 2, -3); sc.add(fill);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.08, 7), new THREE.MeshStandardMaterial({ color: '#8fc46a', flatShading: true, roughness: 0.95 })); pad.position.y = -0.04; pad.receiveShadow = true; sc.add(pad);
+  }
+  chModel(); renderCharOpts(); cancelAnimationFrame(chv.raf); chv.raf = requestAnimationFrame(chFrame);
+}
+function closeChar() {
+  chv.open = false; $('charModal').classList.remove('open'); cancelAnimationFrame(chv.raf);
+  if (chv.r) { if (chv.model) chv.model.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); chv.model = null; chv.r.dispose(); chv.r.forceContextLoss(); chv.r = null; chv.scene = null; }   // 미리보기 그림판은 닫으면 정리해요 (폰 메모리 아끼기)
+}
+$('pcust').onclick = openChar; $('chDone').onclick = closeChar;
+$('charModal').addEventListener('pointerdown', e => { if (e.target.id === 'charModal') closeChar(); });
+$('chBody').onclick = e => {
+  const bt = e.target.closest('button[data-k]'); if (!bt) return; const pd = playerData(), k = bt.dataset.k, v = bt.dataset.v;
+  Object.assign(pd, charOf(pd)); pd[k] = v; delete pd.color; delete pd.hat;
+  Object.assign(pd, charOf(pd)); save(); placePlayer(); chModel(); renderCharOpts();   // 돌하르방↔사람을 바꾸면 고를 수 없는 장식은 알아서 정리돼요
+};
+$('chCv').addEventListener('pointerdown', e => { chv.drag = { x: e.clientX, y: chv.yaw }; $('chCv').setPointerCapture(e.pointerId); });
+$('chCv').addEventListener('pointermove', e => { if (chv.drag) chv.yaw = chv.drag.y + (e.clientX - chv.drag.x) * 0.015; });
+['pointerup', 'pointercancel'].forEach(ev => $('chCv').addEventListener(ev, () => { chv.drag = null; }));
+addEventListener('keydown', e => { if (chv.open && e.key === 'Escape') closeChar(); });
 $('pfollow').onclick = () => { const pd = playerData(); pd.follow = !pd.follow; save(); renderPlayerCard(); };
 $('pwave').onclick = () => { player.emote = 2.2; };
 $('pfp').onclick = () => { if (fp.on) exitFP(); else enterFP(); };
@@ -2834,7 +2940,7 @@ function cleanIsland(d) {
   const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), priv: t.priv ? true : undefined, auto: t.auto ? true : undefined, own: t.auto && t.own ? sStr(t.own, 60) : undefined, inv: t.auto && t.inv ? true : undefined, keep: t.auto && t.keep ? true : undefined, vc: t.vc ? true : undefined, rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
   Object.entries(d.tiles || {}).forEach(([k, t]) => { if (!(/^-?\d+,-?\d+(#\d+)?$/.test(k) && t)) return; const old = hasKey(NAT_MAP, t.preset); const p = old ? NAT_MAP[t.preset] : t.preset; if (p && META[p]) u.tiles[k] = tileOf(old ? { ...t, preset: p, opts: {} } : t); });     // 남의 섬에 있던 옛 장식도 같은 규칙으로 바꿔요
   (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ kit: true, id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), ts: sNum(it.ts) || undefined, day: sStr(it.day, 10), line: sStr(it.line, 40), mood: sStr(it.mood, 4), weather: sStr(it.weather, 4), who: sStr(it.who, 30), priv: it.priv ? true : undefined, photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
-  if (d.player && typeof d.player === 'object') u.player = { color: sStr(d.player.color, 9), hat: sStr(d.player.hat, 12), x: sNum(d.player.x), z: sNum(d.player.z), follow: d.player.follow !== false };
+  if (d.player && typeof d.player === 'object') u.player = { ...charOf({ ...d.player, hat: sStr(d.player.hat, 12) }), x: sNum(d.player.x), z: sNum(d.player.z), follow: d.player.follow !== false };
   return u;
 }
 /* 남에게서 받은 섬(공유 링크·열쇠 불러오기)의 "사진 전용 코드"는 절대 이 화면에서 실행하지 않아요.
@@ -2881,7 +2987,7 @@ async function loadView() {                                           // ?view=�
   try {
     const rec = await api('/api/shared?id=' + encodeURIComponent(VIEW_ID));
     const vu = await sandboxIsland(cleanIsland(rec.data)), mine = load(), mp = mine.users[mine.current] && mine.users[mine.current].player;       // 놀러온 사람은 "내 캐릭터"로 서 있어요
-    vu.player = { color: (mp && mp.color) || '#ff9a3c', hat: (mp && mp.hat) || 'straw', x: null, z: null, follow: false };
+    vu.player = { ...charOf(mp || {}), x: null, z: null, follow: false };
     db = { current: '__view', users: { '__view': vu } }; $('viewName').textContent = (rec.name || '친구') + '님';
     document.title = `섬꾸 – ${rec.name || '친구'}님의 섬`; resetSel(); buildIsland(); rebuild(); refreshUI();
     if (mine.users[mine.current]) {                                     // 다른 섬에 처음 놀러오면 내 계정에 코인 (섬마다 한 번, 최대 10곳)
@@ -2921,7 +3027,7 @@ if (window.__camellia && !viewMode) { save(); refreshUI(); toast('<b>🌺 진짜
 else if (window.__flowers && !viewMode) { save(); refreshUI(); toast('<b>🌸 제주 꽃 축제 꽃들이 도착했어요!</b><br><span class="small">왕벚나무·수국·메밀꽃밭·핑크뮬리·억새·철쭉 — 보관함 > 장식에서 꺼내 보세요</span>'); }
 else if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
 gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
-window.app = { setMulti, get multi() { return multi; }, moveGroup, storeMulti, canPlace, cellOk, occ, clearYard, decoYard, avail, kpos, span, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
+window.app = { chv, setMulti, get multi() { return multi; }, moveGroup, storeMulti, canPlace, cellOk, occ, clearYard, decoYard, avail, kpos, span, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>
 </body>
 </html>
