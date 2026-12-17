@@ -267,7 +267,7 @@
   .modeOpt span { display: flex; flex-direction: column; font-size: 13px; } .modeOpt small { color: var(--sub); font-size: 11.5px; }
   #sheetBody .card .small { display: block; } #sheetBody > .card.fold > *:not(h2) { display: revert !important; }
   #hudIsland { max-width: 150px; } #hudIsland b { overflow: hidden; text-overflow: ellipsis; max-width: 100px; display: inline-block; vertical-align: bottom; } #hudIsland em { font-style: normal; color: var(--sub); }
-  body.viewing #hudIsland, body.viewing #hud .hchip:not(#hudLv):not(#hudDay), body.viewing #sideTools, body.viewing #navbar, body.viewing #recBubble, body.viewing #sheet { display: none !important; }
+  body.viewing #hudIsland, body.viewing #hud .hchip:not(#hudLv):not(#hudDay), body.viewing #sideTools, body.viewing #rightTools button[data-nav], body.viewing #navbar, body.viewing #recBubble, body.viewing #sheet { display: none !important; }
   body.viewing #hud { right: 66px; }
   @media (max-width: 760px) {
     #hudDay, #hudLvT { display: none; } .hbar { width: 40px; } .hchip { padding: 4px 9px; font-size: 12px; } #hud { gap: 4px; right: 60px; }
@@ -276,6 +276,112 @@
     #dock { left: 6px; right: 6px; bottom: 86px; max-height: 200px; } #sheet { left: 6px; right: 6px; bottom: 86px; } body.dockOpen #hint { bottom: 300px; }
     #dockHead { flex-wrap: wrap; gap: 6px; } #dockTabs .tool { min-width: 46px; } #dockSearch { width: 90px; }
     #panelBtn { top: 7px !important; right: 6px !important; width: 42px; height: 42px; }
+  }
+  /* ===== 정원 테마: 크림 바탕 + 민트 물결 머리띠 + 청록 알약 탭 + 하늘색 리본 제목 + 복숭아빛 고른 줄 ===== */
+  :root { --g-cream: #fdf4dc; --g-mint: #aadbb0; --g-mint-d: #8fcb98; --g-teal: #3b9f95; --g-teal-d: #1f6e69; --g-sky: #10ade6; --g-sky-d: #0b8fc2;
+          --g-peach: #fcdcbc; --g-peach-d: #f3c49a; --g-brown: #a0604a; --g-btn: #7fa29c; --g-btn-d: #5f837d; }
+  body { --cream: var(--g-cream); --line: #f1dfbd; --teal: var(--g-teal); --teal-l: #d6efe7; }
+  /* 물결 머리띠: 창 위쪽 민트 띠 아래 끝이 동글동글 물결져요 */
+  #sheetHead, #dockHead, .tlHead, .chOpts > .chHead { position: relative; background: var(--g-mint); margin-bottom: 12px; }
+  #sheetHead::after, #dockHead::after, .tlHead::after, .chOpts > .chHead::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px; pointer-events: none;
+    background: radial-gradient(circle at 12px 0, var(--g-mint) 9px, transparent 9.5px) 0 0 / 24px 10px repeat-x; }
+  #sheet, #dock { background: var(--g-cream); border: 0; border-radius: 22px; box-shadow: 0 10px 30px rgba(40,70,60,.25); overflow: hidden; }
+  #sheetHead { padding: 12px 14px 10px; border-radius: 22px 22px 0 0; }
+  #dockHead { padding: 8px 12px 8px; }
+  .tlHead { margin: -18px calc(50% - 50vw) 16px; padding: 14px calc(50vw - 50% + 16px) 10px; }   /* 띠는 창 끝에서 끝까지 */
+  #tlModal { background: rgba(253,244,220,.98); overflow-x: hidden; }
+  /* 하늘색 리본 제목 (양끝이 안으로 접힌 띠) */
+  #sheetTitle, .tlHead > b, #chTitle, .chPrev > .chHead > span { display: inline-block; background: var(--g-sky); color: #fff; font-family: "Jua", sans-serif; font-weight: normal; font-size: 18px;
+    padding: 6px 26px 7px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); text-shadow: 0 1px 0 rgba(0,60,90,.25); transform: rotate(-1.5deg); }
+  /* 닫기·완료 버튼: 회청록 알약 + 동그란 표시 */
+  #sheetClose, #dockClose, #tlClose, #chDone { background: var(--g-btn); color: #fff; border-radius: 999px; padding: 6px 14px; font-family: "Jua", sans-serif; font-size: 14px; text-decoration: none; box-shadow: 0 3px 0 var(--g-btn-d); }
+  #sheetClose:hover, #dockClose:hover, #tlClose:hover { background: #8fb2ac; } #chDone { background: var(--g-teal); box-shadow: 0 3px 0 var(--g-teal-d); }
+  /* 청록 알약 탭: 고른 탭은 흰 바탕에 청록 테두리 */
+  .tabs button, #dockSub .tabs button, #dockTabs .tool, .chipRow2 button { background: var(--g-teal); color: #fff; border: 2.5px solid var(--g-teal); border-radius: 14px; font-family: "Jua", sans-serif; font-weight: normal; box-shadow: none; }
+  .tabs button:hover, #dockTabs .tool:hover, .chipRow2 button:hover { background: #46aba1; }
+  .tabs button.on, #dockSub .tabs button.on, #dockTabs .tool.on, .chipRow2 button.on { background: #fff; color: var(--g-teal-d); border-color: var(--g-teal-d); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--g-teal); }
+  /* 고르는 줄: 이름은 진한 청록, 값은 복숭아빛 알약, 고른 줄은 통째로 복숭아빛 */
+  .card { background: #fffaf0; border: 0; border-radius: 18px; box-shadow: 0 2px 0 #f1dfbd; }
+  .card h2, .chSec { color: var(--g-teal-d); font-family: "Jua", sans-serif; font-weight: normal; }
+  .chSec { font-size: 15px; margin: 12px 0 6px; }
+  .chRow button, .modeOpt, .it, #dockBody .hcard, #dockBody .shopit { background: #fff2dd; border: 2px solid transparent; color: var(--g-brown); border-radius: 14px; }
+  .chRow button.on, .modeOpt:has(input:checked), .it.on, #dockBody .hcard.on { background: var(--g-peach); border-color: var(--g-peach-d); box-shadow: none; color: var(--g-brown); }
+  .it .nm, #dockBody .hcard .nm { color: #7a4a38; }
+  /* 기본 버튼 */
+  button { background: #fff0d9; color: #7a4a38; } button:hover { background: var(--g-peach); }
+  button.teal { background: var(--g-teal); color: #fff; } button.teal:hover { background: #48ada2; }
+  button.main, .makebtn { background: var(--g-sky); box-shadow: 0 3px 0 var(--g-sky-d); color: #fff; } button.main:hover, .makebtn:hover { background: #2cbaf0; }
+  /* 위쪽 현황 · 왼쪽 도구 · 아래 큰 버튼 */
+  .hchip, #sideTools button, #undoSlot button, #panelBtn { background: rgba(253,244,220,.96); border-color: var(--g-teal); color: var(--g-teal-d); }
+  #hudLvB { background: var(--g-sky); } .hbar { background: #e6dcc0; } .hbar i { background: var(--g-teal); }
+  #navbar { background: linear-gradient(180deg, rgba(170,219,176,0) 0%, rgba(170,219,176,.85) 40%, var(--g-mint) 100%); }
+  #navbar > button, #navbar > a { background: var(--g-cream); border-color: var(--g-teal); color: var(--g-teal-d); box-shadow: 0 4px 0 var(--g-teal); font-family: "Jua", sans-serif; }
+  #navbar > button.on { background: var(--g-teal); color: #fff; border-color: var(--g-teal-d); box-shadow: 0 4px 0 var(--g-teal-d); }
+  #navbar #recBtn { background: linear-gradient(180deg, #ffad5c, var(--orange-d)); color: #fff; border-color: #c96a0f; box-shadow: 0 5px 0 #c96a0f; }   /* 기록하기는 귤빛 그대로 */
+  /* 말풍선·알림·캐릭터 창 */
+  #pop, #chooser, #toast, #recBubble, #multiBar { border-color: var(--g-teal); }
+  #pop { background: var(--g-cream); } #pop::after, #recBubble::after { background: var(--g-cream); border-color: var(--g-teal); } #recBubble { background: var(--g-cream); }
+  #pop .bar2 button { background: #fff0d9; color: #7a4a38; } #pop .bar2 button:hover { background: var(--g-peach); }
+  #toast { background: var(--g-cream); } #toast b { color: var(--g-sky-d); }
+  .chBox { background: var(--g-cream); border: 0; border-radius: 24px; padding: 0 14px 14px; overflow: hidden; }
+  .chBox { padding-right: 0 !important; } .chOpts { padding: 0 14px 0 0; } .chOpts > .chHead { margin: 0 -14px 12px 0; padding: 12px 14px 10px 12px; }   /* 창 오른쪽 끝까지 띠 */
+  .chPrev { padding-top: 10px; } .chPrev > .chHead { justify-content: center; }
+  #chCv { background: radial-gradient(circle at 50% 38%, #fffdf3 0%, #f4f0d8 55%, #cfe9c9 100%); border-radius: 18px; }
+  #panel { background: linear-gradient(180deg, var(--g-mint) 0%, var(--g-mint) 70px, var(--g-cream) 71px); border-right: 0; }
+  .logo { color: var(--g-teal-d); }
+  @media (max-width: 700px) { .chBox { padding: 0 0 10px 10px; } .chOpts { padding-right: 10px; } .chOpts > .chHead { margin-right: -10px; } }
+  /* ===== 폰 우선 배치 (모바일 게임처럼)
+     왼쪽 위: 프로필(섬 이름 + 레벨) · 오른쪽 위: 코인 · 저장 · ☰
+     오른쪽 세로줄: 📜 미션 · 🚤 이웃 (알림) / 🧑 따라가기 · 👁️ 1인칭 (보기)
+     아래: 📖 추억 · 📷 기록하기(가운데 큰 동그라미) · 🎨 꾸미기
+     꾸미기·미션 창은 아래에서 올라오고, 그동안 아래 버튼은 숨어 섬이 넓게 보여요. 편집 도구(되돌리기·여러 개)는 꾸밀 때만 왼쪽에 나와요 ===== */
+  :root { --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+  #hud { top: calc(8px + var(--st)) !important; left: 8px !important; right: 62px !important; gap: 6px !important; align-items: flex-start; }
+  #hudProf { display: flex; flex-direction: column; align-items: stretch; gap: 0; background: rgba(253,244,220,.96); border: 2.5px solid var(--g-teal); border-radius: 16px; padding: 4px 6px 5px; box-shadow: 0 3px 0 rgba(31,110,105,.35); pointer-events: auto; }
+  #hudProf .hchip { border: 0; background: none; box-shadow: none; padding: 1px 4px; font-size: 13px; justify-content: flex-start; }
+  #hudProf #hudIsland { font-family: "Jua", sans-serif; font-size: 14px; } #hudProf #hudLv { gap: 6px; } #hudProf .hbar { width: 74px; height: 9px; }
+  #hudDay { display: none !important; }
+  #hudStreak { align-self: center; font-size: 12px; padding: 4px 9px; }
+  #hudCoin, #hudSync { align-self: flex-start; height: 34px; }
+  #hudSync:not(.bad) { padding: 4px 8px; }
+  #panelBtn { top: calc(8px + var(--st)) !important; right: 8px !important; width: 44px !important; height: 44px !important; border-radius: 14px; border: 2.5px solid var(--g-teal) !important; }
+  #rightTools { position: absolute; right: 8px; top: calc(66px + var(--st)); z-index: 11; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #rightTools .rtGap { height: 6px; }
+  #rightTools button, #sideTools button, #undoSlot button { position: relative; width: 52px; height: 52px; padding: 0; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    background: rgba(253,244,220,.96); border: 2.5px solid var(--g-teal); color: var(--g-teal-d); box-shadow: 0 3px 0 rgba(31,110,105,.35); font-size: 20px; }
+  #rightTools i { font-style: normal; font-size: 21px; line-height: 1.1; } #rightTools small, #sideTools small { font-size: 10px; font-family: "Jua", sans-serif; color: var(--g-teal-d); display: block !important; }
+  #rightTools button[data-nav=mission] { background: var(--g-sky); border-color: var(--g-sky-d); box-shadow: 0 3px 0 var(--g-sky-d); } #rightTools button[data-nav=mission] small { color: #fff; }
+  #rightTools button.on { background: var(--g-teal); border-color: var(--g-teal-d); } #rightTools button.on small { color: #fff; }
+  #rightTools .badge { position: absolute; top: -7px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #ff4d6d; color: #fff; font-size: 11px; font-style: normal; text-decoration: none; display: none; place-items: center; font-family: "Jua", sans-serif; border: 2px solid #fff; }
+  #rightTools .badge.on { display: grid; } #rightTools .badge.ok { background: var(--g-teal); }
+  body.sideFollowOn #sideFollow { background: var(--g-teal); }
+  #sideTools { display: none !important; left: 8px !important; top: calc(66px + var(--st)) !important; gap: 8px !important; }
+  body.dockOpen #sideTools, body.multi #sideTools { display: flex !important; }
+  #undoSlot { gap: 8px !important; }
+  /* 아래 큰 버튼: 추억 · 기록하기 · 꾸미기 */
+  #navbar { gap: 14px !important; padding: 10px 12px calc(10px + var(--sb)) !important; align-items: center !important; }
+  #navbar > button, #navbar > a { flex: 1; max-width: 132px !important; height: 56px !important; border-radius: 18px !important; flex-direction: row !important; gap: 6px !important; font-size: 15px !important; border-width: 2.5px !important; }
+  #navbar > button i, #navbar > a i { font-size: 22px !important; }
+  #navbar #recBtn { flex: none; width: 84px !important; height: 84px !important; max-width: none !important; border-radius: 50% !important; flex-direction: column !important; gap: 0 !important; font-size: 12.5px !important; margin-top: -22px; border: 4px solid #fff !important; box-shadow: 0 5px 0 #c96a0f, 0 8px 18px rgba(0,0,0,.2) !important; }
+  #navbar #recBtn i { font-size: 30px !important; }
+  #recBubble { bottom: calc(118px + var(--sb)) !important; }
+  #hint { top: calc(66px + var(--st)); bottom: auto !important; font-size: 12px !important; max-width: min(calc(100% - 140px), 560px) !important; padding: 6px 12px !important; }   /* 도움말은 위쪽 가운데 (아래 버튼·말풍선과 안 겹치게) */
+  /* 아래에서 올라오는 창 (꾸미기 · 미션 · 이웃) */
+  #dock, #sheet { left: 0 !important; right: 0 !important; margin: 0 auto; width: min(100%, 900px); bottom: 0 !important; border-radius: 24px 24px 0 0 !important; padding-bottom: var(--sb); }
+  #dock { max-height: min(52vh, 380px) !important; } #sheet { max-height: calc(100% - 70px - var(--st)) !important; }
+  body.dockOpen #navbar, body.sheetOpen #navbar, body.dockOpen #recBubble { display: none !important; }
+  body.dockOpen #rightTools, body.sheetOpen #rightTools { display: none; }
+  #dockHead { flex-wrap: wrap; gap: 6px 8px !important; padding: 10px 12px 8px !important; }
+  #dockTabs { order: 1; flex: 1 1 calc(100% - 110px); min-width: 0; overflow-x: auto; scrollbar-width: none; } #dockTabs::-webkit-scrollbar { display: none; }
+  #dockClose { order: 2; }
+  #dockSub { order: 3; flex: 1 1 auto !important; }   /* 둘째 줄: 건축·장식 · 자동 꾸미기 · 검색 · 코인 */ #dockSearch { order: 4; } #dockCoins { order: 5; }
+  #dockTabs .tool { flex: none; min-width: 52px !important; }
+  #multiBar { top: calc(64px + var(--st)) !important; }
+  @media (max-width: 760px) {
+    #hudProf .hbar { width: 54px; } #hudStreak { display: none !important; }
+    #dockSub { flex-basis: 100% !important; } #dockSearch { width: 110px !important; }
+    #multiBar { left: 68px !important; right: 68px !important; }
+    #rightTools button, #sideTools button, #undoSlot button { width: 48px; height: 48px; }
   }
 </style>
 </head>
@@ -419,8 +525,7 @@
 
 <div id="view">
   <div id="hud">                                                       <!-- 항상 보이는 현황 바: 섬 이름 · 레벨 · 기록 수 · 연속 기록 · 코인 · 저장 -->
-    <button class="hchip" id="hudIsland" title="섬 바꾸기 · 이름 바꾸기 · 새 섬 만들기">🏝️ <b id="hudIslandN"></b> <em>▾</em></button>
-    <button class="hchip" id="hudLv" title="레벨 자세히 보기"><b id="hudLvB">Lv.1</b><span class="hbar"><i id="hudLvBar"></i></span><small id="hudLvT"></small></button>
+    <div id="hudProf"><button class="hchip" id="hudIsland" title="섬 바꾸기 · 이름 바꾸기 · 새 섬 만들기">🏝️ <b id="hudIslandN"></b> <em>▾</em></button><button class="hchip" id="hudLv" title="레벨 자세히 보기"><b id="hudLvB">Lv.1</b><span class="hbar"><i id="hudLvBar"></i></span><small id="hudLvT"></small></button></div>   <!-- 왼쪽 위 프로필: 섬 이름 + 레벨 -->
     <span class="hchip" id="hudDay"></span>
     <span class="hchip" id="hudStreak"></span>
     <span class="grow"></span>
@@ -428,19 +533,24 @@
     <span class="hchip" id="hudSync" title="저장 상태">☁️</span>
   </div>
   <button id="panelBtn" title="메뉴 열기/접기">☰</button>
-  <div id="sideTools"><span id="undoSlot"></span><button id="sideMulti" title="여러 개 한꺼번에 골라 옮기거나 보관하기">☑️<small>여러 개</small></button><button id="sideFp" title="1인칭으로 둘러보기">👁️<small>1인칭</small></button><button id="sideFollow" title="내 캐릭터 따라가기">🧑<small>따라가기</small></button></div>
+  <div id="sideTools"><span id="undoSlot"></span><button id="sideMulti" title="여러 개 한꺼번에 골라 옮기거나 보관하기">☑️<small>여러 개</small></button></div>   <!-- 왼쪽: 꾸미는 중에만 보이는 편집 도구 -->
+  <div id="rightTools">                                                <!-- 오른쪽: 미션 · 이웃 (알림) / 따라가기 · 1인칭 (보기) -->
+    <button data-nav="mission" title="추억 미션"><i>📜</i><small>미션</small><u class="badge" id="bMission"></u></button>
+    <button data-nav="friends" title="이웃 놀러가기 · 저장과 공유"><i>🚤</i><small>이웃</small><u class="badge" id="bFriends"></u></button>
+    <span class="rtGap"></span>
+    <button id="sideFollow" title="내 캐릭터 따라가기"><i>🧑</i><small>따라가기</small></button>
+    <button id="sideFp" title="1인칭으로 둘러보기"><i>👁️</i><small>1인칭</small></button>
+  </div>
   <div id="dock">
-    <div id="dockHead"><span id="dockTabs"><button class="tool" data-dock="inv"><i>🎒</i><span>보관함</span><u class="badge" id="bInv"></u></button><button class="tool" data-dock="shop"><i>🛍️</i><span>상점</span></button><button class="tool" data-dock="road"><i>🛤️</i><span>길</span></button><button class="tool" data-dock="terr"><i>⛰️</i><span>땅</span></button><button class="tool" data-dock="sky"><i>🌅</i><span>하늘</span></button></span><b id="dockTitle"></b><span id="dockSub"></span><input type="search" id="dockSearch" placeholder="🔍 검색" autocomplete="off"><span id="dockCoins"></span><button id="dockClose" title="닫기">▾</button></div>
+    <div id="dockHead"><span id="dockTabs"><button class="tool" data-dock="inv"><i>🎒</i><span>보관함</span><u class="badge" id="bInv"></u></button><button class="tool" data-dock="shop"><i>🛍️</i><span>상점</span></button><button class="tool" data-dock="road"><i>🛤️</i><span>길</span></button><button class="tool" data-dock="terr"><i>⛰️</i><span>땅</span></button><button class="tool" data-dock="sky"><i>🌅</i><span>하늘</span></button></span><b id="dockTitle"></b><span id="dockSub"></span><input type="search" id="dockSearch" placeholder="🔍 검색" autocomplete="off"><span id="dockCoins"></span><button id="dockClose" title="꾸미기 마치기">✔ 완료</button></div>
     <div id="dockBody"></div>
   </div>
   <div id="sheet"><div id="sheetHead"><b id="sheetTitle"></b><button id="sheetClose">✕ 닫기</button></div><div id="sheetBody"></div></div>
   <div id="recBubble"></div>
   <nav id="navbar">                                                    <!-- 기능별 큰 버튼: 기록(가운데, 가장 크게) · 추억 · 미션 · 꾸미기 · 이웃 -->
     <button data-nav="memo"><i>📖</i><span>추억</span><u class="badge" id="bMemo"></u></button>
-    <button data-nav="mission"><i>🗓️</i><span>미션</span><u class="badge" id="bMission"></u></button>
     <a id="recBtn" href="index.html" title="오늘의 추억 기록하기"><i>📷</i><span>기록하기</span></a>
     <button data-nav="deco"><i>🎨</i><span>꾸미기</span><u class="badge" id="bDeco"></u></button>
-    <button data-nav="friends"><i>🚤</i><span>이웃·저장</span><u class="badge" id="bFriends"></u></button>
   </nav>
   <div id="undoBar"><button id="undoBtn" title="되돌리기 (Ctrl+Z)">↩️ 되돌리기</button><button id="redoBtn" title="다시 하기 (Ctrl+Shift+Z)">↪️ 다시</button></div>
   <div id="fpPad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
@@ -2498,17 +2608,17 @@ addEventListener('resize', resize); resize();
   $('dockClose').onclick = closeDock;
   $('dockSearch').oninput = e => { invQ = e.target.value.trim().toLowerCase(); renderInv(); };
   /* 시트: 미션 · 이웃/저장 · 레벨 카드를 아래에서 올라오는 창으로 보여 줘요 (오른쪽 ☰ 메뉴를 열지 않아도 바로 보여요) */
-  const SHEETS = { mission: { t: '🗓️ 추억 미션', ids: ['missionCard'] }, friends: { t: '🚤 이웃 놀러가기 · ☁️ 저장과 공유', ids: ['visitCard', 'syncCard'] }, islands: { t: '🏝️ 내 섬들', ids: ['accCard'] }, level: { t: '🍊 내 섬 레벨', ids: ['lvCard'] } };
+  const SHEETS = { mission: { t: '🗓️ 추억 미션', ids: ['missionCard'] }, friends: { t: '🚤 이웃 · 저장', ids: ['visitCard', 'syncCard'] }, islands: { t: '🏝️ 내 섬들', ids: ['accCard'] }, level: { t: '🍊 내 섬 레벨', ids: ['lvCard'] } };
   Object.values(SHEETS).forEach(s => s.ids.forEach(id => { const c = $(id); c.classList.remove('fold', 'folded'); const h = c.querySelector(':scope > h2'); if (h) h.onclick = null; $('sheetBody').appendChild(c); }));
   let curSheet = null;
-  function navOn(name) { document.querySelectorAll('#navbar > button').forEach(b => b.classList.toggle('on', b.dataset.nav === name)); }
+  function navOn(name) { document.querySelectorAll('button[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === name)); }
   window.closeSheet = function () { curSheet = null; document.body.classList.remove('sheetOpen'); document.querySelectorAll('#sheetBody > .card').forEach(c => c.classList.remove('sheetOn')); if (!document.body.classList.contains('dockOpen')) navOn(null); };
   function openSheet(name) {
     if (viewMode) return; if (cur) closeDock(); curSheet = name; document.body.classList.add('sheetOpen'); $('sheetTitle').textContent = SHEETS[name].t;
     document.querySelectorAll('#sheetBody > .card').forEach(c => c.classList.toggle('sheetOn', SHEETS[name].ids.includes(c.id))); $('sheetBody').scrollTop = 0; navOn(name === 'friends' || name === 'mission' ? name : null);
   }
   $('sheetClose').onclick = closeSheet;
-  document.querySelectorAll('#navbar > button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('button[data-nav]').forEach(b => b.onclick = () => {
     const n = b.dataset.nav; $('tlModal').style.display = 'none';
     if (n === 'memo') { closeSheet(); if (cur) closeDock(); navOn(null); openTimeline(); }
     else if (n === 'deco') { closeSheet(); cur ? closeDock() : openDock(PANES[localStorage.getItem('seomkku_last')] ? localStorage.getItem('seomkku_last') : 'inv'); }
