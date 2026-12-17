@@ -1313,6 +1313,7 @@ function seatItem(h, d, px, pz) {
 }
 function repositionItems() {                                           // 땅을 만질 때는 아이템을 새로 만들지 않고 높이만 맞춰요
   itemsGroup.children.forEach(h => { const d = U().tiles[h.userData.key]; if (!d || (drag && drag.key === h.userData.key)) return; const [px, pz] = itemXZ(h.userData.key, d); seatItem(h, d, px, pz); fitWaterfall(h, d, px, pz); });
+  climbCache.clear();
   updateRing(); if (editKey) showGizmo();
 }
 function flattenUnder(i, j, s) {                                       // 큰 건물을 놓으면 그 자리는 평평하게 골라요
@@ -2681,11 +2682,23 @@ addEventListener('resize', resize); resize();
 }
 /* ================= 살아 움직이는 섬: 동물과 내 캐릭터 ================= */
 let occCache = {};
-const walkable = (x, z) => landSD(x, z) <= -0.7 && !occCache[`${Math.floor(x)},${Math.floor(z)}`];
+const CLIMB = new Set(['oreum', 'hallasan', 'seongsan', 'sanbang', 'n_hills']);   // 산·오름은 캐릭터가 걸어 올라갈 수 있어요
+const climbKey = (x, z) => { const k = occCache[`${Math.floor(x)},${Math.floor(z)}`], d = k && U().tiles[k]; return d && CLIMB.has(d.preset) ? k : null; };
+const walkable = (x, z, me) => landSD(x, z) <= -0.7 && (!occCache[`${Math.floor(x)},${Math.floor(z)}`] || (me && !!climbKey(x, z)));
+const climbCache = new Map(), _down = new THREE.Raycaster(), _dn = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3();
+function climbY(x, z) {                                                // 산 위 발 높이: 위에서 아래로 산 모양을 재요 (없으면 -Infinity)
+  const k = climbKey(x, z); if (!k) return -Infinity;
+  const q = `${Math.round(x * 40)},${Math.round(z * 40)}`; if (climbCache.has(q)) return climbCache.get(q);
+  const h = itemsGroup.children.find(o => o.userData.key === k); let y = -Infinity;
+  if (h) { _o.set(Math.round(x * 40) / 40, 50, Math.round(z * 40) / 40); _down.set(_o, _dn);
+    for (const it of _down.intersectObject(h, true)) { const m = it.object.material; if (!it.object.visible || (m && (m.opacity === 0 || m.visible === false)) || (it.face && it.face.normal.y < 0.1)) continue; y = it.point.y; } }   // 가장 아래 윗면 = 산 표면 (산에 붙은 나무 위로는 올라서지 않아요)
+  climbCache.set(q, y); return y;
+}
+const footY = (x, z) => Math.max(standY(x, z), climbY(x, z));        // 내 캐릭터가 딛는 높이 (산 위면 산 표면)
 const wild = new Map();
 const swing = (legs, t, moving) => legs.forEach(l => { l.rotation.z = moving ? Math.sin(t * 10 + l.userData.leg * Math.PI) * 0.6 : l.rotation.z * 0.8; });
 function initLife() {                                                   // 아이템을 다시 만들 때마다 동물들을 제자리에서 다시 풀어 줘요
-  occCache = occ(); wild.clear();
+  occCache = occ(); wild.clear(); climbCache.clear();
   itemsGroup.children.forEach(h => {
     const d = U().tiles[h.userData.key]; if (!d || !ANIMALS.has(d.preset)) return;
     const [hx, hz] = itemXZ(h.userData.key, d), legs = [], tail = [];
@@ -2767,7 +2780,7 @@ function exitFP() {
   controls.enabled = true; controls.update(); $('fpPad').style.display = 'none'; $('pfp').textContent = '👁️ 1인칭 보기'; $('pfp').className = ''; cv.style.cursor = ''; renderHint();
 }
 function updateFP() {
-  const p = player, y = standY(p.x, p.z) + EYE + (ride ? RIDE_H : 0), cp = Math.cos(fp.pitch);
+  const p = player, y = (p.y ?? footY(p.x, p.z)) + EYE + (ride ? RIDE_H : 0), cp = Math.cos(fp.pitch);
   camera.position.set(p.x, y, p.z); camera.lookAt(p.x + Math.cos(fp.yaw) * cp, y + Math.sin(fp.pitch), p.z + Math.sin(fp.yaw) * cp);
 }
 const playerData = () => { const u = U(); if (!u.player) u.player = { base: 'dol', x: null, z: null, follow: false }; return u.player; };
@@ -2779,8 +2792,8 @@ function makePlayer(pd) {                                              // 꾸민
   const g = makeCharacter(charOf(pd)); g.scale.setScalar(0.25); return g;   // 키 약 0.32 = 건물 문 높이쯤
 }
 function nearestWalkable(x, z) {
-  if (walkable(x, z)) return [x, z];
-  for (let r = 0.5; r < landR; r += 0.5) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (walkable(px, pz)) return [px, pz]; }
+  if (walkable(x, z, 1)) return [x, z];
+  for (let r = 0.5; r < landR; r += 0.5) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (walkable(px, pz, 1)) return [px, pz]; }
   return [0, 0];
 }
 function placePlayer() {
@@ -2789,10 +2802,10 @@ function placePlayer() {
   if (!player.g || player.key !== sig) { if (player.g) scene.remove(player.g); player.g = makePlayer(pd); player.legs = player.g.userData.legs; player.arms = player.g.userData.arms; player.wave = player.g.userData.waveArm || 0; player.key = sig; scene.add(player.g); }
   player.g.visible = !fp.on;
   const [x, z] = nearestWalkable(from[0], from[1]); if (!sameUser) player.tx = null; if (x !== player.x || z !== player.z) player.tx = null; player.x = x; player.z = z; if (player.tx === null) goal.visible = false;
-  player.g.position.set(x, standY(x, z), z);
+  player.y = footY(x, z); player.g.position.set(x, player.y, z);
 }
 function walkTo(p) {
-  if (!p) return; const [x, z] = walkable(p.x, p.z) ? [p.x, p.z] : [NaN, NaN]; if (isNaN(x)) { setHint('거기는 걸어갈 수 없어요 (건물 칸이거나 섬 밖이에요)'); return; }
+  if (!p) return; const [x, z] = walkable(p.x, p.z, 1) ? [p.x, p.z] : [NaN, NaN]; if (isNaN(x)) { setHint('거기는 걸어갈 수 없어요 (건물 칸이거나 섬 밖이에요)'); return; }
   player.tx = x; player.tz = z; goal.position.set(x, surfaceY(x, z) + 0.03, z); goal.visible = true;
 }
 function updatePlayer(dt, t) {
@@ -2806,18 +2819,19 @@ function updatePlayer(dt, t) {
   if (!vx && !vz && p.tx !== null) { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 0.06) { p.tx = null; goal.visible = false; } else { vx = dx / d; vz = dz / d; } }
   let moving = false;
   if (vx || vz) {
-    const st = (ride ? RIDE_SPEED : 1.5) * dt, nx = p.x + vx * st, nz = p.z + vz * st;
-    if (walkable(nx, nz)) { p.x = nx; p.z = nz; moving = true; } else if (walkable(nx, p.z)) { p.x = nx; moving = true; } else if (walkable(p.x, nz)) { p.z = nz; moving = true; } else { p.tx = null; goal.visible = false; }
+    const st = Math.min((ride ? RIDE_SPEED : 1.5) * dt, p.tx !== null && !keys.size ? Math.hypot(p.tx - p.x, p.tz - p.z) : 9), nx = p.x + vx * st, nz = p.z + vz * st;
+    if (walkable(nx, nz, 1)) { p.x = nx; p.z = nz; moving = true; } else if (walkable(nx, p.z, 1)) { p.x = nx; moving = true; } else if (walkable(p.x, nz, 1)) { p.z = nz; moving = true; } else { p.tx = null; goal.visible = false; }
     if (moving && !fp.on) p.dir = faceTo(p.dir, Math.atan2(-vz, vx), dt * 12);
   }
   if (fp.on) p.dir = -fp.yaw;                                          // 1인칭에서는 보는 방향이 곧 몸의 방향
   if (p.emote > 0) p.emote -= dt;
   const bob = ride ? (moving ? Math.abs(Math.sin(t * 12)) * 0.03 : 0) : (moving ? Math.abs(Math.sin(t * 12)) * 0.02 : 0);
-  const y = standY(p.x, p.z) + bob + (ride ? RIDE_H : 0) + (p.emote > 0 ? Math.abs(Math.sin(t * 8)) * 0.06 : 0);
+  const fy = footY(p.x, p.z); p.y = p.y == null || Math.abs(fy - p.y) > 1.5 ? fy : p.y + (fy - p.y) * Math.min(1, dt * 14);   // 산을 오르내릴 때 부드럽게
+  const y = p.y + bob + (ride ? RIDE_H : 0) + (p.emote > 0 ? Math.abs(Math.sin(t * 8)) * 0.06 : 0);
   p.g.position.set(p.x, y, p.z); p.g.rotation.y = p.dir;
   if (ride && ride.a.h.parent) {                                       // 말도 같이 움직여요
     const a = ride.a; a.x = p.x; a.z = p.z; a.dir = p.dir; a.moving = moving;
-    a.h.position.set(p.x, standY(p.x, p.z) + bob, p.z); a.h.rotation.y = p.dir; swing(a.legs, t * 1.6, moving);
+    a.h.position.set(p.x, p.y + bob, p.z); a.h.rotation.y = p.dir; swing(a.legs, t * 1.6, moving);
   }
   swing(p.legs, t, ride ? false : moving);
   p.arms.forEach((a, i) => {                                          // 인사는 빈손으로 (소품을 들고 있으면 반대 손)
@@ -3213,7 +3227,7 @@ function renderChat() {
   else note = viewMode ? '섬 주인에게 남기는 글이에요. 주인이 나중에 읽을 수 있어요.' : '이웃이 남긴 글이에요.';
   $('chatNote').textContent = note;
   const dis = !room || CH.state === 'off' || (!live && !viewMode); $('chatIn').disabled = dis; $('chatSend').disabled = dis;
-  $('chatIn').placeholder = live ? '할 말을 적어 보세요' : viewMode ? '방명록에 남길 말' : '방명록은 놀러온 이웃이 남겨요';
+  $('chatIn').placeholder = !room ? '🔒 섬을 공유하면 쓸 수 있어요' : CH.state === 'off' ? '⚠️ 서버 연결을 기다리는 중' : live ? '할 말을 적어 보세요' : viewMode ? '방명록에 남길 말' : '방명록은 놀러온 이웃이 남겨요';
   $('chatIn').maxLength = live ? 120 : 200;
   const L = $('chatList');
   if (live) L.innerHTML = CH.msgs.length ? CH.msgs.map(m => `<div class="cm${m.cid === CH.cid ? ' me' : ''}"><b>${esc(m.who)}${m.owner ? ' 🏝️' : ''}</b><span>${esc(m.text)}</span><small>${hhmm(m.ts)}</small></div>`).join('') : '<div class="small" style="text-align:center;padding:16px 0">아직 나눈 말이 없어요</div>';
@@ -3231,14 +3245,14 @@ async function loadNotes() {
 function ghost(p) {                                                    // 다른 사람 캐릭터
   let o = CH.others.get(p.cid); const sig = JSON.stringify(p.look);
   if (o && o.sig !== sig) { scene.remove(o.g); o = null; }
-  if (!o) { const g = makeCharacter(charOf(p.look)); g.scale.setScalar(0.25); const x = p.x ?? 0, z = p.z ?? 0; g.position.set(x, standY(x, z), z); scene.add(g); o = { g, sig, x, z, tx: x, tz: z, dir: 0 }; CH.others.set(p.cid, o); }
+  if (!o) { const g = makeCharacter(charOf(p.look)); g.scale.setScalar(0.25); const x = p.x ?? 0, z = p.z ?? 0; g.position.set(x, footY(x, z), z); scene.add(g); o = { g, sig, x, z, tx: x, tz: z, dir: 0 }; CH.others.set(p.cid, o); }
   if (p.x !== null && p.z !== null) { o.tx = p.x; o.tz = p.z; } o.who = p.who; o.owner = p.owner; return o;
 }
 function updateOthers(dt, t) {
   for (const o of CH.others.values()) {
     const dx = o.tx - o.x, dz = o.tz - o.z, d = Math.hypot(dx, dz), moving = d > 0.02;
     if (d > 6) { o.x = o.tx; o.z = o.tz; } else if (moving) { const st = Math.min(d, dt * 1.6); o.x += dx / d * st; o.z += dz / d * st; o.dir = faceTo(o.dir, Math.atan2(-dz, dx), dt * 10); }
-    o.g.position.set(o.x, standY(o.x, o.z) + (moving ? Math.abs(Math.sin(t * 10)) * 0.012 : 0), o.z); o.g.rotation.y = o.dir; swing(o.g.userData.legs, t, moving);
+    o.g.position.set(o.x, footY(o.x, o.z) + (moving ? Math.abs(Math.sin(t * 10)) * 0.012 : 0), o.z); o.g.rotation.y = o.dir; swing(o.g.userData.legs, t, moving);
   }
   /* 말풍선·이름표 위치: 캐릭터 머리 위 */
   const W = renderer.domElement.clientWidth, Hh = renderer.domElement.clientHeight, now = Date.now(), v = new THREE.Vector3();
@@ -3283,7 +3297,7 @@ let chatN = 0; setInterval(() => { chatN++; if (!document.hidden && (CH.state !=
 setTimeout(() => chatTick(), 1500);
 setInterval(loadNotes, 60000);
 addEventListener('pagehide', () => { const room = chatRoom(); if (room) try { fetch(API + '/api/room', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...room, cid: CH.cid, leave: true }) }); } catch (e) {} });
-window.app = { CH, chatTick, openChat, chv, setMulti, get multi() { return multi; }, moveGroup, storeMulti, canPlace, cellOk, occ, clearYard, decoYard, avail, kpos, span, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
+window.app = { CH, footY, climbY, walkable, chatTick, openChat, chv, setMulti, get multi() { return multi; }, moveGroup, storeMulti, canPlace, cellOk, occ, clearYard, decoYard, avail, kpos, span, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>
 </body>
 </html>
