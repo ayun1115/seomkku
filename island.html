@@ -123,6 +123,7 @@
   .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--orange), var(--yellow)); border-radius: 99px; transition: width .5s; }
   .small { font-size: 12px; color: var(--sub); line-height: 1.5; }
   .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button.on { background: var(--teal); color: #fff; }
+  #autoBtn { margin-left: 6px; border: 2px solid #b9d9a6; background: #fff; color: #5f8a4c; white-space: nowrap; } #autoBtn.on { background: #6fae57; border-color: #6fae57; color: #fff; } #autoBtn::after { content: " 꺼짐"; font-weight: bold; } #autoBtn.on::after { content: " 켜짐"; }
   #inv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .it { display: flex; align-items: center; gap: 8px; text-align: left; border-radius: 16px; padding: 8px 10px; background: #fffaf1; border: 1.5px solid var(--line); }
   .it .ic { font-size: 22px; width: 34px; height: 34px; display: grid; place-items: center; background: #fff; border-radius: 12px; }
@@ -215,6 +216,11 @@
   #hudLvT { color: var(--sub); font-family: "Gowun Dodum", sans-serif; } #hudCoin em { font-style: normal; background: var(--teal); color: #fff; border-radius: 50%; width: 18px; height: 18px; display: inline-grid; place-items: center; font-size: 13px; line-height: 1; }
   #hudStreak.warn { border-color: #ff7a93; background: #fff0f3; } #hudSync.bad { border-color: #ff7a93; background: #fff0f3; }
   #panelBtn { top: 10px !important; right: 10px !important; left: auto !important; width: 44px; height: 44px; position: absolute; }
+  #multiBar { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); z-index: 12; display: none; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-radius: 99px; background: rgba(255,250,240,.96); border: 2px solid var(--yellow); box-shadow: 0 4px 14px rgba(120,80,20,.2); white-space: nowrap; }
+  #multiBar b { font-size: 13.5px; margin-right: 2px; } #multiBar button { padding: 6px 11px; font-size: 13px; border-radius: 99px; } #multiBar button[data-m=store] { background: var(--teal); color: #fff; } body.multi #multiBar { display: flex; }
+  body.multi #sideMulti { background: var(--teal); border-color: var(--teal); color: #fff; } body.multi #sideMulti small { color: #fff; } body.viewing #multiBar { display: none !important; }
+  @media (max-width: 700px) { #multiBar { left: 60px; right: 6px; top: 60px; transform: none; justify-content: space-between; gap: 4px; padding: 4px 5px 4px 10px; } #multiBar b { font-size: 12.5px; } #multiBar button { padding: 6px 9px; font-size: 12px; } }
+  #mbox { position: fixed; display: none; border: 2px dashed #2a9d8f; background: rgba(42,157,143,.12); border-radius: 6px; pointer-events: none; z-index: 12; }
   #sideTools { position: absolute; left: 10px; top: 62px; z-index: 11; display: flex; flex-direction: column; gap: 8px; }
   #sideTools button, #undoSlot button { width: 54px; height: 54px; padding: 0; border-radius: 16px; background: rgba(255,250,240,.94); border: 2px solid var(--yellow); box-shadow: 0 3px 10px rgba(120,80,20,.18); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; line-height: 1.1; }
   #sideTools small { font-size: 10px; color: var(--sub); } #undoSlot { display: flex; flex-direction: column; gap: 8px; } #undoSlot button[disabled] { opacity: .35; }
@@ -382,7 +388,7 @@
 
   <div class="card" id="invCard">
     <h2>🎒 보관함</h2>
-    <div class="tabs"><button id="tabBuild" class="on">건축</button><button id="tabDecor">장식</button></div>
+    <div class="tabs"><button id="tabBuild" class="on">건축</button><button id="tabDecor">장식</button><button id="autoBtn" title="추억 건물을 놓을 때 보관함 장식으로 마당을 자동으로 꾸밀지">🌿 자동 꾸미기</button></div>
     <div id="inv"></div>
     <div class="small" style="margin-top:8px">아이템을 고르고 빈 칸을 누르면 놓여요. 작은 장식은 한 칸에 여러 개 놓을 수 있어요. 놓인 아이템은 눌러서 사진을 보고, <b>꾹 누르면</b> 나타나는 화살표로 옮기고 고리를 돌려 회전하고 손잡이로 크기를 바꿔요.</div>
   </div>
@@ -404,7 +410,7 @@
     <span class="hchip" id="hudSync" title="저장 상태">☁️</span>
   </div>
   <button id="panelBtn" title="메뉴 열기/접기">☰</button>
-  <div id="sideTools"><span id="undoSlot"></span><button id="sideFp" title="1인칭으로 둘러보기">👁️<small>1인칭</small></button><button id="sideFollow" title="내 캐릭터 따라가기">🧑<small>따라가기</small></button></div>
+  <div id="sideTools"><span id="undoSlot"></span><button id="sideMulti" title="여러 개 한꺼번에 골라 옮기거나 보관하기">☑️<small>여러 개</small></button><button id="sideFp" title="1인칭으로 둘러보기">👁️<small>1인칭</small></button><button id="sideFollow" title="내 캐릭터 따라가기">🧑<small>따라가기</small></button></div>
   <div id="dock">
     <div id="dockHead"><span id="dockTabs"><button class="tool" data-dock="inv"><i>🎒</i><span>보관함</span><u class="badge" id="bInv"></u></button><button class="tool" data-dock="shop"><i>🛍️</i><span>상점</span></button><button class="tool" data-dock="road"><i>🛤️</i><span>길</span></button><button class="tool" data-dock="terr"><i>⛰️</i><span>땅</span></button><button class="tool" data-dock="sky"><i>🌅</i><span>하늘</span></button></span><b id="dockTitle"></b><span id="dockSub"></span><input type="search" id="dockSearch" placeholder="🔍 검색" autocomplete="off"><span id="dockCoins"></span><button id="dockClose" title="닫기">▾</button></div>
     <div id="dockBody"></div>
@@ -424,6 +430,7 @@
   <div id="chip"></div>
   <div id="toast"></div>
   <div id="hint"></div>
+  <div id="multiBar"><b id="multiN">0개</b><button data-m="store">📦 보관</button><button data-m="clear">비우기</button><button data-m="done">✕ 끝</button></div><div id="mbox"></div>
   <div id="pop"></div>
   <div id="chooser"></div>
   <button id="dismount">🐴 말에서 내리기</button>
@@ -521,7 +528,7 @@ const mk = (preset, memo = '', region = '') => {
 };
 function newUser(extra) {
   return { collected: 0, lv: 1, coins: extra ? 20 : 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {}, cliff: {}, hill: {},
-    owned: { oreum: 1, ...STARTER, ...GIFT_V3, ...GIFT_V4, ...GIFT_V5 }, gift2: true, gift3: true, gift4: true, gift5: true, natMig: true, natMig2: true, natMig3: true, lampMig: true, needVillage: true,
+    owned: { oreum: 1, ...STARTER, ...GIFT_V3, ...GIFT_V4, ...GIFT_V5 }, gift2: true, gift3: true, gift4: true, gift5: true, natMig: true, natMig2: true, natMig3: true, lampMig: true, kitMig: true, needVillage: true,
     tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
              '-3,-3': mk('n_citrus', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('n_pine', '기본으로 심어져 있던 소나무.', '제주') } };
 }
@@ -1040,7 +1047,7 @@ function rebuild() {
   }
   itemsGroup.traverse(o => { if (o.userData.spin) spinners.push(o); });
   if (LITE) liteItems();
-  updateRing(); initLife();
+  updateRing(); initLife(); if (multi) renderMulti();
 }
 /* ---------- 폰 최적화: 멀리 있는 모형은 간단하게 ----------
    모형의 꼭짓점을 작은 격자 칸으로 묶어 한 점으로 합쳐요(칸이 클수록 단순). 같은 모양은 한 번만 계산해 같이 써요.
@@ -1153,7 +1160,7 @@ function canPlace(i, j, preset, exclude) {
   if (isSmall(preset)) return true;
   const o = occ(exclude); return cellsOf(i, j, s).every(c => !o[c]);
 }
-const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.itemId && !d.auto).length;   // 자동으로 깔린 장식은 보관함 개수를 쓰지 않아요
+const placed = k => Object.values(U().tiles).filter(d => d.preset === k && !d.itemId && (!d.auto || d.inv)).length;   // 마을이 저절로 깐 장식은 보관함 개수를 쓰지 않아요 (🌿 자동 꾸미기로 보관함에서 꺼낸 것(inv)은 써요)
 /* 추억이 담기지 않는 꾸미기 소품(울타리·돌·풀·가로등 등)은 사진·메모 없이 이름과 보관 버튼만 보여요. 꽃·나무·동물·건물은 명소·추억이 있을 수 있어 그대로 */
 const NO_MEMO = new Set(['wall', 'hedge', 'p_picket', 'p_topiary', 'p_lamp', 'p_sign', 'p_mail', 'p_laundry', 'p_pots', 'p_jars', 'p_bench', 'p_well', 'p_veggie', 'p_pond', 'treeBench',
   'n_grass', 'n_plant', 'n_log', 'n_stone', 'n_rock', 'n_rockBig', 'n_mushBrown', 'n_mushRed', 'n_fence', 'n_hills', 's_rock']);
@@ -1180,6 +1187,29 @@ const AUTO_THEMES = [   // fence: 마당 둘레 / floor: 마당 바닥·길 / ta
   { name: '맛집', re: /식당|맛집|국수|흑돼지|고기|밥|해장|시장|빵|베이커리|디저트/i, fence: 'wall', floor: 'stone', tall: ['n_citrus', 'n_tree'], mid: ['n_bush', 'n_plant'], low: ['flower', 'n_grass', 'canola'], fc: ['#ff7a93', '#ffd23f'] },
 ];
 const AUTO_DEFAULT = { name: '제주', fence: 'hedge', floor: 'stone', tall: ['n_tree', 'n_citrus'], mid: ['n_bush', 'n_bushRed'], low: ['flower', 'canola', 'n_grass'], fc: ['#ff7a93', '#ffffff'] };
+/* 🎁 마당 장식 꾸러미: 사진으로 추억 건물을 만들면 그 집 느낌(테마)에 맞는 마당 장식을 보관함에 넣어 줘요.
+   직접 꾸며도 되고, 건물을 눌러 🌿 자동 꾸미기를 누르면 보관함에 있는 장식만으로 마당을 꾸며요 */
+function yardKit(it) {
+  const th = autoTheme(it), kit = {}, add = (k, n = 1) => { if (k && PRESETS[k]) kit[k] = (kit[k] || 0) + n; };
+  let h = 0; for (const ch of String(it.id || it.name || 'x')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  add(th.tall[0]); add(th.tall[1] || th.tall[0]);                                  // 뒤뜰 나무
+  for (let k = 0; k < 4; k++) add(th.mid[k % th.mid.length]);                      // 덤불
+  for (let k = 0; k < 10; k++) add(th.low[k % th.low.length]);                     // 꽃·풀 (문 앞·올레 길가)
+  add('p_mail'); add('p_pots'); add('p_picket', 4); add(['p_bed', 'p_veggie', 'p_pond'][h % 3]); add('p_lamp');   // 우체통·화분·흰 울타리·뒤뜰·가로등
+  return kit;
+}
+function grantKits() {                                                  // 새로 만든 추억마다 한 번 (예전에 만든 추억은 이미 마당이 있으니 건너뛰어요)
+  const u = U(); if (viewMode || !u || !u.items) return null;
+  if (!u.kitMig) { u.kitMig = true; u.items.forEach(it => it.kit = true); save(); return null; }
+  const got = u.items.filter(it => !it.kit); if (!got.length) return null; let n = 0;
+  got.forEach(it => { it.kit = true; for (const [k, c] of Object.entries(yardKit(it))) { u.owned[k] = (u.owned[k] || 0) + c; n += c; } });
+  return { names: got.map(it => it.name), n };
+}
+const autoOn = () => U().autoDeco !== false;                             // 추억 건물을 놓을 때 바로 자동 꾸미기 (켜기/끄기 버튼)
+const touch = d => { if (d && d.auto && !d.itemId) d.keep = true; };   // 사람이 손댄 자동 장식은 이제 내 것 — 자동 꾸미기·집 옮기기가 치우지 않아요
+let multi = null, mdrag = null;                                         // ☑️ 여러 개 고르기 상태
+let invMode = false;                                                    // 🌿 자동 꾸미기 중: 보관함에 남은 장식만 꺼내 써요
+const invOk = p => !invMode || avail(p) > 0;
 function autoTheme(t) { const s = [t.name, t.line, t.memo, t.region].filter(Boolean).join(' '); return AUTO_THEMES.find(th => th.re.test(s)) || AUTO_DEFAULT; }
 function nearRoad(i, j) {                                              // 칸 가운데가 길 위(또는 길 가장자리)인가
   const cx = i + 0.5, cz = j + 0.5;
@@ -1220,7 +1250,7 @@ function nearestRoadPoint(x, z) {                                      // 모든
 function clearRoads() {
   const tiles = U().tiles, roads = U().roads || []; let cut = 0;
   for (const [k, d] of Object.entries(tiles)) {
-    if (!d.auto || d.vc || d.itemId || !META[d.preset]) continue;
+    if (!d.auto || d.vc || d.itemId || d.keep || !META[d.preset]) continue;
     const [a, b] = kpos(k), x = a + 0.5 + (d.ox || 0), z = b + 0.5 + (d.oz || 0), rad = META[d.preset].fit * (d.scale || 1) * 0.35;
     if (roads.some(r => { const p = r.p || [], w = r.w || 0.5; if (p.length === 1) return d.preset !== 'p_topiary' && Math.hypot(p[0][0] - x, p[0][1] - z) < w / 2 + rad * 0.5; return nearestOn(r, x, z).d < w / 2 + rad + 0.03; })) { delete tiles[k]; cut++; }
   }
@@ -1277,8 +1307,8 @@ function fillGreens() {
 }
 function offRoad(x, z, m = 0.08) { return (U().roads || []).every(r => (r.p || []).length < 2 || nearestOn(r, x, z).d > (r.w || 0.5) / 2 + m); }   // 길(둥근 마당 제외) 위가 아닌가
 function putW(x, z, p, rot = 0, sc = 1, color) {                       // 섬 위치(x,z)에 자동 소품 하나 (건물 칸·바다는 피해요)
-  const a = Math.floor(x), b = Math.floor(z); if (!cellOk(a, b) || occ()[`${a},${b}`]) return false;
-  const d = { ...mk(p), rot: ((rot % 8) + 8) % 8, r8: true, auto: true, ox: x - a - 0.5, oz: z - b - 0.5 };
+  const a = Math.floor(x), b = Math.floor(z); if (!cellOk(a, b) || occ()[`${a},${b}`] || !invOk(p)) return false;
+  const d = { ...mk(p), rot: ((rot % 8) + 8) % 8, r8: true, auto: true, ox: x - a - 0.5, oz: z - b - 0.5 }; if (invMode) d.inv = true;
   if (sc !== 1) d.scale = Math.round(sc * 100) / 100; if (color && p === 'flower') d.opts = { color };
   U().tiles[freeKey(a, b)] = d; return true;
 }
@@ -1398,17 +1428,22 @@ function makeMainRoad(CX, CZ, s, rnd) {                                // 섬 �
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = tx + Math.cos(a) * 1.3, z = tz + Math.sin(a) * 1.3; if (offRoad(x, z, 0.14)) putW(x, z, 'p_topiary', 0, 1); }   // 광장 가장자리 원뿔 정원수 (길 들어오는 곳은 비워요)
   for (const rd of roads) if (rd.auto && (rd.p || []).length > 1) edgeRoad(rd, rd.w >= 0.55 ? 'main' : 'lane', rnd);   // 길 양옆 조경
 }
-function autoDecorate(i, j, preset, tile) {
+function autoDecorate(i, j, preset, tile, opt = {}) {
+  invMode = !!opt.inv; try { return autoDecorate0(i, j, preset, tile); } finally { invMode = false; }
+}
+function autoDecorate0(i, j, preset, tile) {
   const s = span(preset), th = autoTheme(tile), o = occ(), tiles = U().tiles, u = U();
   const CX = i + s / 2, CZ = j + s / 2;                                 // 건물 가운데
+  const own = tile.itemId || tile.name || 'x', before = new Set(Object.keys(tiles));   // 이 집이 만든 마당 장식·올레에 주인 표시 (집을 옮기면 같이 치워요)
   let seed = 0; for (const ch of String(tile.itemId || tile.name || 'x')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const pick = arr => arr[Math.floor(rnd() * arr.length)], jit = (q) => (rnd() - 0.5) * 2 * q;
+  const pick0 = arr => arr[Math.floor(rnd() * arr.length)], jit = (q) => (rnd() - 0.5) * 2 * q;
+  const pick = arr => { if (!invMode || typeof arr[0] !== 'string' || !PRESETS[arr[0]]) return pick0(arr); const ok = arr.filter(p => avail(p) > 0); return ok.length ? pick0(ok) : null; };   // 보관함에 있는 것 중에서
   /* 마을이 없으면 먼저 섬 가운데 쉼터와 길을 만들어요 */
   let r = 0;
   if (!villageCenter()) makeMainRoad(CX, CZ, s, rnd);
   for (const [k, d] of Object.entries(tiles)) {                         // 새 집 자리에 깔려 있던 자동 장식(길가 꽃 등)은 치워요
-    if (!d.auto || d.vc || d.itemId) continue; const [a, b] = kpos(k), x = a + 0.5 + (d.ox || 0), z = b + 0.5 + (d.oz || 0);
+    if (!d.auto || d.vc || d.itemId || d.keep) continue; const [a, b] = kpos(k), x = a + 0.5 + (d.ox || 0), z = b + 0.5 + (d.oz || 0);
     if (Math.abs(x - CX) < s / 2 + 0.12 && Math.abs(z - CZ) < s / 2 + 0.12) delete tiles[k];
   }
   /* 새 집이 길 위에 놓이면 길이 집을 둥글게 비켜 가요 (올레의 문 앞 끝점은 그대로) */
@@ -1424,13 +1459,15 @@ function autoDecorate(i, j, preset, tile) {
   const th0 = -r * Math.PI / 4, cs = Math.cos(th0), sn = Math.sin(th0);
   const W = (lx, lz) => [CX + lx * cs + lz * sn, CZ - lx * sn + lz * cs];   // 건물 기준(오른쪽 lx, 앞 lz) → 섬 위치
   const mine = new Set(cellsOf(i, j, s));
-  const taken = new Set(Object.entries(tiles).filter(([k, d]) => !mine.has(kpos(k).join(','))).map(([k]) => k.split('#')[0]));
+  const userSmall = d => isSmall(d.preset) && (d.keep || !d.auto);      // 손으로 놓거나 옮긴 작은 장식: 칸 전체가 아니라 그 둘레만 비켜요
+  const taken = new Set(Object.entries(tiles).filter(([k, d]) => !mine.has(kpos(k).join(',')) && !userSmall(d)).map(([k]) => k.split('#')[0]));
+  const keepPts = Object.entries(tiles).filter(([k, d]) => d !== tile && META[d.preset] && (mine.has(kpos(k).join(',')) || userSmall(d))).map(([k, d]) => { const [a, b] = kpos(k); return [a + 0.5 + (d.ox || 0), b + 0.5 + (d.oz || 0), Math.max(0.12, META[d.preset].fit * (d.scale || 1) * 0.45) + 0.1]; });   // 집 칸 안 장식·손댄 장식의 둘레
   const ok = (a, b) => cellOk(a, b) && !o[`${a},${b}`] && !taken.has(`${a},${b}`) && !nearRoad(a, b);
   let n = 0;
   const putL = (lx, lz, p, { rot, sc = 1, color } = {}) => {             // 건물 기준 위치에 놓기
     const [x, z] = W(lx, lz), a = Math.floor(x), b = Math.floor(z);
-    if (!p || !PRESETS[p] || !ok(a, b)) return;
-    const d = { ...mk(p), rot: rot === undefined ? Math.floor(rnd() * 8) : (rot + r) % 8, r8: true, auto: true, ox: x - a - 0.5, oz: z - b - 0.5 };
+    if (!p || !PRESETS[p] || !ok(a, b) || !invOk(p) || keepPts.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr)) return;
+    const d = { ...mk(p), rot: rot === undefined ? Math.floor(rnd() * 8) : (rot + r) % 8, r8: true, auto: true, ox: x - a - 0.5, oz: z - b - 0.5 }; if (invMode) d.inv = true;
     if (sc !== 1) d.scale = Math.round(sc * 100) / 100; if (color && p === 'flower') d.opts = { color };
     tiles[freeKey(a, b)] = d; n++;
   };
@@ -1476,10 +1513,12 @@ function autoDecorate(i, j, preset, tile) {
     for (const sd of [1, -1]) { const x = ex - dx / L * 0.35 + (-dz / L) * 0.3 * sd, z = ez - dz / L * 0.35 + (dx / L) * 0.3 * sd; if (offRoad(x, z, 0.1)) { putW(x, z, 'p_lamp', rotToward(ex - x, ez - z)); n++; break; } }
   }
   for (const rd of added) n += edgeRoad(rd, rd.w > 0.4 ? 'lane' : 'olle', rnd);   // 올레(멀면 골목) 양옆도 꽃으로
-  n += fillGreens();                                                   // 집·길에서 떨어진 빈 땅은 나무 무리로
+  for (const [k, d] of Object.entries(tiles)) if (!before.has(k) && d.auto) d.own = own;   // 여기까지 놓인 것 = 이 집 마당 (아래 빈 땅 나무 무리는 섬 것)
+  added.forEach(rd => rd.own = own);
+  const inv0 = invMode; invMode = false; const g = fillGreens(); invMode = inv0;   // 집·길에서 떨어진 빈 땅은 나무 무리로 (섬 것이라 보관함을 쓰지 않아요)
   n -= clearRoads();                                                   // 길 위에 걸친 자동 장식은 모두 치워요
   paintRoads();
-  return { n, theme: th.name };
+  return { n, g, theme: th.name };
 }
 
 /* ================= UI 상태 ================= */
@@ -1488,7 +1527,7 @@ let selectedItem = null;
 const selName = () => { const it = selectedItem && U().items.find(i => i.id === selectedItem); return it ? it.name : PRESETS[selected].name; };
 function newTile() {                                                   // 보관함에서 꺼내 놓는 새 타일
   const it = selectedItem && U().items.find(i => i.id === selectedItem);
-  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, ts: it.ts, day: it.day, line: it.line || '', mood: it.mood || '', weather: it.weather || '', who: it.who || '', rot: 0, photo: it.photo, photos: it.photos ? JSON.parse(JSON.stringify(it.photos)) : undefined, opts: JSON.parse(JSON.stringify(it.opts)) };
+  if (it) return { preset: it.preset, itemId: it.id, name: it.name, memo: it.memo, region: it.region, date: it.date, ts: it.ts, day: it.day, line: it.line || '', mood: it.mood || '', weather: it.weather || '', who: it.who || '', rot: 0, photo: it.photo, photos: it.photos ? JSON.parse(JSON.stringify(it.photos)) : undefined, opts: it.opts ? JSON.parse(JSON.stringify(it.opts)) : {} };
   return mk(selected);
 }
 let selected = null, openKey = null, moving = null, tab = 'build', editing = false, showSw = false, draft = null, drag = null, press = null;
@@ -1509,7 +1548,7 @@ function renderLevel() {
 }
 let invQ = '';
 function renderInv() {
-  $('tabBuild').className = tab === 'build' ? 'on' : ''; $('tabDecor').className = tab === 'decor' ? 'on' : '';
+  $('tabBuild').className = tab === 'build' ? 'on' : ''; $('tabDecor').className = tab === 'decor' ? 'on' : ''; $('autoBtn').className = autoOn() ? 'on' : '';
   const list = (tab === 'build' ? BUILD : DECOR).filter(k => (U().owned[k] || 0) > 0 && (!invQ || PRESETS[k].name.toLowerCase().includes(invQ))), items = (tab === 'build' ? U().items : []).filter(it => !invQ || (it.name + ' ' + (it.region || '') + ' ' + (it.line || '')).toLowerCase().includes(invQ));
   $('inv').innerHTML = (list.length || items.length) ? '' : '<div class="small">아직 없어요. 사진으로 아이템을 만들어 보세요!</div>';
   items.slice().reverse().forEach(it => {                              // 📷 사진 아이템: 사진 한 장에 딱 하나
@@ -1532,7 +1571,8 @@ function renderInv() {
 }
 const setHint = t => { $('hint').textContent = t; };
 function renderHint() {
-  if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 · 건물을 누르면 정보가 나와요 (Esc 나 V 로 나가기)');
+  if (multi && !mdrag) setHint(multi.set.size ? `☑️ ${multi.set.size}개 골랐어요 · 고른 것을 잡고 끌면 다 같이 옮겨져요 · 📦 보관으로 한 번에 넣기 · 누르면 빠져요` : '☑️ 하나씩 누르거나, 빈 곳에서 손가락으로 끌어 네모 안의 것을 한꺼번에 골라요 (화면 돌리기는 ✕ 끝 다음에)');
+  else if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 · 건물을 누르면 정보가 나와요 (Esc 나 V 로 나가기)');
   else if (terrainTool) setHint({ raise: '⛰️ 누르고 있는 만큼 층진 언덕이 조금씩 솟아요 (첫 단이 다 차면 둘째 단까지)', lower: '🕳️ 누르고 있는 만큼 조금씩 깎여 내려가요 — 원하는 높이에서 손을 떼세요', smooth: '〰️ 높은 곳은 깎고 낮은 곳은 메워 주변 높이에 맞춰 판판하게 해요' }[terrainTool] + ' (Esc로 끝내기)');
   else if (roadTool) setHint(roadTool === 'erase' ? '🧽 지울 길을 누르거나 끌어 주세요 (Esc로 끝내기)' : `${ROADS[roadTool].icon} ${ROADS[roadTool].name}을(를) 깔 칸을 누르거나 끌어 주세요 (Esc로 끝내기)`);
   else if (editKey) setHint('✥ 화살표를 누르면 조금씩 · 끌면 다른 칸으로 이동 · 고리를 잡고 돌리면 회전 · 🟠 손잡이를 끌면 크기 · 빈 곳을 누르면 끝');
@@ -1805,6 +1845,7 @@ function renderPop() {
       <div class="bar2">
         ${d.preset === 'pony' && !viewMode ? `<button data-act="ride" title="말 타기">🐴<small>타기</small></button>` : ''}
         ${V ? `<button data-act="palette" title="색 바꾸기">🎨<small>변경</small></button>` : ''}
+        ${d.itemId && META[d.preset].cat === 'build' && !viewMode ? `<button data-act="deco" title="보관함의 장식으로 마당 자동 꾸미기">🌿<small>꾸미기</small></button>` : ''}
         <button data-act="edit" title="사진·설명 편집">✏️<small>편집</small></button>
         <button data-act="store" title="보관함에 넣기">📦<small>보관</small></button>
       </div>
@@ -1897,11 +1938,13 @@ $('pop').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, d = U().tiles[openKey]; if (!d) return;
   if (act === 'palette') { if (META[d.preset].cat !== 'build') { showSw = !showSw; renderPop(); } }
-  else if (act === 'sw') { d.opts = d.opts || {}; d.opts[VARIANT[PRESETS[d.preset].type][0]] = b.dataset.c; save(); rebuild(); }
+  else if (act === 'sw') { d.opts = d.opts || {}; d.opts[VARIANT[PRESETS[d.preset].type][0]] = b.dataset.c; touch(d); save(); rebuild(); }
   else if (act === 'swreset') { d.opts = {}; save(); rebuild(); }
   else if (act === 'store') {
     if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts, line: d.line, mood: d.mood, weather: d.weather, who: d.who }); }   // 고친 메모·색을 아이템에 돌려놔요
+    if (d.itemId && META[d.preset].cat === 'build') { const own = d.itemId; Object.values(U().tiles).forEach(t => { if (t.auto && t.own === own) t.keep = true; }); (U().roads || []).forEach(r => { if (r.own === own) r.keep = true; }); }   // 건물만 들어가고 마당 장식·올레는 그 자리에 그대로
     delete U().tiles[openKey]; save(); closeItem(); rebuild(); refreshUI(); toast(`<b>📦 보관함에 넣었어요</b><br><span class="small">${esc(tileName(d))}은(는) 언제든 다시 꺼낼 수 있어요</span>`); }
+  else if (act === 'deco') decoYard(openKey);
   else if (act === 'ride') mount(openKey);
   else if (act === 'gal') { galIdx = +b.dataset.i; renderPop(); }
   else if (act === 'edit') { editing = true; draft = { name: d.name || '', region: d.region, text: d.memo, line: d.line || '', mood: d.mood || '', weather: d.weather || '', who: d.who || '', priv: !!d.priv, photos: JSON.parse(JSON.stringify(photosOf(d))) }; galIdx = 0; renderPop(); }
@@ -1970,6 +2013,8 @@ $('delIsland').onclick = async () => {
   save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🗑️ "${esc(old)}"을(를) 지웠어요</b><br><span class="small">지금은 "${esc(db.current)}" 섬이에요</span>`);
 };
 $('tabBuild').onclick = () => { tab = 'build'; renderInv(); }; $('tabDecor').onclick = () => { tab = 'decor'; renderInv(); };
+$('autoBtn').onclick = () => { U().autoDeco = !autoOn(); save(); renderInv();
+  toast(autoOn() ? '<b>🌿 자동 꾸미기 켜짐</b><br><span class="small">추억 건물을 놓으면 보관함의 마당 장식으로 바로 꾸며요</span>' : '<b>🌿 자동 꾸미기 꺼짐</b><br><span class="small">추억 건물을 놓으면 건물만 놓여요 — 직접 꾸미거나 건물 창의 🌿 꾸미기를 눌러요</span>'); };
 $('reset').onclick = () => { db.users[db.current] = newUser(); save(); resetSel(); buildIsland(); rebuild(); refreshUI(); };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -1979,6 +2024,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && fp.on) { exitFP(); return; }
   if (e.key === 'Escape' && ride && !openKey && !selected && !editKey && !roadTool && !terrainTool) { dismount(); return; }
   const mkey = !e.ctrlKey && !e.metaKey && moveKey(e.key); if (mkey) { keys.add(mkey); e.preventDefault(); return; }
+  if (e.key === 'Escape' && multi) { setMulti(false); return; }
   if (e.key === 'Escape') { hideChooser(); if (drag) cancelDrag(); resetSel(); refreshUI(); }
   if ((openKey || editKey) && !editing && (e.key === 'q' || e.key === 'Q')) rotate(-1);
   if ((openKey || editKey) && !editing && (e.key === 'e' || e.key === 'E')) rotate(1);
@@ -2071,7 +2117,7 @@ function nudge(dir) {
   const ox = cl((d.ox || 0) + dx), oz = cl((d.oz || 0) + dz);
   if (ox === (d.ox || 0) && oz === (d.oz || 0)) { setHint('이 칸에서는 더 못 가요. 끌어서 다른 칸으로 옮겨 주세요'); return; }
   if (isSmall(d.preset)) { const [i, j] = kpos(editKey), x = i + 0.5 + ox, z = j + 0.5 + oz; if (landSD(x, z) > -0.35) { setHint('섬 가장자리라 더 못 가요'); return; } }
-  d.ox = ox; d.oz = oz; save(); rebuild(); showGizmo(); renderHint();
+  d.ox = ox; d.oz = oz; touch(d); save(); rebuild(); showGizmo(); renderHint();
 }
 function exitEdit() { editKey = null; rotating = null; scaling = null; gizmo.visible = false; renderHint(); }
 
@@ -2099,7 +2145,7 @@ function updateScale(e) {
 }
 function endScale() {
   const sc = scaling; scaling = null; controls.enabled = true; cv.style.cursor = '';
-  U().tiles[sc.key].scale = Math.round(sc.cur * 20) / 20; save(); rebuild(); showGizmo(); renderHint();
+  U().tiles[sc.key].scale = Math.round(sc.cur * 20) / 20; touch(U().tiles[sc.key]); save(); rebuild(); showGizmo(); renderHint();
 }
 function startRotate(e) {                                              // 고리를 잡고 돌리면 회전
   const d = U().tiles[editKey], holder = itemsGroup.children.find(c => c.userData.key === editKey); if (!d || !holder) return;
@@ -2114,13 +2160,14 @@ function updateRotate(e) {
 }
 function endRotate() {
   const r = rotating; rotating = null; controls.enabled = true; cv.style.cursor = '';
-  const d = U().tiles[r.key]; d.rot = (((r.base + Math.round(r.total / (Math.PI / 4))) % 8) + 8) % 8; d.r8 = true; waterfallHill(r.key); save(); rebuild(); showGizmo(); renderHint();
+  const d = U().tiles[r.key]; d.rot = (((r.base + Math.round(r.total / (Math.PI / 4))) % 8) + 8) % 8; d.r8 = true; touch(d); waterfallHill(r.key); save(); rebuild(); showGizmo(); renderHint();
 }
 
 const LONG_PRESS = 380;
 let down = null;
 cv.addEventListener('pointerdown', e => {
   if (fp.on) { fp.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요
+  if (multi && !selected && !roadTool && !terrainTool) { if (e.isPrimary !== false) multiDown(e); return; }   // ☑️ 여러 개 고르기
   down = [e.clientX, e.clientY];
   if (roadTool) { painting = true; paintDirty = false; controls.enabled = false; down = null; paintAt(e, true); return; }
   if (terrainTool) {                                                   // 땅 꾸미기: 누르고 있는 동안 계속 올라가거나 내려가요
@@ -2166,21 +2213,137 @@ function updateDrag(e) {
   drag.ai = ai; drag.aj = aj; drag.ok = canPlace(ai, aj, drag.preset, drag.key);
   const hh = footH(ai + s / 2, aj + s / 2, drag.preset); drag.holder.position.set(ai + s / 2, 0.41 + hh, aj + s / 2); gizmo.position.set(ai + s / 2, 0.12 + hh, aj + s / 2); highlight(ai, aj, drag.preset, drag.ok);
 }
+/* 추억 건물을 옮기면 옛 자리에 남은 그 집 마당 장식과 올레를 치워요 (손으로 놓은 장식·빈 땅 나무 무리는 그대로).
+   주인 표시가 없는 예전 섬은, 옛 자리 바로 둘레의 자동 장식 중 다른 집보다 이 집에 더 가까운 것만 치워요.
+   다른 집 올레가 이 올레에 이어져 있으면 그 길은 남겨 둬요 (길이 끊기지 않게) */
+function decoYard(key) {                                               // 🌿 보관함에 있는 장식으로 이 집 마당을 자동으로 꾸며요 (다시 누르면 마당을 치우고 새로)
+  const d = U().tiles[key]; if (!d) return; const [i, j] = kpos(key), s = span(d.preset);
+  const had = Object.values(U().tiles).some(t => t.own === (d.itemId || d.name)); if (had) clearYard(d, i + s / 2, j + s / 2, s);
+  const ad = autoDecorate(i, j, d.preset, d, { inv: true }); save(); closeItem(); rebuild(); refreshUI(); toast(decoMsg(ad));
+}
+function decoMsg(ad) {
+  const g = ad.g ? ` · 빈 땅에 나무 무리 ${ad.g}그루` : '';
+  if (ad.n) return `<b>🌿 보관함 장식 ${ad.n}개로 '${ad.theme}' 느낌 마당을 꾸몄어요</b><br><span class="small">손으로 놓거나 옮긴 장식은 피해서 꾸며요${g} · ↩️ 되돌리기로 취소돼요</span>`;
+  return `<b>보관함에 놓을 마당 장식이 없어요</b><br><span class="small">상점에서 꽃·나무를 사거나, 새 추억을 만들면 마당 장식 꾸러미를 받아요${g}</span>`;
+}
+function clearYard(d, cx, cz, s) {
+  const u = U(), tiles = u.tiles, own = d.itemId || d.name, R = s / 2 + 0.85;
+  const homes = Object.entries(tiles).filter(([, t]) => t !== d && t.itemId && META[t.preset] && META[t.preset].cat === 'build').map(([k, t]) => { const [a, b] = kpos(k), q = span(t.preset); return [a + q / 2, b + q / 2]; });
+  let n = 0;
+  for (const [k, t] of Object.entries(tiles)) {
+    if (!t.auto || t.vc || t.itemId || t.keep) continue;
+    if (t.own !== undefined) { if (own && t.own === own) { delete tiles[k]; n++; } continue; }
+    const [a, b] = kpos(k), x = a + 0.5 + (t.ox || 0), z = b + 0.5 + (t.oz || 0), dd = Math.hypot(x - cx, z - cz);
+    if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) < R && homes.every(([hx, hz]) => Math.hypot(x - hx, z - hz) > dd)) { delete tiles[k]; n++; }
+  }
+  const mine = (u.roads || []).filter(r => !r.keep && (r.auto || r.own !== undefined) && (r.own !== undefined ? own && r.own === own : (r.p || []).length > 1 && Math.hypot(r.p[0][0] - cx, r.p[0][1] - cz) < s / 2 + 0.3));
+  const kept = mine.filter(r => (u.roads || []).some(o => o !== r && (o.p || []).length && nearestOn(r, ...o.p[o.p.length - 1]).d < 0.2));   // 다른 길이 이어져 있으면 남겨요
+  u.roads = (u.roads || []).filter(r => !mine.includes(r) || kept.includes(r));
+  return n + mine.length - kept.length;
+}
 function endDrag() {
   const { key, ai, aj, ok, small, ox, oz } = drag; drag = null; controls.enabled = true; cv.style.cursor = ''; clearHL();
   const tiles = U().tiles; let k = key;
   if (ai !== null && ok && small) {
-    const d = tiles[key], [oi, oj] = kpos(key); d.ox = ox; d.oz = oz;
+    const d = tiles[key], [oi, oj] = kpos(key); d.ox = ox; d.oz = oz; touch(d);
     if (oi !== ai || oj !== aj) { delete tiles[key]; k = freeKey(ai, aj); tiles[k] = d; }
     save();
   }
-  else if (ai !== null && ok && `${ai},${aj}` !== key) { const d = tiles[key]; delete tiles[key]; k = freeKey(ai, aj); tiles[k] = d; if (META[d.preset].cat === 'build') flattenUnder(ai, aj, span(d.preset)); waterfallHill(k); save(); }
+  else if (ai !== null && ok && `${ai},${aj}` !== key) { const d = tiles[key], [oi, oj] = kpos(key), s0 = span(d.preset);
+    if (d.itemId && META[d.preset].cat === 'build' && clearYard(d, oi + s0 / 2, oj + s0 / 2, s0)) { paintRoads(); toast('<b>옛 자리의 마당 장식과 올레를 치웠어요</b><br><span class="small">보관함에서 꺼낸 장식은 보관함으로 돌아가요 · ↩️ 되돌리기로 다시 돌릴 수 있어요</span>'); }
+    touch(d); delete tiles[key]; k = freeKey(ai, aj); tiles[k] = d; if (META[d.preset].cat === 'build') flattenUnder(ai, aj, span(d.preset)); waterfallHill(k); save(); }
   else if (ai !== null && !ok) toast('<b>거기에는 놓을 수 없어요</b><br><span class="small">원래 자리로 돌아갔어요</span>');
   editKey = k; rebuild(); showGizmo(); renderHint();
 }
+/* ☑️ 여러 개 고르기 (폰에서도): 버튼을 켜면 누르는 것마다 골라지고(다시 누르면 빠져요), 빈 곳에서 끌면 네모 안의 것이 한꺼번에 골라져요.
+   고른 것 하나를 잡고 끌면 다 같이 옮겨지고(모양 그대로), 📦 보관은 한 번에 보관함으로. 되돌리기 한 번이면 통째로 돌아와요 */
+const selGroup = new THREE.Group(); scene.add(selGroup);
+const multiOk = d => d && META[d.preset] && !d.vc;
+function setMulti(on) {
+  if (on && viewMode) return;
+  if (on) { resetSel(); if (fp.on) exitFP(); multi = { set: new Set() }; } else { multi = null; mdrag = null; $('mbox').style.display = 'none'; controls.enabled = true; }
+  document.body.classList.toggle('multi', !!multi); renderMulti(); renderHint();
+}
+function renderMulti() {
+  selGroup.clear(); if (!multi) return;
+  const T = U().tiles; for (const k of [...multi.set]) if (!multiOk(T[k])) multi.set.delete(k);
+  for (const k of multi.set) {
+    const d = T[k], [x, z] = itemXZ(k, d), r = Math.max(0.16, (META[d.preset].fit || 0.5) * (d.scale || 1) * 0.5) + 0.06;
+    const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.05, 28), new THREE.MeshBasicMaterial({ color: 0xffc83d, transparent: true, opacity: 0.95, depthTest: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, heightAt(x, z) + 0.14, z); m.renderOrder = 9; m.userData.key = k; m.raycast = () => {}; selGroup.add(m);
+  }
+  $('multiN').textContent = `${multi.set.size}개 골랐어요`;
+}
+function scrPt(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = cv.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; }
+function multiDown(e) {
+  controls.enabled = false; down = null;
+  const u = pick(e, itemsGroup.children); let k = u ? u.key : undefined;
+  { const r = cv.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);   // 앞에 다른 것이 겹쳐 있어도 고른 것을 먼저 잡아요
+    for (const h of ray.intersectObjects(itemsGroup.children, true)) { let o = h.object; while (o && o.userData.key === undefined) o = o.parent; if (o && multi.set.has(o.userData.key)) { k = o.userData.key; break; } } }
+  if (k !== undefined && multi.set.has(k)) {                           // 고른 것을 잡고 끌면 다 같이 옮겨요
+    const g = groundPt(e); if (!g) { controls.enabled = true; return; }
+    const hs = [...multi.set].map(q => { const h = itemsGroup.children.find(c => c.userData.key === q); return h && { k: q, h, x: h.position.x, y: h.position.y, z: h.position.z }; }).filter(Boolean);
+    mdrag = { type: 'move', g, sx: e.clientX, sy: e.clientY, hs, key: k, dx: 0, dz: 0, snap: hs.some(o => !isSmall(U().tiles[o.k].preset)) };
+  } else mdrag = { type: 'box', sx: e.clientX, sy: e.clientY, key: k };
+}
+function multiMove(e) {
+  const far = Math.hypot(e.clientX - mdrag.sx, e.clientY - mdrag.sy) > 8;
+  if (mdrag.type === 'box') {
+    if (!far && !mdrag.far) return; mdrag.far = true; const b = $('mbox').style;
+    b.display = 'block'; b.left = Math.min(e.clientX, mdrag.sx) + 'px'; b.top = Math.min(e.clientY, mdrag.sy) + 'px'; b.width = Math.abs(e.clientX - mdrag.sx) + 'px'; b.height = Math.abs(e.clientY - mdrag.sy) + 'px';
+    mdrag.ex = e.clientX; mdrag.ey = e.clientY; return;
+  }
+  if (!far && !mdrag.far) return; mdrag.far = true;
+  const g = groundPt(e); if (!g) return; let dx = g.x - mdrag.g.x, dz = g.z - mdrag.g.z;
+  if (mdrag.snap) { dx = Math.round(dx); dz = Math.round(dz); }       // 건물이 섞여 있으면 칸 단위로
+  mdrag.dx = dx; mdrag.dz = dz;
+  mdrag.hs.forEach(o => o.h.position.set(o.x + dx, o.y + 0.3, o.z + dz));
+  selGroup.children.forEach(m => { const o = mdrag.hs.find(q => q.k === m.userData.key); if (o) { m.position.x = o.x + dx; m.position.z = o.z + dz; } });
+  setHint(`✋ ${mdrag.hs.length}개를 옮기는 중 — 놓고 싶은 곳에서 손을 떼세요`);
+}
+function multiUp() {
+  const m = mdrag; mdrag = null; controls.enabled = true; $('mbox').style.display = 'none';
+  if (m.type === 'box') {
+    if (!m.far) { if (m.key !== undefined && multiOk(U().tiles[m.key])) multi.set.add(m.key); renderMulti(); renderHint(); return; }   // 톡 누르면 하나씩 더해요
+    const x0 = Math.min(m.sx, m.ex), x1 = Math.max(m.sx, m.ex), y0 = Math.min(m.sy, m.ey), y1 = Math.max(m.sy, m.ey); let n = 0;
+    for (const [k, d] of Object.entries(U().tiles)) { if (!multiOk(d)) continue; const [x, z] = itemXZ(k, d), [px, py, pz] = scrPt(x, heightAt(x, z) + 0.15, z); if (pz < 1 && px >= x0 && px <= x1 && py >= y0 && py <= y1 && !multi.set.has(k)) { multi.set.add(k); n++; } }
+    renderMulti(); renderHint(); return;
+  }
+  if (!m.far) { multi.set.delete(m.key); renderMulti(); renderHint(); return; }   // 고른 것을 톡 누르면 빠져요
+  moveGroup(m.dx, m.dz);
+}
+function moveGroup(dx, dz) {
+  const T = U().tiles, keys = [...multi.set].filter(k => T[k]); if (!keys.length || (!dx && !dz)) { rebuild(); renderHint(); return; }
+  const back = keys.map(k => [k, T[k], T[k].ox, T[k].oz]); keys.forEach(k => delete T[k]);
+  const big = back.filter(([, d]) => !isSmall(d.preset)), small = back.filter(([, d]) => isSmall(d.preset)), out = [];
+  let ok = true;
+  for (const [k, d] of big) { const [i, j] = kpos(k), ni = i + dx, nj = j + dz; if (!canPlace(ni, nj, d.preset)) { ok = false; break; } const nk = freeKey(ni, nj); T[nk] = d; out.push([nk, d, true]); }
+  if (ok) for (const [k, d] of small) {
+    const [x, z] = itemXZ(k, d), nx = x + dx, nz = z + dz; if (landSD(nx, nz) > -0.35) { ok = false; break; }
+    const a = Math.floor(nx), b = Math.floor(nz), nk = freeKey(a, b); T[nk] = d; d.ox = Math.round((nx - a - 0.5) * 100) / 100; d.oz = Math.round((nz - b - 0.5) * 100) / 100; out.push([nk, d, false]);
+  }
+  if (!ok) { out.forEach(([nk]) => delete T[nk]); back.forEach(([k, d, ox, oz]) => { d.ox = ox; d.oz = oz; T[k] = d; });
+    rebuild(); renderHint(); toast('<b>거기에는 다 같이 놓을 수 없어요</b><br><span class="small">바다나 다른 건물에 걸려서 원래 자리로 돌아갔어요</span>'); return; }
+  for (const [nk, d, isBig] of out) { touch(d); if (isBig && META[d.preset].cat === 'build') { const [i, j] = kpos(nk); flattenUnder(i, j, span(d.preset)); } }
+  out.forEach(([nk]) => waterfallHill(nk)); multi.set = new Set(out.map(o => o[0]));
+  save(); rebuild(); renderHint(); toast(`<b>☑️ ${out.length}개를 같이 옮겼어요</b><br><span class="small">↩️ 되돌리기 한 번이면 다 같이 돌아가요</span>`);
+}
+function storeMulti() {
+  const T = U().tiles, keys = [...multi.set].filter(k => multiOk(T[k])); if (!keys.length) { setHint('먼저 보관할 것을 골라 주세요'); return; }
+  const gone = new Set(keys.map(k => T[k]));
+  for (const k of keys) { const d = T[k];
+    if (d.itemId) { const it = U().items.find(i => i.id === d.itemId); if (it) Object.assign(it, { memo: d.memo, region: d.region, photo: d.photo, photos: d.photos, opts: d.opts, line: d.line, mood: d.mood, weather: d.weather, who: d.who });
+      if (META[d.preset].cat === 'build') { Object.values(T).forEach(t => { if (t.auto && t.own === d.itemId && !gone.has(t)) t.keep = true; }); (U().roads || []).forEach(r => { if (r.own === d.itemId) r.keep = true; }); } }   // 건물만 들어가고 마당은 그대로
+    delete T[k]; }
+  multi.set.clear(); save(); rebuild(); refreshUI(); renderHint(); toast(`<b>📦 ${keys.length}개를 보관함에 넣었어요</b><br><span class="small">↩️ 되돌리기로 다시 꺼낼 수 있어요</span>`);
+}
+$('sideMulti').onclick = () => setMulti(!multi);
+$('multiBar').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || !multi) return; const m = b.dataset.m;
+  if (m === 'store') storeMulti(); else if (m === 'clear') { multi.set.clear(); renderMulti(); renderHint(); } else if (m === 'done') setMulti(false); };
 function cancelDrag() { drag = null; controls.enabled = true; cv.style.cursor = ''; clearHL(); rebuild(); showGizmo(); renderHint(); }
 
 addEventListener('pointermove', e => {
+  if (mdrag) { multiMove(e); return; }
   if (fp.drag) { fp.yaw += (e.clientX - fp.drag.x) * 0.006; fp.pitch = Math.max(-1.2, Math.min(1.2, fp.pitch - (e.clientY - fp.drag.y) * 0.004)); fp.drag.x = e.clientX; fp.drag.y = e.clientY; return; }
   if (press) {
     const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.immediate ? 6 : 7);
@@ -2203,6 +2366,7 @@ addEventListener('pointermove', e => {
   highlight(u.i, u.j, selected, canPlace(u.i, u.j, selected));
 });
 addEventListener('pointerup', e => {
+  if (mdrag) { multiUp(); return; }
   if (fp.drag) {
     const d = fp.drag; fp.drag = null; cv.style.cursor = 'grab';
     if (e.target === cv && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= 5) {                    // 1인칭에서도 건물을 그냥 누르면 정보가 나와요
@@ -2235,10 +2399,11 @@ addEventListener('pointerup', e => {
   if (selected) {
     if (!canPlace(u.i, u.j, selected)) { setHint(span(selected) > 1 ? '2x2칸이 모두 비어 있어야 놓을 수 있어요.' : '거기에는 놓을 수 없어요.'); return; }
     const k = freeKey(u.i, u.j), pk = selected; tiles[k] = newTile(); if (META[pk].cat === 'build') flattenUnder(u.i, u.j, span(pk)); waterfallHill(k);
-    const ad = selectedItem ? autoDecorate(u.i, u.j, pk, tiles[k]) : null;                // 추억(사진 아이템)을 놓으면 주변을 저절로 꾸며요
+    const memo = !!selectedItem && META[pk].cat === 'build', ad = memo && autoOn() ? autoDecorate(u.i, u.j, pk, tiles[k], { inv: true }) : null;   // 자동 꾸미기가 켜져 있으면 보관함 장식으로 바로 마당을
     if (selectedItem || avail(pk) <= 0) selected = selectedItem = null; save(); rebuild(); clearHL(); openItem(k);
     if (FREE.has(pk)) askName(k);                                      // 오름은 놓자마자 이름을 지어요
-    if (ad && ad.n) toast(`<b>🌿 주변을 '${ad.theme}' 느낌으로 꾸몄어요</b><br><span class="small">장식 ${ad.n}개 · 마음에 안 들면 ↩️ 되돌리기 한 번으로 취소돼요</span>`);
+    if (ad) toast(decoMsg(ad));
+    else if (memo) toast('<b>🏠 추억 건물을 놓았어요</b><br><span class="small">보관함 > 장식의 마당 장식으로 직접 꾸미거나, 건물 창의 🌿 꾸미기를 누르면 보관함 장식으로 자동으로 꾸며요</span>');
   } else { closeItem(); refreshUI(); if (u.tile) walkTo(groundPt(e)); }          // 빈 땅을 누르면 내 캐릭터가 걸어가요
 });
 
@@ -2665,10 +2830,10 @@ function cleanIsland(d) {
   Object.entries(d.terrain || {}).forEach(([k, v]) => { if (/^-?\d+,-?\d+$/.test(k)) u.terrain[k] = Math.max(0, Math.min(MAXH, sNum(v))); });
   Object.entries(d.cliff || {}).forEach(([k, v]) => { const L = Math.round(sNum(v) * 100) / 100; if (/^-?\d+,-?\d+$/.test(k) && L > 0 && L <= 2) u.cliff[k] = L; });
   Object.entries(d.hill || {}).forEach(([k, v]) => { const g = Math.round(sNum(v) * 1000) / 1000; if (/^-?\d+,-?\d+$/.test(k) && g && Math.abs(g) <= 3) u.hill[k] = g; });
-  (Array.isArray(d.roads) ? d.roads : []).slice(0, 300).forEach(r => { if (r && ROADS[r.t] && Array.isArray(r.p) && r.p.length < 2000) u.roads.push({ t: r.t, w: Math.max(0.2, Math.min(3.2, sNum(r.w, 0.5))), p: r.p.filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map(q => [+q[0], +q[1]]) }); });
-  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), priv: t.priv ? true : undefined, auto: t.auto ? true : undefined, vc: t.vc ? true : undefined, rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
+  (Array.isArray(d.roads) ? d.roads : []).slice(0, 300).forEach(r => { if (r && ROADS[r.t] && Array.isArray(r.p) && r.p.length < 2000) u.roads.push({ t: r.t, w: Math.max(0.2, Math.min(3.2, sNum(r.w, 0.5))), p: r.p.filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map(q => [+q[0], +q[1]]), own: r.own ? sStr(r.own, 60) : undefined, keep: r.keep ? true : undefined }); });
+  const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), priv: t.priv ? true : undefined, auto: t.auto ? true : undefined, own: t.auto && t.own ? sStr(t.own, 60) : undefined, inv: t.auto && t.inv ? true : undefined, keep: t.auto && t.keep ? true : undefined, vc: t.vc ? true : undefined, rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
   Object.entries(d.tiles || {}).forEach(([k, t]) => { if (!(/^-?\d+,-?\d+(#\d+)?$/.test(k) && t)) return; const old = hasKey(NAT_MAP, t.preset); const p = old ? NAT_MAP[t.preset] : t.preset; if (p && META[p]) u.tiles[k] = tileOf(old ? { ...t, preset: p, opts: {} } : t); });     // 남의 섬에 있던 옛 장식도 같은 규칙으로 바꿔요
-  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), ts: sNum(it.ts) || undefined, day: sStr(it.day, 10), line: sStr(it.line, 40), mood: sStr(it.mood, 4), weather: sStr(it.weather, 4), who: sStr(it.who, 30), priv: it.priv ? true : undefined, photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
+  (Array.isArray(d.items) ? d.items : []).slice(0, 500).forEach(it => { if (it && META[it.preset]) u.items.push({ kit: true, id: sStr(it.id, 40), preset: it.preset, name: sStr(it.name, 60), memo: sStr(it.memo, 2000), region: sStr(it.region, 40), date: sStr(it.date, 40), ts: sNum(it.ts) || undefined, day: sStr(it.day, 10), line: sStr(it.line, 40), mood: sStr(it.mood, 4), weather: sStr(it.weather, 4), who: sStr(it.who, 30), priv: it.priv ? true : undefined, photo: sImg(it.photo), photos: cleanPhotos(it.photos), opts: it.opts && typeof it.opts === 'object' ? it.opts : {} }); });
   if (d.player && typeof d.player === 'object') u.player = { color: sStr(d.player.color, 9), hat: sStr(d.player.hat, 12), x: sNum(d.player.x), z: sNum(d.player.z), follow: d.player.follow !== false };
   return u;
 }
@@ -2751,11 +2916,12 @@ $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하
 renderUsers(); buildIsland(); rebuild(); refreshUI(); renderSync();
 if (viewMode) loadView(); else pushSync();
 loadVisit();
+{ const kg = grantKits(); if (kg && !viewMode) { save(); refreshUI(); setTimeout(() => toast(`<b>🎁 마당 장식 꾸러미 ${kg.n}개가 보관함에 들어왔어요</b><br><span class="small">${esc(kg.names.slice(0, 3).join(' · '))}${kg.names.length > 3 ? ` 외 ${kg.names.length - 3}곳` : ''} — 보관함 > 장식에서 직접 꾸미거나, 건물을 눌러 🌿 꾸미기</span>`), 900); } }
 if (window.__camellia && !viewMode) { save(); refreshUI(); toast('<b>🌺 진짜 동백꽃이 생겼어요!</b><br><span class="small">예전 "동백꽃"은 색에 따라 하얀 들꽃·노란 들꽃처럼 불러요 · 보관함 > 장식에서 동백꽃을 꺼내 보세요</span>'); }
 else if (window.__flowers && !viewMode) { save(); refreshUI(); toast('<b>🌸 제주 꽃 축제 꽃들이 도착했어요!</b><br><span class="small">왕벚나무·수국·메밀꽃밭·핑크뮬리·억새·철쭉 — 보관함 > 장식에서 꺼내 보세요</span>'); }
 else if (window.__gift && !viewMode) { save(); refreshUI(); toast('<b>🎁 장식을 넉넉히 선물했어요!</b><br><span class="small">보관함 > 장식에서 확인해 보세요</span>'); }
 gain([]);                                                             // 생성기에서 새 아이템을 모았다면 레벨업·보상을 여기서 정산해요
-window.app = { canPlace, cellOk, occ, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
+window.app = { setMulti, get multi() { return multi; }, moveGroup, storeMulti, canPlace, cellOk, occ, clearYard, decoYard, avail, kpos, span, NN, landCenter, waterfallHill, autoDecorate, flattenUnder, newUser, buildIsland, landSD, sunSp, moonSp, starsPts, skyG, player, wild, walkTo, heightAt, sculptAt, setTerrainTool, undo, redo, buyDecor, get hist() { return H(); }, controls, camera, get db() { return db; }, gain, rebuild, save, refreshUI, mk, openItem, pick, itemsGroup, gizmo, get state() { return { selected, openKey, editKey, drag: !!drag, rotating: !!rotating, press: !!press }; } };
 </script>
 </body>
 </html>
