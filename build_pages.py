@@ -1,7 +1,7 @@
-# 공개 주소(GitHub Pages) 체험판 만들기: python build_pages.py → _site 폴더
+# 공개 주소(GitHub Pages) 체험판 만들기: python build_pages.py → play 폴더 → 올리면 https://ayun1115.github.io/seomkku/play/
 # 섬 화면 + 기록 화면(체험판: 사진을 보는 AI 대신 미리 만들어 둔 AI 건물로) + 건물 파일
 import os, re, sys, json, shutil
-R = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(R, '_site')
+R = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(R, 'play')
 shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
 CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0'
 rd = lambda p: open(os.path.join(R, p), encoding='utf8').read()
@@ -27,5 +27,4 @@ for b in json.loads(rd('체험판_건물.json')):                       # 시험
     if b['code'] not in seen: seen.add(b['code']); out.append(b)
 if len(out) < 5: sys.exit('체험판 건물이 너무 적음')
 wr('trial_buildings.json', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
-wr('.nojekyll', '')
 print('ok', len(out), '개 건물 ·', {f: os.path.getsize(os.path.join(W, f)) for f in sorted(os.listdir(W))})
