@@ -61,6 +61,7 @@
   #dockBody .tabs { display: none; margin: 0; }
   #dockSub .tabs { display: flex; margin: 0; } #dockSub .tabs button { padding: 4px 12px; }
   #dockBody #inv, #dockBody #shop, #dockBody #roadBox, #dockBody #terrBox, #dockBody #skyBox { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; cursor: grab; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .bstep { padding: 2px 9px; min-width: 0; border-radius: 10px; font-size: 13px; line-height: 1.2; }
   .hdrag, .hdrag * { cursor: grabbing !important; user-select: none; }
   #dockBody #inv .it { flex: none; width: 104px; flex-direction: column; text-align: center; gap: 4px; padding: 8px 6px; border-radius: 14px; align-items: center; }
   #dockBody #inv .it.photo { grid-column: auto; }
@@ -74,6 +75,8 @@
   #dockBody .hcard.on { border-color: var(--orange); background: #fff2dc; box-shadow: 0 0 0 3px #ffe2b8; color: inherit; }
   #dockBody .hcard .ic, #dockBody .shopit .ic { width: 66px; height: 66px; font-size: 32px; border-radius: 12px; display: grid; place-items: center; background: #fff; flex: none; }
   #dockBody .hcard .nm { flex: none; font-size: 12px; } #dockBody .hcard.pink .nm { color: #d2577c; }
+  #dockBody .hcard .ds { font-size: 10.5px; color: #8a7a66; line-height: 1.3; }
+  #dockBody #terrBox .hcard .ic { width: 44px; height: 44px; font-size: 24px; }   /* 붓 크기 막대가 가려지지 않게 땅 카드는 조금 작게 */
   #dockBody .dockRow { display: flex; gap: 8px; align-items: center; margin-top: 2px; font-size: 12.5px; } #dockBody .dockRow input[type=range] { flex: 1; max-width: 260px; }
   #dockBody #skyCard { padding: 0 !important; } #dockBody #skyCard > label { display: none !important; }   /* '지금 시각' 카드가 자동 맞춤을 대신해요 */
   #dockBody #skyInfo { display: inline-block; font-size: 13px; margin: 2px 12px 0 2px; vertical-align: middle; } #dockBody #skyCard input[type=range] { display: inline-block; width: 40%; max-width: 420px; margin: 0 !important; vertical-align: middle; }
@@ -366,8 +369,8 @@
 
   <div class="card" id="terrCard">
     <h2>⛰️ 땅 꾸미기</h2>
+    <div class="row" style="margin:0 0 6px"><span class="small" style="white-space:nowrap">붓 크기</span><button id="brushMinus" class="bstep" title="조금 작게 ([ 키)">－</button><input type="range" id="brushR" min="0.3" max="4" step="0.05" value="1.6" style="flex:1"><button id="brushPlus" class="bstep" title="조금 크게 (] 키)">＋</button><span class="small" id="brushRv" style="width:36px;text-align:right">1.60</span></div>
     <div id="terrBox"></div>
-    <div class="row" style="margin-top:8px"><span class="small" style="white-space:nowrap">붓 크기</span><input type="range" id="brushR" min="0.8" max="3" step="0.1" value="1.6" style="flex:1"><span class="small" id="brushRv" style="width:30px;text-align:right">1.6</span></div>
     <div class="small" style="margin-top:6px">도구를 고르고 섬 위를 누른 채 끌어 보세요. 언덕은 부드럽게 솟고, 위에 놓인 아이템과 길도 같이 올라가요. 큰 건물을 놓으면 그 자리는 평평하게 골라져요.</div>
   </div>
 
@@ -517,7 +520,7 @@ const mk = (preset, memo = '', region = '') => {
   return { preset, memo: memo || s.memo || '', region, date: today(), rot: 0, photo: s.photo || '', opts: {} };
 };
 function newUser(extra) {
-  return { collected: 0, lv: 1, coins: extra ? 20 : 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {}, cliff: {},
+  return { collected: 0, lv: 1, coins: extra ? 20 : 60, roadTypes: ['dirt'], roads: [], items: [], terrain: {}, cliff: {}, hill: {},
     owned: { oreum: 1, ...STARTER, ...GIFT_V3, ...GIFT_V4, ...GIFT_V5 }, gift2: true, gift3: true, gift4: true, gift5: true, natMig: true, natMig2: true, natMig3: true, lampMig: true, needVillage: true,
     tiles: { '1,-3': mk('oreum', '섬에 처음 도착했을 때부터 있던 작은 오름이에요.', '제주'),
              '-3,-3': mk('n_citrus', '기본으로 심어져 있던 귤나무.', '제주'), '-3,2': mk('n_pine', '기본으로 심어져 있던 소나무.', '제주') } };
@@ -532,7 +535,7 @@ function load() {
     const raw = localStorage.getItem(STORE), d = JSON.parse(raw);
     if (d && d.users && d.users[d.current]) {
       if (Object.values(d.users).some(u => !u.natMig) && !localStorage.getItem(STORE + '_before_nat')) { try { localStorage.setItem(STORE + '_before_nat', raw); } catch (e) {} }     // 옛 장식을 바꾸기 전 모습을 한 번 백업해 둬요
-      Object.values(d.users).forEach(u => { u.coins = u.coins ?? 20; u.roadTypes = u.roadTypes || ['dirt']; if (!Array.isArray(u.roads)) u.roads = []; if (!u.terrain) u.terrain = {}; if (!u.cliff) u.cliff = {};
+      Object.values(d.users).forEach(u => { u.coins = u.coins ?? 20; u.roadTypes = u.roadTypes || ['dirt']; if (!Array.isArray(u.roads)) u.roads = []; if (!u.terrain) u.terrain = {}; if (!u.cliff) u.cliff = {}; if (!u.hill) u.hill = {};
         u.items = u.items || [];                                       // 사진 하나당 하나뿐인 아이템
         const cnt = {}; Object.values(u.tiles || {}).forEach(t => { if (!t.itemId) cnt[t.preset] = (cnt[t.preset] || 0) + 1; });
         ['photoCafe', 'kiosk', 'stoneHouse', 'lighthouse'].forEach(k => { u.owned[k] = cnt[k] || 0; });   // 예전 데모용 복사 아이템 정리
@@ -572,7 +575,7 @@ let db = viewMode ? { current: '__view', users: { '__view': newUser() } } : load
 /* ---------- 되돌리기·다시 하기: 저장할 때마다 바뀐 점이 있으면 직전 상태를 쌓아 둬요 (배치·길·땅 기준) ---------- */
 const hist = {};
 const H = () => hist[db.current] || (hist[db.current] = { undo: [], redo: [], last: undefined });
-const snap = () => { const u = db.users[db.current]; return JSON.stringify({ tiles: u.tiles, roads: u.roads, terrain: u.terrain, cliff: u.cliff }); };
+const snap = () => { const u = db.users[db.current]; return JSON.stringify({ tiles: u.tiles, roads: u.roads, terrain: u.terrain, cliff: u.cliff, hill: u.hill }); };
 let restoring = false;
 function save() {
   if (viewMode) return;                                                // 구경 중에는 아무것도 저장하지 않아요
@@ -693,29 +696,49 @@ function clipCircle(m, r) {                                            // 타일
 let tileByKey = new Map();
 const TN = 8, MAXH = 1.0, GREEN_HI = new THREE.Color('#e2f0a4');
 const vH = (vi, vj) => (U().terrain || {})[vi + ',' + vj] || 0;
-/* 층진 언덕: 칸마다 0~2단을 저장하고, 둘레로 부드럽게 번진 값이 문턱을 넘는 곳에서 가파르게 솟아요 → 네모가 아닌 둥글고 구불구불한 절벽 */
+/* 층진 언덕: 칸마다 0~2 (소수도 OK, 1.5 = 첫 단 + 둘째 단 절반 높이) 를 저장하고, 둘레로 부드럽게 번진 값이 문턱을 넘는 곳에서 가파르게 솟아요 → 네모가 아닌 둥글고 구불구불한 절벽 */
 const CL = 0.34, CN = 40, ROCK = new THREE.Color('#6ea84a'); let cliffC = null, cliffVer = 0;
+const HS = 0.25, HN = 160, HW = 2 * HN + 1;                              // 붓 높이 지도: 0.25칸 간격으로 촘촘하게 (붓 고리 모양 그대로 솟고 깎여요)
 function cliffGrid() {
-  const cl = U().cliff || {}; if (cliffC && cliffC.obj === cl && cliffC.ver === cliffVer) return cliffC;
-  const a = new Uint8Array((2 * CN + 1) ** 2); let any = false;
+  const cl = U().cliff || {}, hl = U().hill || {}; if (cliffC && cliffC.obj === cl && cliffC.hobj === hl && cliffC.ver === cliffVer) return cliffC;
+  const a = new Float32Array((2 * CN + 1) ** 2); let any = false;
   for (const [k, v] of Object.entries(cl)) { const [i, j] = k.split(',').map(Number); if (Math.abs(i) <= CN && Math.abs(j) <= CN) { a[(i + CN) * (2 * CN + 1) + j + CN] = v; any = true; } }
+  const hg = new Float32Array(HW * HW); let anyH = false;
+  for (const [k, v] of Object.entries(hl)) { const [i, j] = k.split(',').map(Number); if (Math.abs(i) < HN && Math.abs(j) < HN && v) { hg[(i + HN) * HW + j + HN] = v; anyH = true; } }
   const pads = [];                                                       // 건물 자리
   const wfs = [];                                                        // 폭포: 뒤 언덕이 윗단 바로 뒤까지 꽉 차오르게 (발밑을 평평하게 깎지 않아요)
   for (const [k, d] of Object.entries(U().tiles || {})) { if (!META[d.preset] || META[d.preset].cat !== 'build') continue; const [i, j] = kpos(k), s = span(d.preset);
     if (d.preset === 'waterfall') { const r = -(d.rot || 0) * Math.PI / 4, fx = Math.sin(r), fz = Math.cos(r), [cx, cz] = itemXZ(k, d), L = cl[Math.floor(cx - fx * 1.5) + ',' + Math.floor(cz - fz * 1.5)] || 0; if (L) wfs.push({ cx, cz, fx, fz, L }); continue; }
-    pads.push({ x0: i - 0.1, x1: i + s + 0.1, z0: j - 0.1, z1: j + s + 0.1, L: cl[i + ',' + j] || 0 }); }
-  return cliffC = { obj: cl, ver: cliffVer, a, any, pads, wfs };
+    pads.push({ x0: i - 0.1, x1: i + s + 0.1, z0: j - 0.1, z1: j + s + 0.1, L: cl[i + ',' + j] || 0, ex: 0 }); }
+  cliffC = { obj: cl, hobj: hl, ver: cliffVer, a, any, hg, anyH, pads, wfs }; padExtra(cliffC); return cliffC;
+}
+function padExtra(G) { for (const p of G.pads) { const cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2; p.ex = G.anyH ? cliffBase(G, cx, cz) - cliffBase(G, cx, cz, false) : 0; } }   // 붓으로 돋운 만큼 건물 자리도 같이 올라가요
+function hillG(G, x, z) {                                              // 붓 높이 지도 (부드럽게 이어 읽어요)
+  if (!G.anyH) return 0; const fx = x / HS, fz = z / HS, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  if (Math.abs(i) >= HN - 1 || Math.abs(j) >= HN - 1) return 0; const o = (i + HN) * HW + j + HN, h = G.hg;
+  return h[o] * (1 - u) * (1 - v) + h[o + HW] * u * (1 - v) + h[o + 1] * (1 - u) * v + h[o + HW + 1] * u * v;
 }
 const cst = v => { const q = Math.max(0, Math.min(1, (v + 0.2) / 0.4)); return q * q * (3 - 2 * q); };   // 몽글몽글 둥근 어깨
-function cliffAt(x, z) {
-  const G = cliffGrid(); if (!G.any) return 0;
-  const ci = Math.floor(x - 0.5), cj = Math.floor(z - 0.5); let s = 0, ws = 0;
+function cellsF(G, x, z) {                                             // 칸 언덕(자동 꾸미기): 윤곽 값 F0 와 단마다 높이 비율
+  if (!G.any) return [0, 1, 1];
+  const ci = Math.floor(x - 0.5), cj = Math.floor(z - 0.5); let s1 = 0, s2 = 0, m1 = 0, m2 = 0, ws = 0;
   for (let i = ci - 1; i <= ci + 2; i++) for (let j = cj - 1; j <= cj + 2; j++) {
     const dx = i + 0.5 - x, dz = j + 0.5 - z, q = 1 - (dx * dx + dz * dz) / 1.5625; if (q <= 0) continue;
-    const w = q * q; ws += w; if (Math.abs(i) <= CN && Math.abs(j) <= CN) s += w * G.a[(i + CN) * (2 * CN + 1) + j + CN];
+    const w = q * q; ws += w; if (Math.abs(i) > CN || Math.abs(j) > CN) continue;
+    const v = G.a[(i + CN) * (2 * CN + 1) + j + CN]; if (!v) continue;
+    s1 += w * Math.min(1, v / 0.15); s2 += w * Math.max(0, Math.min(1, (v - 1) / 0.15)); m1 += w * Math.min(v, 1); m2 += w * Math.max(0, v - 1);
   }
-  const F = s / ws + 0.07 * (Math.sin(x * 2.3 + z * 1.1) + Math.sin(z * 2.9 - x * 1.7)) / 2;   // 살짝 물결치는 윤곽
-  const base = s ? CL * (cst(F - 0.5) + cst(F - 1.5)) : 0;
+  return [(s1 + s2) / ws, s1 ? m1 / s1 : 1, s2 ? m2 / s2 : 1];
+}
+/* 층진 언덕 높이: 칸 언덕의 윤곽 값 + 붓으로 칠한 값 → 0.5 를 넘는 곳에서 첫 단, 1.5 를 넘는 곳에서 둘째 단이 둥근 어깨로 솟아요 */
+function cliffBase(G, x, z, useG = true) {
+  const [F0, r1, r2] = cellsF(G, x, z), g = useG ? hillG(G, x, z) : 0; if (F0 === 0 && g <= 0) return 0;
+  const F = F0 + g + 0.07 * (Math.sin(x * 2.3 + z * 1.1) + Math.sin(z * 2.9 - x * 1.7)) / 2;   // 살짝 물결치는 윤곽
+  return CL * (cst(F - 0.5) * r1 + cst(F - 1.5) * r2);
+}
+function cliffAt(x, z) {
+  const G = cliffGrid(); if (!G.any && !G.anyH) return 0;
+  const base = cliffBase(G, x, z);
   for (const w of G.wfs) {                                               // 폭포 뒤 (윗단 뒤끝 ~ 언덕) 는 언덕 높이로 채워요
     const dx = x - w.cx, dz = z - w.cz, al = -(dx * w.fx + dz * w.fz), sd = Math.abs(dx * w.fz - dz * w.fx);
     const d = Math.max(0.72 - al, al - 1.7, sd - 1.05, 0); if (d >= 0.45) continue;
@@ -723,7 +746,7 @@ function cliffAt(x, z) {
   }
   for (const p of G.pads) {                                              // 건물 둘레 0.4 안쪽은 건물 단 높이로 부드럽게 맞춰요
     const d = Math.hypot(Math.max(p.x0 - x, 0, x - p.x1), Math.max(p.z0 - z, 0, z - p.z1)); if (d >= 0.4) continue;
-    const t = d / 0.4, k = t * t * (3 - 2 * t); return CL * p.L * (1 - k) + base * k;
+    const t = d / 0.4, k = t * t * (3 - 2 * t); return (CL * p.L + p.ex) * (1 - k) + base * k;
   }
   return base;
 }
@@ -1009,7 +1032,7 @@ function rebuild() {
   if (!U().lampMig) { U().lampMig = true; let n = 0; for (const rd of U().roads || []) if (rd.auto && (rd.p || []).length > 1) n += roadLamps(rd, rd.w >= 0.55 ? 'main' : 'lane'); if (n) { clearRoads(); save(); } }   // 예전에 깐 마을 길에도 가로등을 더 세워요 (한 번만)
   itemsGroup.clear(); spinners = [];
   const sig = Object.entries(U().tiles).filter(([k, d]) => META[d.preset] && META[d.preset].cat === 'build').map(([k]) => k).join('|');
-  if (sig !== padSig) { padSig = sig; cliffVer++; if (cliffGrid().any && tileByKey.size) { const h = Math.ceil(landR) + 1; refreshTiles(-h, h, -h, h); paintRoads(); } }   // 건물이 옮겨지면 발밑 땅을 다시 맞춰요
+  if (sig !== padSig) { padSig = sig; cliffVer++; if ((cliffGrid().any || cliffGrid().anyH) && tileByKey.size) { const h = Math.ceil(landR) + 1; refreshTiles(-h, h, -h, h); paintRoads(); } }   // 건물이 옮겨지면 발밑 땅을 다시 맞춰요
   for (const [key, d] of Object.entries(U().tiles)) {
     const [px, pz] = itemXZ(key, d);
     const it = makeItem(d.preset, d.rot || 0, d.opts, d.scale, key); it.position.set(px, 0.08 + footH(px, pz, d.preset), pz); fitWaterfall(it, d, px, pz); it.userData.key = key; itemsGroup.add(it);
@@ -1103,8 +1126,8 @@ function repositionItems() {                                           // 땅을
 function flattenUnder(i, j, s) {                                       // 큰 건물을 놓으면 그 자리는 평평하게 골라요
   const t = U().terrain; let sum = 0, n = 0; for (let a = 0; a <= s; a++) for (let b = 0; b <= s; b++) { sum += vH(i + a, j + b); n++; }
   const avg = sum / n; if (!n) return;
-  const cl = U().cliff || (U().cliff = {}), lv = [0, 0, 0]; for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) lv[cl[(i + a) + ',' + (j + b)] || 0]++;
-  const L = lv.indexOf(Math.max(...lv)); let chg = false; for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) { const k = (i + a) + ',' + (j + b); if ((cl[k] || 0) !== L) chg = true; if (L) cl[k] = L; else delete cl[k]; }
+  const cl = U().cliff || (U().cliff = {}), lv = [0, 0, 0], lsum = [0, 0, 0]; for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) { const v = cl[(i + a) + ',' + (j + b)] || 0, r = Math.max(0, Math.min(2, Math.round(v))); lv[r]++; lsum[r] += v; }
+  const li = lv.indexOf(Math.max(...lv)), L = Math.round(lsum[li] / lv[li] * 100) / 100; let chg = false; for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) { const k = (i + a) + ',' + (j + b); if ((cl[k] || 0) !== L) chg = true; if (L) cl[k] = L; else delete cl[k]; }
   if (chg) { cliffVer++; refreshTiles(i - 2, i + s + 2, j - 2, j + s + 2); }
   for (let a = 0; a <= s; a++) for (let b = 0; b <= s; b++) { const k = (i + a) + ',' + (j + b); if (avg < 0.004) delete t[k]; else t[k] = Math.round(avg * 1000) / 1000; }
   refreshTiles(i, i + s, j, j + s); paintRoads();
@@ -1206,7 +1229,7 @@ function clearRoads() {
 /* 마을 땅 모양: 쉼터 둘레는 평평한 마을 터, 바깥으로 갈수록 층층이 올라가는 언덕 (그림 속 마을처럼 뒤가 높아요).
    큰길·골목이 지나는 자리는 언덕을 깎아 완만한 골짜기로, 바닷가는 낮게. 이미 땅을 직접 다듬은 섬은 건드리지 않아요 */
 function makeTerrain(tx, tz) {
-  const u = U(); if (Object.keys(u.terrain || {}).length || Object.keys(u.cliff || {}).length) return false;   // 직접 다듬은 섬은 그대로
+  const u = U(); if (Object.keys(u.terrain || {}).length || Object.keys(u.cliff || {}).length || Object.keys(u.hill || {}).length) return false;   // 직접 다듬은 섬은 그대로
   const cl = u.cliff = {}, half = Math.ceil(landR) + 1, ss = (a, b, v) => { const q = Math.max(0, Math.min(1, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
   const noise = (x, z) => 0.5 + 0.3 * Math.sin(x * 0.45 + 0.7) * Math.cos(z * 0.55 - 1.1) + 0.2 * Math.sin((x + z) * 0.31 + 2.4);
   const lines = (u.roads || []).filter(r => (r.p || []).length > 1);
@@ -1510,7 +1533,7 @@ function renderInv() {
 const setHint = t => { $('hint').textContent = t; };
 function renderHint() {
   if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 · 건물을 누르면 정보가 나와요 (Esc 나 V 로 나가기)');
-  else if (terrainTool) setHint({ raise: '⛰️ 땅 위를 누른 채 끌면 솟아올라요', lower: '🕳️ 땅 위를 누른 채 끌면 낮아져요', smooth: '〰️ 땅 위를 누른 채 끌면 울퉁불퉁한 곳이 고르게 돼요' }[terrainTool] + ' (Esc로 끝내기)');
+  else if (terrainTool) setHint({ raise: '⛰️ 누르고 있는 만큼 층진 언덕이 조금씩 솟아요 (첫 단이 다 차면 둘째 단까지)', lower: '🕳️ 누르고 있는 만큼 조금씩 깎여 내려가요 — 원하는 높이에서 손을 떼세요', smooth: '〰️ 높은 곳은 깎고 낮은 곳은 메워 주변 높이에 맞춰 판판하게 해요' }[terrainTool] + ' (Esc로 끝내기)');
   else if (roadTool) setHint(roadTool === 'erase' ? '🧽 지울 길을 누르거나 끌어 주세요 (Esc로 끝내기)' : `${ROADS[roadTool].icon} ${ROADS[roadTool].name}을(를) 깔 칸을 누르거나 끌어 주세요 (Esc로 끝내기)`);
   else if (editKey) setHint('✥ 화살표를 누르면 조금씩 · 끌면 다른 칸으로 이동 · 고리를 잡고 돌리면 회전 · 🟠 손잡이를 끌면 크기 · 빈 곳을 누르면 끝');
   else if (selected) setHint(`"${selName()}" ${span(selected) > 1 ? '(2x2칸) ' : ''}놓을 빈 칸을 눌러 주세요 (Esc로 취소)`);
@@ -1684,46 +1707,68 @@ const brushRing = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 56), new THREE.
 brushRing.rotation.x = -Math.PI / 2; brushRing.visible = false; brushRing.renderOrder = 998; scene.add(brushRing);
 function renderTerrain() {
   const b = $('terrBox'); b.innerHTML = '';
-  [['raise', '⛰️', '올리기'], ['lower', '🕳️', '낮추기'], ['smooth', '〰️', '고르게']].forEach(([id, ic, label]) => {
-    const x = document.createElement('button'); x.className = 'it hcard' + (terrainTool === id ? ' on' : ''); x.innerHTML = `<span class="ic">${ic}</span><span class="nm">${label}</span>`; x.onclick = () => setTerrainTool(terrainTool === id ? null : id); b.appendChild(x);
+  [['raise', '⛰️', '올리기', '누른 만큼 언덕이 솟아요'], ['lower', '🕳️', '낮추기', '누른 만큼 조금씩 깎여요'], ['smooth', '〰️', '고르게', '높낮이를 평균으로 판판하게']].forEach(([id, ic, label, ds]) => {
+    const x = document.createElement('button'); x.className = 'it hcard' + (terrainTool === id ? ' on' : ''); x.innerHTML = `<span class="ic">${ic}</span><span class="nm">${label}</span><span class="ds">${ds}</span>`; x.onclick = () => setTerrainTool(terrainTool === id ? null : id); b.appendChild(x);
   });
   const f = document.createElement('button'); f.className = 'it hcard pink'; f.innerHTML = '<span class="ic">🧹</span><span class="nm">모두 평평하게</span>'; f.onclick = flattenAll; b.appendChild(f);
 }
 function setTerrainTool(t) { terrainTool = t; if (t) { selected = selectedItem = moving = roadTool = null; exitEdit(); closeItem(); } else brushRing.visible = false; refreshUI(); }
 function flattenAll() {
-  if (!Object.keys(U().terrain).length && !Object.keys(U().cliff || {}).length) { toast('<b>이미 평평해요</b>'); return; }
-  U().terrain = {}; U().cliff = {}; save(); buildIsland(); rebuild(); refreshUI(); toast('<b>🧹 땅을 모두 평평하게 했어요</b><br><span class="small">↩️ 되돌리기로 다시 돌릴 수 있어요</span>');
+  if (!Object.keys(U().terrain).length && !Object.keys(U().cliff || {}).length && !Object.keys(U().hill || {}).length) { toast('<b>이미 평평해요</b>'); return; }
+  U().terrain = {}; U().cliff = {}; U().hill = {}; save(); buildIsland(); rebuild(); refreshUI(); toast('<b>🧹 땅을 모두 평평하게 했어요</b><br><span class="small">↩️ 되돌리기로 다시 돌릴 수 있어요</span>');
 }
-/* 자동 꾸미기가 만든 층진 언덕(칸마다 0~2단)을 꼭짓점 높이로 옮겨요 → 올리기·낮추기·고르게로 똑같이 다듬을 수 있어요 (모양은 거의 그대로) */
-function bakeCliff() {
-  const u = U(); if (!Object.keys(u.cliff || {}).length) return false;
-  const t = u.terrain || (u.terrain = {}), h = Math.ceil(landR) + 2, add = [];
-  for (let i = -h; i <= h; i++) for (let j = -h; j <= h; j++) { const c = cliffAt(i, j); if (c > 0.004) add.push([i + ',' + j, c]); }
-  for (const [k, c] of add) t[k] = Math.round(Math.min(MAXH, (t[k] || 0) + c) * 1000) / 1000;
-  u.cliff = {}; cliffVer++; refreshTiles(-h, h, -h, h); paintRoads(); repositionItems(); return true;
+/* 붓으로 층진 언덕(자동 꾸미기 언덕과 같은 모양)을 다듬어요. 0.25칸 간격의 붓 높이 지도에 칠해서 붓 고리 모양 그대로 바뀌어요.
+   누르고 있는 만큼 조금씩, 붓 가운데는 고르게 가장자리는 살살.
+   올리기: 고리 안에 층진 언덕이 솟아요 (오래 누르면 안쪽에 둘째 단까지) · 낮추기: 누른 만큼 조금씩 깎여요 (자동 언덕도, 평평한 땅까지)
+   고르게: 붓 안의 높낮이를 평균에 맞춰 판판하게 (높은 곳은 깎고 낮은 곳은 메워요) */
+const SCULPT_RATE = 0.03;
+function sculptHill(p, R) {
+  const u = U(), hl = u.hill || (u.hill = {}), G = cliffGrid(), nodes = [];
+  for (let i = Math.floor((p.x - R) / HS); i <= Math.ceil((p.x + R) / HS); i++) for (let j = Math.floor((p.z - R) / HS); j <= Math.ceil((p.z + R) / HS); j++) {
+    const x = i * HS, z = j * HS, d = Math.hypot(x - p.x, z - p.z); if (d > R || Math.abs(i) >= HN - 1 || Math.abs(j) >= HN - 1 || landSD(x, z) > -0.5) continue;
+    const w = d < 0.55 * R ? 1 : 0.5 * (1 + Math.cos(Math.PI * (d - 0.55 * R) / (0.45 * R))), o = (i + HN) * HW + j + HN;
+    nodes.push([i, j, o, w, cellsF(G, x, z)[0], G.hg[o]]);
+  }
+  let avg = 0; if (terrainTool === 'smooth') { let sw = 0, sv = 0; for (const [, , , w, F0, cur] of nodes) { sw += w; sv += w * (F0 + cur); } if (!sw) return false; avg = sv / sw; }
+  let any = false;
+  for (const [i, j, o, w, F0, cur] of nodes) {
+    let nv;
+    // 높이가 바뀌는 구간(0.25 ~ 1.75)에서만 움직여서, 누르자마자 바로 솟고 바로 깎여요 (보이지 않는 여분이 쌓이지 않게)
+    if (terrainTool === 'raise') { const t = F0 + cur; nv = Math.min(Math.max(t, 1.75), Math.max(t, 0.25) + SCULPT_RATE * w) - F0; }
+    else if (terrainTool === 'lower') { let t = Math.min(F0 + cur, 1.75) - SCULPT_RATE * w; const fl = Math.min(F0, 0.25); if (t < 0.25) t = Math.min(F0 + cur, fl); nv = Math.max(t, fl > 0 ? 0 : t) - F0; }   // 평평한 땅 아래로는 안 파여요
+    else nv = cur + (avg - F0 - cur) * 0.2 * w;
+    nv = Math.round(nv * 1000) / 1000; if (Math.abs(nv) < 0.002) nv = 0; if (Math.abs(nv - cur) < 1e-4) continue;
+    G.hg[o] = nv; const k = i + ',' + j; if (nv) hl[k] = nv; else delete hl[k]; any = true;
+  }
+  if (!any) return false;
+  G.anyH = true; padExtra(G); return true;                              // 땅 다시 그리기는 sculptAt 에서 한 번에
 }
 function sculptAt(p) {
-  if (bakeCliff()) toast('<b>⛰️ 언덕을 다듬을 수 있게 바꿨어요</b><br><span class="small">층진 언덕도 이제 올리기·낮추기·고르게로 다듬어져요</span>');
+  const cliffMoved = sculptHill(p, brush);
   const t = U().terrain, R = brush; let any = false;
   const vi0 = Math.floor(p.x - R), vi1 = Math.ceil(p.x + R), vj0 = Math.floor(p.z - R), vj1 = Math.ceil(p.z + R);
   for (let vi = vi0; vi <= vi1; vi++) for (let vj = vj0; vj <= vj1; vj++) {
     const d = Math.hypot(vi - p.x, vj - p.z); if (d > R || landSD(vi, vj) > -0.4) continue;
     const w = 0.5 * (1 + Math.cos(Math.PI * d / R)), cur = vH(vi, vj); let nv = cur;
-    if (terrainTool === 'raise') nv = Math.min(MAXH, cur + 0.04 * w);
-    else if (terrainTool === 'lower') nv = Math.max(0, cur - 0.04 * w);
+    if (terrainTool === 'raise') continue;                              // 올리기는 층진 언덕으로만 (위 sculptHill)
+    else if (terrainTool === 'lower') nv = Math.max(0, cur - SCULPT_RATE * w);
     else { const av = (vH(vi + 1, vj) + vH(vi - 1, vj) + vH(vi, vj + 1) + vH(vi, vj - 1)) / 4; nv = cur + (av - cur) * 0.3 * w; }
     if (Math.abs(nv - cur) < 1e-4) continue;
     const k = vi + ',' + vj; if (nv < 0.004) delete t[k]; else t[k] = Math.round(nv * 1000) / 1000; any = true;
   }
-  if (any) { sculptDirty = true; refreshTiles(vi0, vi1, vj0, vj1); repositionItems(); }
+  if (any || cliffMoved) refreshTiles(vi0, vi1, vj0, vj1);             // 붓이 닿은 칸만 한 번에 다시 그려요
+  if (any || cliffMoved) { sculptDirty = true; repositionItems(); }
 }
 function moveBrush(p) { if (!p || !terrainTool) { brushRing.visible = false; return; } brushRing.visible = true; brushRing.position.set(p.x, surfaceY(p.x, p.z) + 0.04, p.z); brushRing.scale.setScalar(brush); }
-$('brushR').oninput = e => { brush = +e.target.value; $('brushRv').textContent = brush.toFixed(1); };
+const setBrush = v => { brush = Math.round(Math.max(0.3, Math.min(4, v)) * 100) / 100; $('brushR').value = brush; $('brushRv').textContent = brush.toFixed(2); if (brushRing.visible) brushRing.scale.setScalar(brush); };   // 붓 크기는 0.05 단위로 미세하게
+$('brushR').oninput = e => setBrush(+e.target.value);
+$('brushMinus').onclick = () => setBrush(brush - 0.05); $('brushPlus').onclick = () => setBrush(brush + 0.05);
+addEventListener('keydown', e => { if (!terrainTool || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (e.key === '[') setBrush(brush - 0.05); else if (e.key === ']') setBrush(brush + 0.05); });
 
 /* ---------- 되돌리기 / 다시 하기 ---------- */
 function refreshUndo() { const h = H(); $('undoBtn').disabled = !h.undo.length; $('redoBtn').disabled = !h.redo.length; }
 function applySnap(str) {
-  const s = JSON.parse(str), u = U(); u.tiles = s.tiles; u.roads = s.roads; u.terrain = s.terrain || {}; u.cliff = s.cliff || {};
+  const s = JSON.parse(str), u = U(); u.tiles = s.tiles; u.roads = s.roads; u.terrain = s.terrain || {}; u.cliff = s.cliff || {}; u.hill = s.hill || {};
   restoring = true; save(); restoring = false; H().last = str;
   resetSel(); buildIsland(); rebuild(); refreshUI(); refreshUndo();
 }
@@ -2612,13 +2657,14 @@ const SAFE_IMG = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]*$/;
 const sStr = (v, n) => String(v ?? '').slice(0, n), sNum = (v, d = 0) => (Number.isFinite(+v) ? +v : d), sImg = v => (typeof v === 'string' && SAFE_IMG.test(v) ? v : '');
 const cleanPhotos = a => (Array.isArray(a) ? a : []).slice(0, 12).map(p => p && typeof p === 'object' ? { s: sImg(p.s), k: p.k === 'in' ? 'in' : 'out', c: sStr(p.c, 80) } : null).filter(p => p && p.s);
 function cleanIsland(d) {
-  d = d && typeof d === 'object' ? d : {}; const u = newUser(); u.tiles = {}; u.items = []; u.roads = []; u.terrain = {}; u.cliff = {};
+  d = d && typeof d === 'object' ? d : {}; const u = newUser(); u.tiles = {}; u.items = []; u.roads = []; u.terrain = {}; u.cliff = {}; u.hill = {};
   u.collected = Math.max(0, sNum(d.collected)); u.lv = Math.min(LV.length, Math.max(1, Math.round(sNum(d.lv, 1)))); u.coins = Math.max(0, sNum(d.coins));
   u.roadTypes = (Array.isArray(d.roadTypes) ? d.roadTypes : ['dirt']).filter(t => ROADS[t]);
   u.lm = {}; Object.keys(d.lm || {}).forEach(k => { if (LANDMARK.some(L => L.k === k)) u.lm[k] = 1; });
   u.owned = {}; Object.entries(d.owned || {}).forEach(([k0, v]) => { const k = hasKey(NAT_MAP, k0) ? NAT_MAP[k0] : k0; if (k && PRESETS[k]) u.owned[k] = (u.owned[k] || 0) + Math.max(0, Math.round(sNum(v))); });
   Object.entries(d.terrain || {}).forEach(([k, v]) => { if (/^-?\d+,-?\d+$/.test(k)) u.terrain[k] = Math.max(0, Math.min(MAXH, sNum(v))); });
-  Object.entries(d.cliff || {}).forEach(([k, v]) => { const L = Math.round(sNum(v)); if (/^-?\d+,-?\d+$/.test(k) && L >= 1 && L <= 2) u.cliff[k] = L; });
+  Object.entries(d.cliff || {}).forEach(([k, v]) => { const L = Math.round(sNum(v) * 100) / 100; if (/^-?\d+,-?\d+$/.test(k) && L > 0 && L <= 2) u.cliff[k] = L; });
+  Object.entries(d.hill || {}).forEach(([k, v]) => { const g = Math.round(sNum(v) * 1000) / 1000; if (/^-?\d+,-?\d+$/.test(k) && g && Math.abs(g) <= 3) u.hill[k] = g; });
   (Array.isArray(d.roads) ? d.roads : []).slice(0, 300).forEach(r => { if (r && ROADS[r.t] && Array.isArray(r.p) && r.p.length < 2000) u.roads.push({ t: r.t, w: Math.max(0.2, Math.min(3.2, sNum(r.w, 0.5))), p: r.p.filter(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map(q => [+q[0], +q[1]]) }); });
   const tileOf = t => ({ preset: t.preset, itemId: t.itemId ? sStr(t.itemId, 40) : undefined, name: sStr(t.name, 60), memo: sStr(t.memo, 2000), region: sStr(t.region, 40), date: sStr(t.date, 40), ts: sNum(t.ts) || undefined, day: sStr(t.day, 10), line: sStr(t.line, 40), mood: sStr(t.mood, 4), weather: sStr(t.weather, 4), who: sStr(t.who, 30), priv: t.priv ? true : undefined, auto: t.auto ? true : undefined, vc: t.vc ? true : undefined, rot: ((Math.round(sNum(t.rot)) * (t.r8 ? 1 : 2) % 8) + 8) % 8, r8: true, photo: sImg(t.photo), photos: cleanPhotos(t.photos), opts: t.opts && typeof t.opts === 'object' ? t.opts : {}, ox: sNum(t.ox), oz: sNum(t.oz), scale: t.scale ? sNum(t.scale, 1) : undefined });
   Object.entries(d.tiles || {}).forEach(([k, t]) => { if (!(/^-?\d+,-?\d+(#\d+)?$/.test(k) && t)) return; const old = hasKey(NAT_MAP, t.preset); const p = old ? NAT_MAP[t.preset] : t.preset; if (p && META[p]) u.tiles[k] = tileOf(old ? { ...t, preset: p, opts: {} } : t); });     // 남의 섬에 있던 옛 장식도 같은 규칙으로 바꿔요
