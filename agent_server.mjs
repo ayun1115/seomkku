@@ -77,7 +77,7 @@ const server = http.createServer(async (req, res) => {
       file = path.join(WORK, crypto.randomBytes(6).toString('hex') + '.' + (m[1] === 'png' ? 'png' : 'jpg'));
       fs.writeFileSync(file, Buffer.from(m[2], 'base64'));
       const files = [file]; extras.forEach((x, i) => { const p = file.replace(/(\.\w+)$/, `_x${i + 1}.${x.ext}`); fs.writeFileSync(p, x.buf); files.push(p); });
-      const text = await runClaude(`Read 도구로 이 사진 파일${files.length > 1 ? '들(같은 건물을 여러 방향에서 찍은 사진, 첫 장이 대표)' : ''}을 열어서 보세요:\n${files.join('\n')}\n\n` + prompt + '\n\n파일을 다 본 뒤 JSON 객체 하나만 출력하세요. 다른 도구는 쓰지 마세요.');
+      const text = await runClaude(`Read 도구로 이 사진 파일${files.length > 1 ? '들(같은 건물을 여러 방향에서 찍은 사진, 첫 장이 대표)' : ''}을 열어서 보세요:\n${files.join('\n')}\n\n` + prompt + '\n\n파일을 다 본 뒤 위에서 정한 답변 형식 그대로만 출력하세요. 다른 도구는 쓰지 마세요.');
       return send(200, { text });
     } catch (e) { return send(500, { error: String(e.message || e) }); }
     finally { if (file) for (const p of fs.readdirSync(WORK)) if (p.startsWith(path.basename(file).replace(/\.\w+$/, ''))) fs.rm(path.join(WORK, p), () => {}); if (busy > 0) busy--; }
