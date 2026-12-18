@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 const ORIGIN_OK = 'https://ayun1115.github.io';
 const MAX_IMAGES = 3, MAX_IMG_BYTES = 300 * 1024, MAX_MEMO = 200, MAX_REGION = 40, MAX_BODY = 1.6e6, MAX_ANSWER = 60000;
 const LIMITS = { device: 10, ip: 30, global: 300 };                    // 하루 횟수 (기기 / 같은 인터넷 주소 / 전체)
-const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];   // 진짜 시험에서 답한 모델을 먼저(바쁘면 한 번 더), 안 되면 나머지 (이 프로젝트에서 2.5 계열은 404 였어요)
+const MODELS = (process.env.GEMINI_MODELS || 'gemini-3.5-flash,gemini-3.1-flash-lite,gemini-flash-latest,gemini-3.5-flash-lite,gemini-flash-lite-latest').split(',').map(s => s.trim()).filter(s => /^[\w.-]+$/.test(s));   // 진짜 모델 목록(?models=1)에서 고른 순서. 2.5 계열은 이 키에서 404 였어요. 환경 변수 GEMINI_MODELS 로 바꿀 수도 있어요
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const MSG = {
@@ -95,10 +95,10 @@ const hash = s => crypto.createHash('sha256').update('seomkku|' + s).digest('hex
 
 /* ---------- Gemini 호출 (키는 헤더로만, 어디에도 적지 않아요) ---------- */
 async function askGemini({ key, images, prompt, deadline, f }) {
-  let busy = null, last = 'fail'; const tried = [];                                            // tried: 모델 이름과 결과(상태 숫자·timeout)만 — 문구·키는 담지 않아요
+  let busy = null, last = 'fail', status = 0; const tried = [];                                            // tried: 모델 이름과 결과(상태 숫자·timeout)만 — 문구·키는 담지 않아요
   for (let i = 0; i < MODELS.length; i++) {
     const model = MODELS[i], left = deadline - Date.now(); if (left < 3000) break;
-    const slice = i === 0 ? Math.round(left * 0.5) : i === 1 ? Math.round(left * 0.6) : i === 2 ? Math.round(left * 0.8) : left;     // 첫 시도에 70%, 재시도에 남은 시간의 80%, 나머지는 나머지 시간 (끝까지 한 모델에 쓰지 않아요)
+    const slice = i === MODELS.length - 1 ? left : Math.max(4000, Math.round(left * (0.4 + 0.1 * i)));       // 앞 모델이 시간을 다 쓰지 않게 나눠 써요     // 첫 시도에 70%, 재시도에 남은 시간의 80%, 나머지는 나머지 시간 (끝까지 한 모델에 쓰지 않아요)
     const body = { contents: [{ role: 'user', parts: [...images.map(i2 => ({ inline_data: { mime_type: i2.mime, data: i2.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000, ...(/gemini-2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 1024 } } : {}) } };   // 2.5 모델은 "생각" 시간을 줄여 답을 빠르게
     let r;
     try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(slice) }); }
@@ -106,14 +106,14 @@ async function askGemini({ key, images, prompt, deadline, f }) {
     tried.push(model + ':' + r.status);
     if (r.status === 404) { last = 'fail'; continue; }
     if (r.status === 429 || r.status === 503) { busy = r.status; continue; }
-    if (!r.ok) throw Object.assign(new Error('fail'), { code: 'fail', status: r.status, tried });     // 본문(키가 들어 있을 수 있는 오류 문구)은 읽어도 내보내지 않아요
+    if (!r.ok) { last = 'fail'; status = r.status; continue; }                                   // 그 밖의 오류(400·403 등)도 다음 모델로 넘어가요. 본문(키가 들어 있을 수 있는 오류 문구)은 읽어도 내보내지 않아요
     const j = await r.json().catch(() => ({}));
     const txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
     if (!txt) { last = 'bad'; continue; }
     return txt;
   }
   if (busy) throw Object.assign(new Error('busy'), { code: 'busy', status: busy, tried });
-  throw Object.assign(new Error(last), { code: last === 'timeout' ? 'timeout' : last === 'bad' ? 'bad' : 'fail', tried });
+  throw Object.assign(new Error(last), { code: last === 'timeout' ? 'timeout' : last === 'bad' ? 'bad' : 'fail', status: status || undefined, tried });
 }
 
 /* ---------- 요청 처리 ---------- */
