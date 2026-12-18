@@ -10,7 +10,9 @@ self.onmessage = e => {
   const { id, code } = e.data || {};
   try {
     if (typeof code !== 'string' || code.length > 24000) throw new Error('코드가 너무 길어요');
-    const fn = new Function('THREE', '"use strict";\n' + code);
+    // AI가 함수만 정의하고 부르지 않는 경우가 있어요 → 함수 이름을 찾아 대신 불러 줘요(이미 return 하면 이 줄은 안 쓰여요).
+    const m = code.match(/^function\s+([A-Za-z_$][\w$]*)\s*\(\s*\)/m);
+    const fn = new Function('THREE', '"use strict";\n' + code + (m ? '\n;return ' + m[1] + '();' : ''));
     const out = fn(THREE);
     if (!out || !out.isObject3D) throw new Error('모양이 만들어지지 않았어요');
     let meshes = 0; out.traverse(o => { if (o.isMesh) meshes++; });

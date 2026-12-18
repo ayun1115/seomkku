@@ -142,7 +142,7 @@ function buildCode(f) {
   // (개발용 페이지만 globalThis.__SEOMKKU_DEV_RUN_CODE 로 직접 실행을 켤 수 있어요. 앱 화면은 절대 켜지 않아요)
   if (globalThis.__SEOMKKU_DEV_RUN_CODE !== true) { g.userData.error = '모양 데이터를 준비하는 중'; g.userData.needSandbox = true; return g; }
   try {
-    const fn = new Function('THREE', 'window', 'document', 'fetch', 'localStorage', 'globalThis', 'self', 'XMLHttpRequest', '"use strict";\n' + f.code);
+    const fn = new Function('THREE', 'window', 'document', 'fetch', 'localStorage', 'globalThis', 'self', 'XMLHttpRequest', '"use strict";\n' + f.code + (/^function\s+([A-Za-z_$][\w$]*)\s*\(\s*\)/m.test(f.code) ? '\n;return ' + f.code.match(/^function\s+([A-Za-z_$][\w$]*)\s*\(\s*\)/m)[1] + '();' : ''));
     const out = fn(THREE);
     if (out && out.isObject3D) g.add(out);
   } catch (e) { console.warn('사진 전용 코드 오류:', e); g.userData.error = String(e && e.message || e); }
