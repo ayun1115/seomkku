@@ -21,6 +21,7 @@ const gem = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c);
   seen.push({ url: q.url, key: q.headers['x-goog-api-key'], body: JSON.parse(b) });
   r.setHeader('content-type', 'application/json');
   if (mode === 'first503' && seen.length === 1) { r.statusCode = 503; return r.end('{}'); }
+  if (mode === 'plan' && seen.length === 1) return r.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: '1. 본관 | 박스 | 0, 0 | 0 | 3×2×2 | #d2a679 | 메인\n2. 지붕 | 박공지붕 | 0, 0 | 2 | 3×1×2 | #5d4037 | 1번 위\n3. 기둥 | 원기둥 | 1, 1 | 0 | 0.2×2×0.2 | #444 | 땅\n4. 컵 | 구 | 1, 1 | 2 | 1×1×1 | #fff | 3번 위' }] } }] }));
   if (mode === 'slow') return setTimeout(() => r.end('{}'), 4000);
   if (mode === 'err403') { r.statusCode = 403; return r.end(JSON.stringify({ error: { message: 'API key ' + FAKE_KEY + ' is invalid' } })); }
   if (mode === '429') { r.statusCode = 429; return r.end('{}'); }
@@ -89,6 +90,9 @@ t([...kv.values()].every(v => v === 0), '실패한 시도는 횟수에서 뺌');
 mode = 'err403'; r = rec(await call(req(9))); t(r.s === 502 && r.j.upstream === 403 && !r.text.includes('AIza') && !r.text.includes('invalid'), `Gemini 오류(키가 든 문구) → ${r.s}, 응답에 키·원문 없음: "${r.j.error}"`);
 mode = '429'; r = rec(await call(req(9))); t(r.s === 503 && r.j.code === 'busy' && r.j.upstream === 429, `Gemini 가 바쁨 → 503 "${r.j.error}"`);
 mode = 'first503'; seen.length = 0; r = rec(await call(req(9))); t(r.s === 200 && seen.length === 2 && seen[0].url.includes('gemini-3.5-flash:') && seen[1].url.includes('gemini-3.1-flash-lite:'), `첫 모델이 503 이면 다음 모델로 넘어가 성공 (시도한 모델 ${seen.map(s => s.url.split('/models/')[1].split(':')[0]).join(' → ')})`);
+{ const h2 = createHandler({ env, fetch: f, timeoutMs: 12000, log: () => {} }), srv2 = http.createServer((q, r) => { let b = []; q.on('data', c => b.push(c)); q.on('end', () => { const raw = Buffer.concat(b); h2(Object.assign(q, { body: raw.length ? JSON.parse(raw) : undefined }), r); }); }).listen(0); await new Promise(r => setTimeout(r, 100));
+  mode = 'plan'; seen.length = 0; const rr = await fetch('http://127.0.0.1:' + srv2.address().port, { method: 'POST', headers: { 'content-type': 'application/json', origin: ORIGIN }, body: JSON.stringify(req(11)) }); const jj = await rr.json();
+  t(rr.status === 200 && seen.length === 2 && seen[1].body.contents[0].parts.at(-1).text.includes('[배치표]') && seen[1].body.contents[0].parts.at(-1).text.includes('1. 본관') && !JSON.stringify(jj).includes('본관'), '2단계: 1단계 배치표가 2단계 지시문에 붙고, 응답에는 표가 안 나감'); srv2.close(); mode = 'ok'; }
 mode = 'junk'; r = rec(await call(req(9))); t(r.s === 502 && r.j.code === 'bad', `정해진 형식이 아닌 답 → 502 "${r.j.error}"`);
 mode = 'leak'; r = rec(await call(req(9))); t(r.s === 200 && !r.text.includes(FAKE_KEY), 'AI 답에 키가 섞여 있어도 코드 부분만 돌려줌(키 글자 없음)');
 mode = 'ok'; seen.length = 0; await call(req(9)); t(!('thinkingConfig' in seen[0].body.generationConfig), '진짜 시험에서 답한 모델(flash-latest)에는 모르는 설정을 보내지 않음');

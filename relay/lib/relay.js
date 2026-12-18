@@ -42,6 +42,12 @@ function geminiExtra() {   // Gemini 전용 보충 지시(없으면 건너뛰어
   try { EXTRA = fs.readFileSync(new URL('../prompts/gemini-extra.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim(); } catch { EXTRA = ''; }
   return EXTRA;
 }
+let PLAN = null;
+function planPrompt() {   // 1단계(배치표) 지시문
+  if (PLAN !== null) return PLAN;
+  try { PLAN = fs.readFileSync(new URL('../prompts/gemini-plan.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim(); } catch { PLAN = ''; }
+  return PLAN;
+}
 const cleanText = (s, n) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/<\/?사용자 자료>/g, '').trim().slice(0, n);
 export function buildPrompt(count, memo, region) {
   let p = systemPrompt();
@@ -165,7 +171,15 @@ export function createHandler(opt = {}) {
     } catch { await Promise.all(taken.map(x => store.decr(x).catch(() => {}))); return send(503, { error: MSG.notready, code: 'notready' }); }
 
     try {
-      const txt = await askGemini({ key, images: inp.images, prompt, deadline: Date.now() + timeoutMs, f });
+      // 1단계: 사진 → 부품 배치표(짧아서 빨리 끝나요). 실패해도 괜찮아요 → 예전처럼 한 번에 만들어요
+      const t0 = Date.now(); let plan = '';
+      if (planPrompt() && env.TWO_STEP !== '0') {
+        try { plan = String(await askGemini({ key, images: inp.images, prompt: planPrompt(), deadline: t0 + Math.round(timeoutMs * 0.4), f })).replace(/```[a-z]*/g, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 2500); } catch { plan = ''; }
+        if ((plan.match(/\|/g) || []).length < 8) plan = '';
+      }
+      // 2단계: 사진 + 배치표 → 코드
+      if (plan) prompt += `\n\n[배치표] (이 표대로 만드세요)\n${plan}`;
+      const txt = await askGemini({ key, images: inp.images, prompt, deadline: t0 + timeoutMs, f });
       let text; try { text = cleanAnswer(txt); } catch { throw Object.assign(new Error('form'), { code: 'bad' }); }
       return send(200, { text, by: 'gemini' });
     } catch (e) {
