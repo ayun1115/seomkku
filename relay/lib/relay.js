@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 const ORIGIN_OK = 'https://ayun1115.github.io';
 const MAX_IMAGES = 3, MAX_IMG_BYTES = 300 * 1024, MAX_MEMO = 200, MAX_REGION = 40, MAX_BODY = 1.6e6, MAX_ANSWER = 60000;
 const LIMITS = { device: 10, ip: 30, global: 300 };                    // 하루 횟수 (기기 / 같은 인터넷 주소 / 전체)
-const MODELS = ['gemini-flash-latest', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];   // 진짜 시험에서 답한 모델을 먼저(바쁘면 한 번 더), 안 되면 나머지 (이 프로젝트에서 2.5 계열은 404 였어요)
+const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];   // 진짜 시험에서 답한 모델을 먼저(바쁘면 한 번 더), 안 되면 나머지 (이 프로젝트에서 2.5 계열은 404 였어요)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const MSG = {
@@ -98,7 +98,7 @@ async function askGemini({ key, images, prompt, deadline, f }) {
   let busy = null, last = 'fail'; const tried = [];                                            // tried: 모델 이름과 결과(상태 숫자·timeout)만 — 문구·키는 담지 않아요
   for (let i = 0; i < MODELS.length; i++) {
     const model = MODELS[i], left = deadline - Date.now(); if (left < 3000) break;
-    const slice = i === 0 ? Math.round(left * 0.7) : i === 1 ? Math.round(left * 0.8) : left;     // 첫 시도에 70%, 재시도에 남은 시간의 80%, 나머지는 나머지 시간 (끝까지 한 모델에 쓰지 않아요)
+    const slice = i === 0 ? Math.round(left * 0.5) : i === 1 ? Math.round(left * 0.6) : i === 2 ? Math.round(left * 0.8) : left;     // 첫 시도에 70%, 재시도에 남은 시간의 80%, 나머지는 나머지 시간 (끝까지 한 모델에 쓰지 않아요)
     const body = { contents: [{ role: 'user', parts: [...images.map(i2 => ({ inline_data: { mime_type: i2.mime, data: i2.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000, ...(/gemini-2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 1024 } } : {}) } };   // 2.5 모델은 "생각" 시간을 줄여 답을 빠르게
     let r;
     try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(slice) }); }
@@ -128,7 +128,14 @@ export function createHandler(opt = {}) {
     if (origins.includes(origin)) { res.setHeader('access-control-allow-origin', origin); res.setHeader('vary', 'Origin'); res.setHeader('access-control-allow-methods', 'POST, GET, OPTIONS'); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('access-control-max-age', '600'); }
     if (req.method === 'OPTIONS') { res.statusCode = origins.includes(origin) ? 204 : 403; return res.end(); }
     if (!origins.includes(origin)) return send(403, { error: MSG.origin, code: 'origin' });
-    if (req.method === 'GET') return send(200, { ok: true, gemini: !!env.GEMINI_API_KEY, counter: !!store });      // 준비 상태만 (참/거짓). 키 값은 절대 안 나가요
+    if (req.method === 'GET') {
+      if (/[?&]models=1\b/.test(req.url || '') && env.GEMINI_API_KEY) {                              // 진단: 이 키로 쓸 수 있는 모델 이름만 (키·문구는 안 나가요)
+        try { const r = await f(GEMINI.replace(/models\/$/, 'models?pageSize=200'), { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(8000) }); const j = await r.json().catch(() => ({}));
+          return send(200, { ok: r.ok, status: r.status, models: (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, '')).filter(n => /^[\w.-]+$/.test(n)).slice(0, 80) }); }
+        catch { return send(200, { ok: false, models: [] }); }
+      }
+      return send(200, { ok: true, gemini: !!env.GEMINI_API_KEY, counter: !!store });
+    }      // 준비 상태만 (참/거짓). 키 값은 절대 안 나가요
     if (req.method !== 'POST') return send(405, { error: MSG.format, code: 'format' });
     const key = env.GEMINI_API_KEY;
     if (!key || !store) return send(503, { error: MSG.notready, code: 'notready' });                // 횟수를 셀 수 없으면 열어 두지 않아요
