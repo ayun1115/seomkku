@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 const ORIGIN_OK = 'https://ayun1115.github.io';
 const MAX_IMAGES = 3, MAX_IMG_BYTES = 300 * 1024, MAX_MEMO = 200, MAX_REGION = 40, MAX_BODY = 1.6e6, MAX_ANSWER = 60000;
 const LIMITS = { device: 10, ip: 30, global: 300 };                    // 하루 횟수 (기기 / 같은 인터넷 주소 / 전체)
-const MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];   // 앞 모델이 바쁘면(429·503) 다음 모델로 넘어가요
+const MODELS = ['gemini-flash-latest', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];   // 진짜 시험에서 답한 모델을 먼저(바쁘면 한 번 더), 안 되면 나머지 (이 프로젝트에서 2.5 계열은 404 였어요)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const MSG = {
@@ -98,7 +98,7 @@ async function askGemini({ key, images, prompt, deadline, f }) {
   let busy = null, last = 'fail'; const tried = [];                                            // tried: 모델 이름과 결과(상태 숫자·timeout)만 — 문구·키는 담지 않아요
   for (let i = 0; i < MODELS.length; i++) {
     const model = MODELS[i], left = deadline - Date.now(); if (left < 3000) break;
-    const slice = i < MODELS.length - 1 ? Math.max(3000, Math.round(left * 0.6)) : left;       // 한 모델이 시간을 다 쓰지 않게 나눠 써요
+    const slice = i === 0 ? Math.round(left * 0.7) : i === 1 ? Math.round(left * 0.8) : left;     // 첫 시도에 70%, 재시도에 남은 시간의 80%, 나머지는 나머지 시간 (끝까지 한 모델에 쓰지 않아요)
     const body = { contents: [{ role: 'user', parts: [...images.map(i2 => ({ inline_data: { mime_type: i2.mime, data: i2.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000, ...(/gemini-2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 1024 } } : {}) } };   // 2.5 모델은 "생각" 시간을 줄여 답을 빠르게
     let r;
     try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(slice) }); }
