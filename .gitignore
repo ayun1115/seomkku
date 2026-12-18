@@ -9,6 +9,11 @@ node_modules/
 # 저장 서버가 모아 둔 사용자들의 섬 (사진과 메모가 들어 있어요)
 섬저장소/
 
+# AI 연결 설정 (키가 들어갈 수 있는 파일은 올리지 않아요 · 올리는 건 config.example.js)
+config.js
+.env
+*.key
+
 # 이 PC 전용 설정 (내 컴퓨터 경로가 들어 있어요)
 .claude/
 .mcp.json
@@ -22,3 +27,4 @@ node_modules/
 # 자연 장식 팩 (CC0, 지금은 몽글 그림체로 직접 그려서 안 써요)
 에셋/
 
+!play/config.js

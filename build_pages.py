@@ -17,6 +17,7 @@ rec, n = re.subn(r'(<script type="importmap">)', r'<script>window.__TRIAL = true
 if n != 1: sys.exit('importmap 을 못 찾음')
 wr('record.html', rec)
 for f in ('buildings.js', 'character.js'): wr(f, rd(f))
+os.makedirs(os.path.join(W, 'prompts'), exist_ok=True); wr('prompts/system-prompt.md', rd('prompts/system-prompt.md')); wr('config.js', rd('config.example.js'))   # 지시문·설정 (키 없음)
 wr('sandbox_worker.js', rd('sandbox_worker.js').replace('./node_modules/three', CDN))   # AI 코드는 이 작업자에서만 실행 (키 보호)
 # 휴대폰 앱(홈 화면 설치): 아이콘·manifest·서비스 워커를 넣고, 두 화면 머리에 연결해요
 for f in os.listdir(os.path.join(R, '앱')): shutil.copy(os.path.join(R, '앱', f), os.path.join(W, f))

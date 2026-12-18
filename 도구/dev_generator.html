@@ -41,8 +41,8 @@
 
 <script type="importmap">
 { "imports": {
-  "three": "./node_modules/three/build/three.module.js",
-  "three/addons/": "./node_modules/three/examples/jsm/"
+  "three": "../node_modules/three/build/three.module.js",
+  "three/addons/": "../node_modules/three/examples/jsm/"
 } }
 </script>
 <script>globalThis.__SEOMKKU_DEV_RUN_CODE = true;   /* 개발용 화면만: 키를 다루지 않아요 */</script>
@@ -50,7 +50,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { PRESETS, sanitize, BUILDERS, mat } from './buildings.js';
+import { PRESETS, sanitize, BUILDERS, mat } from '../buildings.js';
 
 /* ---------- 장면 ---------- */
 const view = document.getElementById('view');
