@@ -158,6 +158,9 @@
   <p><b>Gemini 무료 키</b>를 넣으면 PC 없이 휴대폰에서 바로 사진을 분석해 미니어처를 만들어요.<br><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 키(AIza…)를 받아 붙여 넣어 주세요.</p>
   <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off">
   <p style="font-size:12px;color:var(--sub)">키는 이 기기에만 저장되고, 분석할 때 사진과 함께 Google(generativelanguage.googleapis.com)로만 보내져요. 무료 등급은 Google이 보낸 내용을 서비스 개선에 쓸 수 있어요.</p>
+  <h3 style="font-family:Jua,sans-serif;font-weight:normal;margin:14px 0 4px">🖥️ 내 PC 분석 서버 토큰</h3>
+  <p style="font-size:12px;color:var(--sub);margin:0 0 6px">PC에서 <code>node agent_server.mjs</code> 를 켜면 창에 <b>🔑 분석 서버 토큰</b>이 보여요(같은 폴더의 <code>분석서버_토큰.txt</code>에도 있어요). 그 글자를 여기에 한 번 넣으면 돼요.</p>
+  <input type="password" id="bridgeTok" placeholder="분석 서버 토큰" autocomplete="off"><p id="bridgeMsg" style="font-size:12px;color:var(--sub);margin:4px 0 0"></p>
   <div class="row" style="justify-content:flex-end"><button id="keyDel" class="ghost">키 지우기</button><button id="keyClose">닫기</button><button class="main" id="keySave">저장</button></div>
 </dialog>
 
@@ -376,7 +379,9 @@ function demoAnalyze(im) {
 const HOSTNAME = /^[\w.-]+$/.test(location.hostname) && location.hostname !== 'localhost' ? location.hostname : '127.0.0.1';   // 폰에서 PC 주소(예: 192.168.0.5)로 열면 같은 주소의 서버로 이어져요
 const CFG = window.SEOMKKU_CONFIG || {};                                    // config.js (없으면 기본값)
 const BRIDGE = CFG.analyzeServer || `http://${HOSTNAME}:5174`;                                // 내 PC의 Claude Code에 분석을 맡기는 로컬 서버 (agent_server.mjs)
-async function bridgeUp() { try { const r = await fetch(BRIDGE + '/health', { signal: AbortSignal.timeout(800) }); return r.ok; } catch (e) { return false; } }
+const BRIDGE_KEY = 'seomkku_bridge_key';                                  // 분석 서버 토큰 (이름이 _key 로 끝나서 백업 파일에 들어가지 않아요)
+const bridgeHead = () => { const t = (localStorage.getItem(BRIDGE_KEY) || '').trim(); return t ? { 'x-seomkku-token': t } : {}; };
+async function bridgeUp() { try { const r = await fetch(BRIDGE + '/health', { headers: bridgeHead(), signal: AbortSignal.timeout(800) }); return r.ok; } catch (e) { return false; } }
 /* ---- 사진 전용 코드 방식: AI가 사진의 건물을 그대로 만드는 Three.js 코드를 직접 써요 ---- */
 let CODE_PROMPT = '';                                                     // 고정 지시는 prompts/system-prompt.md 한 곳에 모아 뒀어요
 async function loadPrompt() {
@@ -403,9 +408,9 @@ async function analyzeSample(S, memo) {
   return parseAnswer({ text: r.text || '' });
 }
 async function analyzeBridge(memo) {
-  const r = await fetch(BRIDGE + '/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(170000),
-    body: JSON.stringify({ image: st.photoAI, extra: st.out.slice(1).map(o => o.photoAI), prompt: codePrompt(memo) }) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error || '분석 서버 오류');
+  const r = await fetch(BRIDGE + '/analyze', { method: 'POST', headers: { 'content-type': 'application/json', ...bridgeHead() }, signal: AbortSignal.timeout(170000),
+    body: JSON.stringify({ image: st.photoAI, extra: st.out.slice(1).map(o => o.photoAI), memo: (memo || '').slice(0, 200), region: (st.region || '').slice(0, 40) }) });   // 지시문은 서버가 prompts/ 에서 읽어요 (여기서는 사진·메모 같은 자료만)
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status === 401 ? '분석 서버 토큰이 필요해요. 위쪽 ⚙️ AI 연결에 분석 서버 창에 보이는 토큰을 넣어 주세요' : j.error || '분석 서버 오류');
   return parseAnswer(j);
 }
 /* 키 보호: AI가 쓴 코드는 키·저장소(localStorage)에 닿을 수 없는 별도 작업자에서만 실행하고, 결과 모양(JSON)만 받아요 */
@@ -641,9 +646,17 @@ function reset() {
 }
 
 /* ---------- AI 설정 ---------- */
-$('aiBtn').onclick = () => { $('apiKey').value = localStorage.getItem(KEYNAME) || ''; $('aiDlg').showModal(); };
-$('keySave').onclick = () => { const v = $('apiKey').value.trim(); if (v) localStorage.setItem(KEYNAME, v); $('aiDlg').close(); };
-$('keyDel').onclick = () => { localStorage.removeItem(KEYNAME); $('apiKey').value = ''; };
+async function bridgeCheck() {                                         // 토큰이 맞는지 분석 서버에 물어봐요 (/health 는 토큰이 맞는지만 알려 줘요)
+  const m = $('bridgeMsg'); m.textContent = '';
+  try { const r = await fetch(BRIDGE + '/health', { headers: bridgeHead(), signal: AbortSignal.timeout(1500) }); const j = await r.json();
+    m.textContent = j.token ? '✅ 분석 서버에 연결됐어요' : (localStorage.getItem(BRIDGE_KEY) ? '⚠️ 분석 서버는 켜져 있는데 토큰이 맞지 않아요' : '분석 서버가 켜져 있어요. 토큰을 넣어 주세요'); }
+  catch (e) { m.textContent = '분석 서버가 꺼져 있어요 (PC에서 켜면 여기서 확인할 수 있어요)'; }
+}
+$('aiBtn').onclick = () => { $('apiKey').value = localStorage.getItem(KEYNAME) || ''; $('bridgeTok').value = localStorage.getItem(BRIDGE_KEY) || ''; $('aiDlg').showModal(); bridgeCheck(); };
+$('keySave').onclick = async () => { const v = $('apiKey').value.trim(); if (v) localStorage.setItem(KEYNAME, v);
+  const b = $('bridgeTok').value.trim(); if (b) localStorage.setItem(BRIDGE_KEY, b); else localStorage.removeItem(BRIDGE_KEY);
+  await bridgeCheck(); if (/✅/.test($('bridgeMsg').textContent) || !b) $('aiDlg').close(); };
+$('keyDel').onclick = () => { localStorage.removeItem(KEYNAME); localStorage.removeItem(BRIDGE_KEY); $('apiKey').value = ''; $('bridgeTok').value = ''; };
 $('keyClose').onclick = () => $('aiDlg').close();
 window.gen = { rewardFor, normRegion, st, show, takeFiles, takeFile: f => takeFiles([f]), ctl, get rotY() { return pivot.rotation.y; } };
 </script>

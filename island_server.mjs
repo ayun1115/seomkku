@@ -34,8 +34,18 @@ function readBody(req) {
 }
 
 /* 남용 막기: 한 주소에서 1분에 120번까지, 저장된 섬은 500개까지, 섬 하나의 아이템은 200개까지만 받아요 */
-const hits = new Map(), RATE = 120, MAX_ISLANDS = 500, MAX_ITEMS = 200;
+const hits = new Map(), RATE = 120, MAX_ISLANDS = 500, MAX_ITEMS = 200, MAX_PHOTOS = 600, MAX_PHOTO_LEN = 1.5e6;   // 섬 하나의 사진은 600장, 한 장은 약 1.1MB(글자 1.5MB)까지
 setInterval(() => hits.clear(), 60000).unref();
+/* 사진 검사: 섬 안의 사진(items·tiles 의 photos)이 data:image 형식인지, 너무 많거나 크지 않은지 */
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function photoCheck(data) {
+  let n = 0;
+  const each = o => { if (!o || typeof o !== 'object' || !Array.isArray(o.photos)) return null;
+    for (const p of o.photos) { n++; const s = p && p.s; if (typeof s !== 'string' || s.length > MAX_PHOTO_LEN || !PHOTO_RE.test(s)) return '사진 형식이 잘못됐거나 너무 커요'; }
+    return null; };
+  for (const o of [...(Array.isArray(data.items) ? data.items : []), ...Object.values(data.tiles && typeof data.tiles === 'object' ? data.tiles : {})]) { const e = each(o); if (e) return e; }
+  return n > MAX_PHOTOS ? `사진은 섬 하나에 ${MAX_PHOTOS}장까지만 저장할 수 있어요` : null;
+}
 const tooMany = ip => { const n = (hits.get(ip) || 0) + 1; hits.set(ip, n); return n > RATE; };
 /* 공유 구경용으로 내보낼 때, 주인이 허락하지 않았다면 메모와 내관 사진은 빼요 */
 function publicView(rec) {
@@ -81,13 +91,15 @@ http.createServer(async (req, res) => {
       const { key, name, data, pubMemo, listed } = await readBody(req);
       if (!KEY_RE.test(key || '') || !data || typeof data !== 'object') return send(400, { error: '열쇠나 데이터가 잘못됐어요' });
       if (Array.isArray(data.items) && data.items.length > MAX_ITEMS) return send(400, { error: `아이템은 ${MAX_ITEMS}개까지만 저장할 수 있어요` });
+      const ph = photoCheck(data); if (ph) return send(400, { error: ph });
       if (!fs.existsSync(fileOf(key)) && fs.readdirSync(DIR).filter(f => KEY_RE.test(f.replace(/\.json$/, ''))).length >= MAX_ISLANDS) return send(507, { error: '저장 공간이 가득 찼어요' });
       const rec = { name: String(name || '내 섬').slice(0, 30), data, updated: Date.now(), pubMemo: !!pubMemo, listed: !!listed };
       fs.writeFileSync(fileOf(key) + '.tmp', JSON.stringify(rec)); fs.renameSync(fileOf(key) + '.tmp', fileOf(key));
       return send(200, { ok: true, updated: rec.updated });
     }
-    if (req.method === 'GET' && url.pathname === '/api/island') {                     // 열쇠로 불러오기
-      const key = url.searchParams.get('key') || ''; if (!KEY_RE.test(key)) return send(400, { error: '열쇠 모양이 아니에요' });
+    if (req.method === 'GET' && url.pathname === '/api/island') return send(405, { error: '열쇠는 주소가 아니라 본문으로 보내 주세요 (POST /api/island/load)' });
+    if (req.method === 'POST' && url.pathname === '/api/island/load') {               // 열쇠로 불러오기 (열쇠가 주소·기록에 남지 않게 본문으로 받아요)
+      const { key } = await readBody(req); if (!KEY_RE.test(key || '')) return send(400, { error: '열쇠 모양이 아니에요' });
       const rec = loadIsland(key); return rec ? send(200, rec) : send(404, { error: '그 열쇠로 저장된 섬이 없어요' });
     }
     if (req.method === 'POST' && url.pathname === '/api/share') {                     // 공유 링크 만들기 (이미 있으면 그대로)
@@ -122,8 +134,13 @@ http.createServer(async (req, res) => {
       const since = Number(b.since) || 0;
       return send(200, { id: rk.id, seq: r.seq, people: [...r.people].filter(([, p]) => now - p.ts < STALE).map(([cid, p]) => ({ cid, ...p, ts: undefined })), msgs: r.msgs.filter(m => m.n > since).slice(-40) });
     }
-    if (req.method === 'GET' && url.pathname === '/api/guest') {                      // 방명록 읽기 (손님은 공유 번호로, 주인은 열쇠로)
-      const rk = roomKey(url.searchParams.get('id'), url.searchParams.get('key')); if (!rk) return send(404, { error: '공유를 켠 섬에만 방명록이 있어요' });
+    if (req.method === 'GET' && url.pathname === '/api/guest') {                      // 방명록 읽기 (손님은 공유 번호로)
+      if (url.searchParams.has('key')) return send(405, { error: '열쇠는 주소가 아니라 본문으로 보내 주세요 (POST /api/guest/list)' });
+      const rk = roomKey(url.searchParams.get('id'), null); if (!rk) return send(404, { error: '공유를 켠 섬에만 방명록이 있어요' });
+      return send(200, { notes: readGuest(rk.key).slice(-100).reverse() });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/guest/list') {                // 방명록 읽기 (주인은 열쇠를 본문으로)
+      const b = await readBody(req), rk = roomKey(b.id, b.key); if (!rk) return send(404, { error: '공유를 켠 섬에만 방명록이 있어요' });
       return send(200, { notes: readGuest(rk.key).slice(-100).reverse() });
     }
     if (req.method === 'POST' && url.pathname === '/api/guest') {                     // 방명록 남기기
@@ -138,4 +155,12 @@ http.createServer(async (req, res) => {
     }
     return send(404, { error: '없는 주소예요' });
   } catch (e) { return send(400, { error: e.message || '오류' }); }
-}).listen(PORT, HOST, () => console.log(`섬꾸 저장 서버: http://${HOST}:${PORT}  (저장 폴더: ${DIR})`));
+}).listen(PORT, HOST, () => {
+  console.log(`섬꾸 저장 서버: http://${HOST}:${PORT}  (저장 폴더: ${DIR})`);
+  if (HOST !== '127.0.0.1' && HOST !== 'localhost') console.log(`
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!  주의: HOST=${HOST} 로 켰어요.
+!!  같은 와이파이의 다른 사람도 이 서버에 접속을 시도할 수 있어요.
+!!  카페·숙소 같은 공용 와이파이에서는 켜지 마세요.
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!`);
+});

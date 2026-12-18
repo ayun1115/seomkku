@@ -3399,7 +3399,7 @@ $('loadBtn').onclick = async () => {
   try {
     const same = Object.keys(db.users).find(n => db.users[n].sync && db.users[n].sync.key === key);
     if (same) { db.current = same; $('loadKey').value = ''; save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>이미 이 기기에 있는 섬이에요</b><br><span class="small">"${esc(same)}" 섬으로 바꿨어요</span>`); return; }
-    const rec = await api('/api/island?key=' + encodeURIComponent(key)); let name = rec.name || '불러온 섬', n = name, i = 2; while (db.users[n]) n = name + ' ' + i++;
+    const rec = await api('/api/island/load', { key }); let name = rec.name || '불러온 섬', n = name, i = 2; while (db.users[n]) n = name + ' ' + i++;
     const u = await sandboxIsland(cleanIsland(rec.data)); u.sync = { key, auto: true }; db.users[n] = u; db.current = n; $('loadKey').value = '';
     save(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast(`<b>🔑 "${esc(n)}" 섬을 불러왔어요</b><br><span class="small">내 섬 목록에 추가했어요. 원래 섬은 그대로예요</span>`);
   } catch (e) { toast(`<b>불러오지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
@@ -3554,7 +3554,7 @@ function renderChat() {
 }
 async function loadNotes() {
   const room = chatRoom(); if (!room) { CH.notes = []; return; }
-  try { const j = await api('/api/guest?' + (room.id ? 'id=' + encodeURIComponent(room.id) : 'key=' + room.key)); CH.notes = j.notes || [];
+  try { const j = room.id ? await api('/api/guest?id=' + encodeURIComponent(room.id)) : await api('/api/guest/list', { key: room.key });   // 주인 열쇠는 주소가 아니라 본문으로 CH.notes = j.notes || [];
     if (!viewMode) { const seen = +localStorage.getItem('seomkku_gseen_' + room.key) || 0; CH.gNew = CH.open && CH.tab === 'guest' ? 0 : CH.notes.filter(n => n.ts > seen).length;
       if (CH.open && CH.tab === 'guest' && CH.notes[0]) localStorage.setItem('seomkku_gseen_' + room.key, CH.notes[0].ts); }
   } catch (e) { CH.notes = []; }

@@ -28,3 +28,6 @@ config.js
 에셋/
 
 !play/config.js
+
+# 분석 서버 토큰 (내 PC 전용)
+분석서버_토큰.txt

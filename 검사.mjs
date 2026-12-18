@@ -38,9 +38,14 @@ const post = (p, b) => fetch(base + p, { method: 'POST', headers: { 'content-typ
 const get = p => fetch(base + p).then(async r => ({ s: r.status, j: await r.json() }));
 try {
   const key = 'a'.repeat(32);
-  const data = { lv: 2, items: [{ key: 'i1', name: '가게', memo: '비밀 메모', photos: [{ s: 'x', k: 'out', c: '' }, { s: 'y', k: 'in', c: '안쪽' }] }], tiles: {} };
+  const data = { lv: 2, items: [{ key: 'i1', name: '가게', memo: '비밀 메모', photos: [{ s: 'data:image/png;base64,AAAA', k: 'out', c: '' }, { s: 'data:image/jpeg;base64,BBBB', k: 'in', c: '안쪽' }] }], tiles: {} };
   (await post('/api/island', { key, name: '시험', data })).s === 200 ? ok('저장') : bad('저장');
   (await post('/api/island', { key: 'zz', name: 'x', data })).s === 400 ? ok('잘못된 열쇠 거절') : bad('잘못된 열쇠를 받아 버림');
+  (await post('/api/island', { key, name: '시험', data: { items: [{ key: 'b', photos: [{ s: 'javascript:alert(1)' }] }] } })).s === 400 ? ok('사진이 아닌 주소는 거절') : bad('사진이 아닌 주소를 받아 버림');
+  (await post('/api/island', { key, name: '시험', data: { items: Array.from({ length: 7 }, (_, i) => ({ key: 'p' + i, photos: Array(100).fill({ s: 'data:image/png;base64,AA' }) })) } })).s === 400 ? ok('사진 수 제한 (600장)') : bad('사진 수 제한 없음');
+  (await get('/api/island?key=' + key)).s === 405 ? ok('열쇠를 주소로 보내면 거절') : bad('열쇠가 주소로 오가요');
+  (await post('/api/island/load', { key })).j.name === '시험' ? ok('열쇠를 본문으로 보내 불러오기') : bad('본문 열쇠로 불러오기 실패');
+  await post('/api/island', { key, name: '시험', data });
   const id = (await post('/api/share', { key })).j.id; /^[a-z0-9]{10}$/.test(id || '') ? ok('공유 번호 만들기') : bad('공유 번호');
   const v1 = (await get('/api/shared?id=' + id)).j.data.items[0];
   !v1.memo && v1.photos.length === 1 && v1.photos[0].k === 'out' ? ok('기본은 메모·내관 사진 숨김') : bad('메모나 내관 사진이 그대로 공개됨');
@@ -61,7 +66,7 @@ try {
   JSON.stringify(r2.j).includes(key) ? bad('대화방에 열쇠가 새어 나감') : ok('대화방에 열쇠 없음');
   (await post('/api/room', { id: 'zzzzzzzzzz', cid: 'guest0001' })).s === 404 ? ok('공유 안 한 섬은 대화방 없음') : bad('없는 섬에 대화방이 열림');
   (await post('/api/guest', { id, who: '손님', text: '또 올게요\u0000<b>' })).s === 200 ? ok('방명록 남기기') : bad('방명록 남기기');
-  const g1 = (await get('/api/guest?key=' + key)).j.notes; g1.length === 1 && !/\u0000/.test(g1[0].text) ? ok('주인이 방명록 읽기 (제어 문자 제거)') : bad('방명록 읽기 ' + JSON.stringify(g1));
+  const g1 = (await post('/api/guest/list', { key })).j.notes; g1.length === 1 && !/\u0000/.test(g1[0].text) ? ok('주인이 방명록 읽기 (제어 문자 제거)') : bad('방명록 읽기 ' + JSON.stringify(g1));
   await post('/api/guest/del', { key, n: g1[0].n }); (await get('/api/guest?id=' + id)).j.notes.length === 0 ? ok('주인이 방명록 지우기') : bad('방명록 지우기');
   await post('/api/unshare', { key }); (await get('/api/shared?id=' + id)).s === 404 ? ok('공유 끄면 404') : bad('공유를 꺼도 열림');
   const many = { items: Array.from({ length: 201 }, (_, i) => ({ key: 'k' + i })) };
