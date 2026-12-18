@@ -1,5 +1,5 @@
 /* 섬꾸 폰 화면 조작 (지도 앱과 같은 손동작)
-   - 한 손가락 끌기: 섬 옮기기 (OrbitControls 그대로)
+   - 한 손가락 끌기: 섬 옮기기 (손가락 아래 땅이 손가락을 따라와요)
    - 두 손가락 벌리기·오므리기: 손가락 사이를 향해 확대·축소
    - 두 손가락 비틀기: 섬 돌리기 (10° 넘게 비틀어야 시작 → 확대하다 실수로 돌아가지 않아요)
    - 두 손가락 같이 끌기: 옮기기 (손가락 아래 땅이 손가락을 따라와요)
@@ -9,9 +9,9 @@
    - 마우스로 만지면 기울기 고정을 풀어서 PC 조작은 예전 그대로예요 */
 import * as THREE from 'three';
 
-export function setupTouchCamera({ camera, controls, dom, home, active = () => true, tilt = { far: 38, near: 66 }, twistStart = 10 }) {
+export function setupTouchCamera({ camera, controls, dom, home, active = () => true, heightAt = null, tilt = { far: 38, near: 66 }, twistStart = 10 }) {
   const D = Math.PI / 180, up = new THREE.Vector3(0, 1, 0);
-  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: -1 };              // 두 손가락은 OrbitControls가 아니라 아래 코드가 맡아요
+  controls.touches = { ONE: -1, TWO: -1 };                         // 손가락 조작은 OrbitControls가 아니라 아래 코드가 맡아요 (마우스는 그대로)
 
   /* 거리에 따라 기울기를 정해요 (멀리 = 위에서 내려다보기, 가까이 = 옆에서 보기) */
   const tiltFor = d => {
@@ -28,24 +28,43 @@ export function setupTouchCamera({ camera, controls, dom, home, active = () => t
   controls.addEventListener('change', applyTilt); applyTilt();
   dom.addEventListener('pointerdown', e => { const t = e.pointerType === 'touch'; if (t !== touchMode) { touchMode = t; applyTilt(); } }, true);
 
-  /* 화면의 한 점 아래 땅 위치 */
+  const pts = new Map(); let g = null, busy = false;
+  /* 화면의 한 점 아래 땅 위치 (카메라를 옮긴 직후에도 맞도록 카메라 행렬을 먼저 새로 고쳐요).
+     만지는 동안에는 손가락 아래 실제 땅 높이(언덕·오름 위)의 평면을 써서, 높은 곳도 손가락을 정확히 따라와요 */
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(), ndc = new THREE.Vector2();
   const ground = (x, y) => {
+    camera.updateMatrixWorld();
     const r = dom.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
-    plane.set(up, -controls.target.y); ray.setFromCamera(ndc, camera);
-    return ray.ray.intersectPlane(plane, new THREE.Vector3());
+    plane.set(up, -(g && g.y != null ? g.y : controls.target.y)); ray.setFromCamera(ndc, camera);
+    const p = ray.ray.intersectPlane(plane, new THREE.Vector3());
+    return p && p.distanceTo(controls.target) < controls.getDistance() * 6 ? p : null;   // 지평선 가까이(너무 먼 곳)는 쓰지 않아요
   };
   const shift = v => { controls.target.add(v); camera.position.add(v); };
+  const follow = (x0, y0, x1, y1) => { const a = ground(x0, y0), b = ground(x1, y1); if (a && b) shift(a.sub(b)); };   // (x0,y0) 아래 땅이 (x1,y1)로 오게
 
-  const pts = new Map(); let g = null;
-  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  /* 손가락 관리: 한 손가락 = 옮기기, 두 손가락 = 확대·돌리기·옮기기, 세 손가락 이상 = 멈춤.
+     손가락 수가 바뀔 때마다 기준을 새로 잡아서 화면이 튀지 않아요 (두 손가락 → 한 손가락이 되면 남은 손가락으로 계속 옮겨요) */
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), a: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  const regrip = () => {
+    if (pts.size === 1) { const [p] = pts.values(); g = { one: true, x: p.x, y0: p.y }; }
+    else if (pts.size === 2) g = { ...two(), twist: 0, rotating: false };
+    else { g = null; return; }
+    g.y = null; if (!heightAt) return;
+    const sx = g.one ? g.x : g.mx, sy = g.one ? g.y0 : g.my;      // 손가락 아래 땅 높이를 두 번 고쳐 찾아요
+    for (let k = 0; k < 3; k++) { const p = ground(sx, sy); if (!p) { g.y = null; break; } const h = heightAt(p.x, p.z); if (!Number.isFinite(h)) break; g.y = h; }
+  };
+  const stop = () => { pts.clear(); g = null; if (busy) { busy = false; controls.dispatchEvent({ type: 'end' }); } };
   dom.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || !active()) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { g = { ...two(), twist: 0, rotating: false }; controls.dispatchEvent({ type: 'start' }); }
+    if (e.pointerType !== 'touch' || !active() || !controls.enabled) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!busy) { busy = true; controls.dispatchEvent({ type: 'start' }); }
+    regrip();
   });
   dom.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; pts.get(e.pointerId).x = e.clientX; pts.get(e.pointerId).y = e.clientY;
-    if (pts.size !== 2 || !g) return;
+    const q = pts.get(e.pointerId); if (!q) return;
+    if (!controls.enabled || !active()) { stop(); return; }          // 건물 끌기·길 그리기·1인칭이 시작되면 화면 조작을 멈춰요
+    q.x = e.clientX; q.y = e.clientY; if (!g) return;
+    if (g.one) { follow(g.x, g.y0, q.x, q.y); g.x = q.x; g.y0 = q.y; controls.update(); return; }
     const n = two(), before = ground(g.mx, g.my);
     // 확대·축소
     const off = camera.position.clone().sub(controls.target);
@@ -61,10 +80,14 @@ export function setupTouchCamera({ camera, controls, dom, home, active = () => t
     // 손가락 사이 땅이 손가락을 따라오게 옮기기
     const after = ground(n.mx, n.my);
     if (before && after) shift(before.sub(after));
-    g = { ...n, twist: g.twist, rotating: g.rotating };
-    controls.update();
+    g = { ...n, twist: g.twist, rotating: g.rotating, y: g.y };
+    applyTilt(); controls.update();                                 // 기울기 한계를 새 거리에 먼저 맞춰야 controls.update()가 기울기를 되돌리지 않아요
   });
-  const lift = e => { if (!pts.delete(e.pointerId)) return; if (g && pts.size < 2) { g = null; controls.dispatchEvent({ type: 'end' }); } };
+  const lift = e => {
+    if (!pts.delete(e.pointerId)) return;
+    if (!pts.size) { stop(); return; }
+    regrip(); queueMicrotask(() => { if (busy) controls.dispatchEvent({ type: 'start' }); });   // OrbitControls가 손가락 하나 뗄 때마다 'end'를 보내서, 아직 만지는 중이라고 다시 알려요
+  };
   dom.addEventListener('pointerup', lift); dom.addEventListener('pointercancel', lift);
 
   /* 처음 시점으로 (0.5초 동안 부드럽게) */

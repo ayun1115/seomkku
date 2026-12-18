@@ -410,6 +410,53 @@
   #chatName { width: 76px; flex: none; font-size: 12.5px; padding: 8px; } #chatIn { flex: 1; min-width: 0; font-size: 14px; }
   #chatSend { background: var(--g-sky); color: #fff; font-family: "Jua", sans-serif; box-shadow: 0 3px 0 var(--g-sky-d); white-space: nowrap; } #chatSend[disabled], #chatIn[disabled] { opacity: .5; }
   body.viewing #rightTools { top: calc(66px + var(--st)); }
+  /* ===== 폰 가로 화면 (높이가 낮은 화면): 위아래 공간이 귀해서 버튼을 옆으로 모아요
+     왼쪽 아래: 📷 기록하기 · 📖 추억 · 🎨 꾸미기 (세로로) · 오른쪽: 미션·이웃·대화 / 따라가기·1인칭·전체 (작게)
+     꾸미기·미션·대화 창은 아래가 아니라 오른쪽에서 나와서, 섬을 보면서 꾸밀 수 있어요 ===== */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #hud { top: calc(6px + var(--st)) !important; }
+    #hudProf { padding: 2px 6px 3px; } #hudProf .hchip { font-size: 12px; } #hudProf #hudIsland { font-size: 13px; }
+    #hudCoin, #hudSync { height: 30px; }
+    #panelBtn { top: calc(6px + var(--st)) !important; width: 40px !important; height: 40px !important; }
+    #rightTools { top: calc(52px + var(--st)); gap: 5px; } #rightTools .rtGap { height: 2px; }
+    #rightTools button { width: 44px !important; height: 44px !important; border-radius: 13px; }
+    #rightTools i { font-size: 17px; } #rightTools small { font-size: 9px; }
+    #sideTools { top: calc(56px + var(--st)) !important; gap: 6px !important; } #undoSlot { gap: 6px !important; }
+    #sideTools button, #undoSlot button { width: 44px !important; height: 44px !important; }
+    /* 큰 버튼 3개: 왼쪽 아래 세로줄 */
+    #navbar { left: 8px !important; right: auto !important; bottom: calc(8px + var(--sb)) !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; padding: 0 !important; background: none !important; }
+    #navbar > button, #navbar > a { width: 104px; height: 44px !important; flex: none !important; font-size: 14px !important; border-radius: 15px !important; }
+    #navbar > button i, #navbar > a i { font-size: 19px !important; }
+    #navbar #recBtn { order: -1; align-self: center; width: 70px !important; height: 70px !important; margin: 0 !important; font-size: 11.5px !important; border-width: 3px !important; }
+    #navbar #recBtn i { font-size: 25px !important; }
+    #recBubble { display: none !important; }                          /* 가로 화면은 높이가 낮아서 말풍선이 섬을 가려요 → 버튼의 ! 표시로 대신해요 */
+    body.recNudge #navbar #recBtn::after { content: "!"; position: absolute; top: -4px; right: -4px; width: 22px; height: 22px; border-radius: 50%; background: #ff4d6d; color: #fff; border: 2px solid #fff;
+      font: bold 13px/18px "Gowun Dodum", sans-serif; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,.25); animation: nudge 1.6s ease-in-out infinite; }
+    /* 도움말은 아래 가운데 (왼쪽 버튼줄·오른쪽 버튼줄 사이) */
+    #hint { top: auto !important; bottom: calc(10px + var(--sb)) !important; max-width: calc(100% - 270px) !important; }
+    /* 꾸미기 · 미션 · 대화 창: 오른쪽에서 나오는 판 */
+    #dock, #sheet, #chatBox { left: auto !important; right: 0 !important; top: 0 !important; bottom: 0 !important; margin: 0 !important; width: min(420px, 50vw) !important; max-height: none !important;
+      border-radius: 22px 0 0 22px !important; padding-bottom: var(--sb); z-index: 16 !important; }
+    #dockBody, #sheetBody, #chatList { flex: 1; min-height: 0; overflow-y: auto; }
+    #chatList { min-height: 0; }
+    body.dockOpen #hud .grow ~ *, body.sheetOpen #hud .grow ~ *, body.chatOpen #hud .grow ~ *, body.dockOpen #panelBtn, body.sheetOpen #panelBtn, body.chatOpen #panelBtn { visibility: hidden; }   /* 오른쪽 판에 가리는 코인·☰ 는 잠깐 숨겨요 */
+    body.dockOpen #hint, body.sheetOpen #hint, body.chatOpen #hint { bottom: calc(10px + var(--sb)) !important; left: calc((100% - min(420px, 50vw)) / 2); max-width: calc(100% - min(420px, 50vw) - 120px) !important; }
+    body.dockOpen #multiBar, body.multi #multiBar { left: calc((100% - min(420px, 50vw)) / 2) !important; right: auto !important; }
+    /* 1인칭: 방향 버튼은 왼쪽 아래, 큰 버튼은 숨겨요 */
+    body.fpOn #navbar { display: none !important; }
+    #fpPad { left: calc(20px + env(safe-area-inset-left, 0px)) !important; bottom: calc(16px + var(--sb)) !important; width: 124px !important; height: 124px !important; }
+    #pop { max-height: calc(100% - 16px); overflow-y: auto; }
+    #toast { top: 8px; }
+    #dockSub, #dockSub .tabs { flex-wrap: wrap; row-gap: 6px; } #dockSub .tabs button, #dockSub button { white-space: nowrap; } #autoBtn { margin-left: 0; }
+    body.fpOn #hint { left: calc(160px + env(safe-area-inset-left, 0px)) !important; right: 62px; transform: none !important; max-width: none !important; }
+  }
+  /* 1인칭 동그란 조이스틱 */
+  #fpPad { width: 136px; height: 136px; border-radius: 50%; grid-template: none !important; place-items: center; background: radial-gradient(circle, rgba(255,255,255,.18) 0 45%, rgba(255,255,255,.34) 46% 100%); border: 3px solid rgba(255,255,255,.85); box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+  #fpPad .ar { position: absolute; font-size: 13px; color: rgba(255,255,255,.9); text-shadow: 0 1px 3px rgba(0,0,0,.35); pointer-events: none; }
+  #fpPad .u { top: 7px; left: 50%; transform: translateX(-50%); } #fpPad .d { bottom: 7px; left: 50%; transform: translateX(-50%); } #fpPad .l { left: 9px; top: 50%; transform: translateY(-50%); } #fpPad .r { right: 9px; top: 50%; transform: translateY(-50%); }
+  #fpKnob { width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff, #f1e6d2); border: 3px solid var(--g-teal, #3b9f95); box-shadow: 0 4px 10px rgba(0,0,0,.28); pointer-events: none; transition: transform .12s ease-out; }
+  #fpPad.on #fpKnob { transition: none; }
+  @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 </style>
 </head>
 <body>
@@ -589,7 +636,7 @@
     <button data-nav="deco"><i>🎨</i><span>꾸미기</span><u class="badge" id="bDeco"></u></button>
   </nav>
   <div id="undoBar"><button id="undoBtn" title="되돌리기 (Ctrl+Z)">↩️ 되돌리기</button><button id="redoBtn" title="다시 하기 (Ctrl+Shift+Z)">↪️ 다시</button></div>
-  <div id="fpPad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
+  <div id="fpPad"><span class="ar u">▲</span><span class="ar d">▼</span><span class="ar l">◀</span><span class="ar r">▶</span><i id="fpKnob"></i></div>   <!-- 1인칭 동그란 조이스틱 -->
   <div id="tlModal"></div>
   <div id="chip"></div>
   <div id="toast"></div>
@@ -786,7 +833,7 @@ const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: false, enablePan: true, screenSpacePanning: false, zoomToCursor: true, maxPolarAngle: Math.PI * 0.485, zoomSpeed: 1.2 });
 controls.target.set(0, 0.4, 0);   // 관성 없이 손가락·마우스를 바로 따라와요
-const touchCam = setupTouchCamera({ camera, controls, dom: renderer.domElement, active: () => !fp.on, home: () => homeView(curR || 6) });
+const touchCam = setupTouchCamera({ camera, controls, dom: renderer.domElement, active: () => !fp.on, home: () => homeView(curR || 6), heightAt: (x, z) => (curR ? surfaceY(x, z) : 0.4) });   // 손가락 아래 실제 땅 높이 (언덕·오름 위에서도 정확히)
 /* 손가락·마우스로 화면을 옮기는 동안은 '따라가기'가 화면을 캐릭터 쪽으로 되돌리지 않아요.
    손을 뗐을 때 화면이 캐릭터에게서 멀어져 있으면 따라가기를 꺼요 (다시 켜려면 오른쪽 '따라가기') */
 let camHand = false, camT0 = null;
@@ -812,8 +859,22 @@ const GradeShader = {
       gl_FragColor = vec4(col, c.a);
     }`
 };
-const composer = new EffectComposer(renderer);
+const AA = renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')) ? 4 : 0;   // 이 형식을 지원하는 기기에서만 켜요 (지원 안 하면 화면이 깨질 수 있어요)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: AA }));   // samples: 화면 효과를 거쳐도 계단 현상 줄이기가 살아 있게 (없으면 1인칭으로 움직일 때 가장자리가 깜빡여요)
 composer.addPass(new RenderPass(scene, camera));
+/* 폰 그래픽에서 계산이 깨진 점(NaN·무한대)은 까맣게 보이고, 뒤의 흐림 효과가 그 점을 검은 네모로 번지게 해요.
+   그래서 장면을 그린 바로 뒤에 깨진 점을 주변 색으로 메워요 */
+const FixShader = { uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
+    bool bad(vec4 c) { return !(c.r == c.r && c.g == c.g && c.b == c.b && c.a == c.a) || any(greaterThan(abs(c), vec4(6e4))); }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv); if (!bad(c)) { gl_FragColor = c; return; }
+      vec4 s = vec4(0.0); float n = 0.0;
+      for (int k = 0; k < 8; k++) { float a = float(k) * 0.7853982; vec4 q = texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * px * 2.0); if (!bad(q)) { s += q; n += 1.0; } }
+      gl_FragColor = n > 0.0 ? s / n : vec4(0.0, 0.0, 0.0, 1.0);
+    }` };
+const fixP = new ShaderPass(FixShader); composer.addPass(fixP);
 
 composer.addPass(new OutputPass());
 const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
@@ -1261,9 +1322,11 @@ function lowGeo(geo, div) {
     if (nor) { N[id * 3] += nor.getX(i); N[id * 3 + 1] += nor.getY(i); N[id * 3 + 2] += nor.getZ(i); }
     if (col) { C[id * 3] += col.getX(i); C[id * 3 + 1] += col.getY(i); C[id * 3 + 2] += col.getZ(i); }
   }
+  const bad = [];                                                      // 앞뒤 면이 한 점으로 합쳐져 방향이 서로 지워진 점 (그대로 두면 새까맣게 보여요)
   for (let id = 0; id < K.length; id++) {
     for (let q = 0; q < 3; q++) { P[id * 3 + q] /= K[id]; C[id * 3 + q] /= K[id]; }
-    const l = Math.hypot(N[id * 3], N[id * 3 + 1], N[id * 3 + 2]) || 1; for (let q = 0; q < 3; q++) N[id * 3 + q] /= l;
+    const l = Math.hypot(N[id * 3], N[id * 3 + 1], N[id * 3 + 2]);
+    if (l < 0.15 * K[id] || !Number.isFinite(l)) bad.push(id); else for (let q = 0; q < 3; q++) N[id * 3 + q] /= l;
   }
   const T = [], seen = new Set(), tri = (ix ? ix.count : pos.count) / 3, at = k => rep[ix ? ix.getX(k) : k];
   for (let t = 0; t < tri; t++) {
@@ -1273,6 +1336,11 @@ function lowGeo(geo, div) {
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   if (nor) out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (col) out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   out.setIndex(T); if (!nor) out.computeVertexNormals();
+  else if (bad.length) {                                               // 지워진 점은 줄어든 모양의 면 방향으로 다시 정하고, 그래도 없으면 위쪽으로
+    const tmp = new THREE.BufferGeometry(); tmp.setAttribute('position', out.attributes.position); tmp.setIndex(T); tmp.computeVertexNormals();
+    const fn = tmp.attributes.normal, on = out.attributes.normal;
+    bad.forEach(id => { const x = fn.getX(id), y = fn.getY(id), z = fn.getZ(id), l = Math.hypot(x, y, z); if (l > 0.5 && Number.isFinite(l)) on.setXYZ(id, x / l, y / l, z / l); else on.setXYZ(id, 0, 1, 0); });
+  }
   slot[div] = out; return out;
 }
 function liteItems() {
@@ -1284,7 +1352,7 @@ function liteItems() {
       const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (n < 600 || !m.parent || m.parent.isLOD) return;
       const L = new THREE.LOD(), par = m.parent; L.position.copy(m.position); L.quaternion.copy(m.quaternion); L.scale.copy(m.scale);
       par.add(L); par.remove(m); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); L.addLevel(m, 0);
-      [[32, 12], [16, 24]].forEach(([div, dist]) => { const lo = new THREE.Mesh(lowGeo(g, div), m.material); lo.castShadow = m.castShadow; lo.receiveShadow = m.receiveShadow; L.addLevel(lo, dist); });
+      [[32, 12], [16, 24]].forEach(([div, dist]) => { const lo = new THREE.Mesh(lowGeo(g, div), m.material); lo.castShadow = m.castShadow; lo.receiveShadow = m.receiveShadow; L.addLevel(lo, dist, 0.15); });   // 0.15: 경계 근처에서 모양이 번갈아 바뀌며 깜빡이지 않게 여유를 둬요
     });
   });
 }
@@ -1815,7 +1883,7 @@ function renderInv() {
 const setHint = t => { $('hint').textContent = t; };
 function renderHint() {
   if (multi && !mdrag) setHint(multi.set.size ? `☑️ ${multi.set.size}개 골랐어요 · 고른 것을 잡고 끌면 다 같이 옮겨져요 · 📦 보관으로 한 번에 넣기 · 누르면 빠져요` : '☑️ 하나씩 누르거나, 빈 곳에서 손가락으로 끌어 네모 안의 것을 한꺼번에 골라요 (화면 돌리기는 ✕ 끝 다음에)');
-  else if (fp.on) setHint('👁️ 끌어서 둘러보고, W A S D 나 화면 화살표로 걸어요 · 건물을 누르면 정보가 나와요 (Esc 나 V 로 나가기)');
+  else if (fp.on) setHint('👁️ 끌어서 둘러보고, 왼쪽 아래 조이스틱(또는 W A S D)으로 걸어요 · 건물을 누르면 정보가 나와요 (Esc 나 V 로 나가기)');
   else if (terrainTool) setHint({ raise: '⛰️ 누르고 있는 만큼 층진 언덕이 조금씩 솟아요 (첫 단이 다 차면 둘째 단까지)', lower: '🕳️ 누르고 있는 만큼 조금씩 깎여 내려가요 — 원하는 높이에서 손을 떼세요', smooth: '〰️ 높은 곳은 깎고 낮은 곳은 메워 주변 높이에 맞춰 판판하게 해요' }[terrainTool] + ' (Esc로 끝내기)');
   else if (roadTool) setHint(roadTool === 'erase' ? '🧽 지울 길을 누르거나 끌어 주세요 (Esc로 끝내기)' : `${ROADS[roadTool].icon} ${ROADS[roadTool].name}을(를) 깔 칸을 누르거나 끌어 주세요 (Esc로 끝내기)`);
   else if (editKey) setHint('✥ 화살표를 누르면 조금씩 · 끌면 다른 칸으로 이동 · 고리를 잡고 돌리면 회전 · 🟠 손잡이를 끌면 크기 · 빈 곳을 누르면 끝');
@@ -1920,6 +1988,7 @@ function updateHud() {
   badge('bDeco', unplaced ? String(unplaced) : ''); badge('bInv', unplaced ? String(unplaced) : '');
   badge('bFriends', so === false || sy.auto === false || (u.items.length && !sy.keySeen) ? '!' : '');
   const rb = $('recBubble'); rb.innerHTML = todayN ? '' : (u.items.length ? '<b>!</b> 오늘 다녀온 곳을 기록해 볼까요?' : '<b>!</b> 첫 추억을 기록해 보세요'); rb.style.display = todayN || document.body.classList.contains('dockOpen') || document.body.classList.contains('sheetOpen') ? 'none' : 'block';
+  document.body.classList.toggle('recNudge', !todayN);                // 가로 화면에서는 말풍선 대신 기록하기 버튼에 작은 ! 표시
 }
 function renderHero() {
   try { updateHud(); } catch (e) { console.warn('HUD', e); }
@@ -2464,7 +2533,7 @@ cv.addEventListener('pointerdown', e => {
     fingers.add(e.pointerId); downT = performance.now();
     if (fingers.size > 1) { multiTouch = true; if (press) { clearTimeout(press.t); press = null; } down = null; if (fp.drag) fp.drag.sx = 1e9; if (!drag && !painting && !sculpting && !rotating && !scaling && !mdrag) return; }
   }
-  if (fp.on) { fp.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요
+  if (fp.on) { fp.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; cv.style.cursor = 'grabbing'; return; }      // 1인칭: 끌어서 둘러봐요 (누른 손가락만 따라가요)
   if (multi && !selected && !roadTool && !terrainTool) { if (e.isPrimary !== false) multiDown(e); return; }   // ☑️ 여러 개 고르기
   down = [e.clientX, e.clientY];
   if (roadTool) { painting = true; paintDirty = false; controls.enabled = false; down = null; paintAt(e, true); return; }
@@ -2652,6 +2721,7 @@ function cancelDrag() { drag = null; controls.enabled = true; cv.style.cursor = 
 
 addEventListener('pointermove', e => {
   if (mdrag) { multiMove(e); return; }
+  if (fp.drag && e.pointerId !== fp.drag.id) return;                  // 1인칭: 방향키를 누른 다른 손가락이 움직여도 보는 방향이 튀지 않게
   if (fp.drag) { fp.yaw += (e.clientX - fp.drag.x) * 0.006; fp.pitch = Math.max(-1.2, Math.min(1.2, fp.pitch - (e.clientY - fp.drag.y) * 0.004)); fp.drag.x = e.clientX; fp.drag.y = e.clientY; return; }
   if (press) {
     const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.immediate ? 6 : press.touch ? 10 : 7);
@@ -2675,6 +2745,7 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerup', e => {
   if (mdrag) { multiUp(); return; }
+  if (fp.drag && e.pointerId !== fp.drag.id) return;                  // 방향키에서 뗀 손가락은 둘러보기를 끝내지 않아요
   if (fp.drag) {
     const d = fp.drag; fp.drag = null; cv.style.cursor = 'grab';
     if (e.target === cv && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= 5) {                    // 1인칭에서도 건물을 그냥 누르면 정보가 나와요
@@ -2724,9 +2795,17 @@ addEventListener('pointerup', e => {
 });
 
 ['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, e => { if (!isTouch(e)) return; fingers.delete(e.pointerId); if (!fingers.size) multiTouch = false; }));
+/* 폰 가로 화면에서 오른쪽 창(꾸미기·미션·대화)이 열리면, 섬이 창에 가리지 않게 화면 가운데를 창 왼쪽 빈 곳으로 옮겨요 */
+const sidePanel = () => { const b = document.body.classList, w = view.clientWidth, h = view.clientHeight;
+  return matchMedia('(orientation: landscape) and (max-height: 520px)').matches && (b.contains('dockOpen') || b.contains('sheetOpen') || b.contains('chatOpen')) ? Math.min(420, w * 0.5) : 0; };
+function viewShift() {
+  const w = view.clientWidth, h = view.clientHeight, s = sidePanel();
+  if (s) camera.setViewOffset(w, h, s / 2, 0, w, h); else camera.clearViewOffset();
+}
+new MutationObserver(viewShift).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 function resize() {
-  const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-  composer.setPixelRatio(DPR); composer.setSize(w, h); tiltH.uniforms.h.value = 1.4 / w; tiltV.uniforms.v.value = 1.4 / h;
+  const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; viewShift(); camera.updateProjectionMatrix();
+  composer.setPixelRatio(DPR); composer.setSize(w, h); tiltH.uniforms.h.value = 1.4 / w; tiltV.uniforms.v.value = 1.4 / h; fixP.uniforms.px.value.set(1 / (w * DPR), 1 / (h * DPR));
 }
 addEventListener('resize', resize); resize();
 /* 메뉴(왼쪽 패널) 접기 — 폰에서는 처음에 접혀 있어요 */
@@ -2862,7 +2941,7 @@ function updateAnimals(dt, t) {
 const player = { g: null, x: 0.5, z: 0.5, tx: null, tz: null, dir: 0, moving: false, legs: [], arms: [], emote: 0, was: false, key: '' };
 const keys = new Set();
 /* ---------- 1인칭 보기: 캐릭터의 눈높이에서 섬을 걸어 다녀요 ---------- */
-const fp = { on: false, yaw: 0, pitch: -0.12, drag: null, saved: null };
+const fp = { on: false, yaw: 0, pitch: -0.12, drag: null, saved: null, stick: null };   // stick: 조이스틱 방향 (x 오른쪽, y 아래, -1~1)
 const EYE = 0.26;                                                       // 캐릭터 눈높이 (문 높이만 한 키에 맞춰)
 function enterFP() {
   if (fp.on || !player.g) return;
@@ -2870,10 +2949,10 @@ function enterFP() {
   fp.on = true; document.body.classList.add('fpOn'); fp.yaw = -player.dir; fp.pitch = -0.12; player.g.visible = false; goal.visible = false; brushRing.visible = false;
   controls.enabled = false; camera.fov = 66; camera.near = 0.03; camera.updateProjectionMatrix();
   $('fpPad').style.display = 'grid'; $('pfp').textContent = '👁️ 1인칭 끄기'; $('pfp').className = 'on'; cv.style.cursor = 'grab';
-  setHint('👁️ 끌어서 둘러보고, W A S D 나 아래 화살표로 걸어요 (Esc나 V로 나가기)'); refreshUI();
+  setHint('👁️ 끌어서 둘러보고, 왼쪽 아래 조이스틱(또는 W A S D)으로 걸어요 (Esc나 V로 나가기)'); refreshUI();
 }
 function exitFP() {
-  if (!fp.on) return; fp.on = false; document.body.classList.remove('fpOn'); fp.drag = null; keys.clear(); player.g.visible = true;
+  if (!fp.on) return; fp.on = false; document.body.classList.remove('fpOn'); fp.drag = null; fp.stick = null; $('fpKnob').style.transform = ''; keys.clear(); player.g.visible = true;
   camera.position.copy(fp.saved.pos); controls.target.copy(fp.saved.target); camera.fov = fp.saved.fov; camera.near = 0.1; camera.updateProjectionMatrix();
   controls.enabled = true; controls.update(); $('fpPad').style.display = 'none'; $('pfp').textContent = '👁️ 1인칭 보기'; $('pfp').className = ''; cv.style.cursor = ''; renderHint();
 }
@@ -2909,10 +2988,13 @@ function walkTo(p) {
 function updatePlayer(dt, t) {
   const p = player; if (!p.g) return; const pd = playerData();
   let vx = 0, vz = 0;
-  if (keys.size) {
+  const stick = fp.on ? fp.stick : null;
+  if (keys.size || stick) {
     const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize(); const r = new THREE.Vector3(-f.z, 0, f.x);
-    const fw = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0), rt = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
-    vx = f.x * fw + r.x * rt; vz = f.z * fw + r.z * rt; const l = Math.hypot(vx, vz); if (l > 0) { vx /= l; vz /= l; p.tx = null; goal.visible = false; }
+    let fw = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0), rt = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
+    if (stick) { fw = -stick.y; rt = stick.x; }                       // 조이스틱: 위로 밀면 앞으로
+    vx = f.x * fw + r.x * rt; vz = f.z * fw + r.z * rt; const l = Math.hypot(vx, vz);
+    if (l > 0) { const sp = stick ? Math.min(1, l) : 1; vx = vx / l * sp; vz = vz / l * sp; p.tx = null; goal.visible = false; }
   }
   if (!vx && !vz && p.tx !== null) { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 0.06) { p.tx = null; goal.visible = false; } else { vx = dx / d; vz = dz / d; } }
   let moving = false;
@@ -3009,10 +3091,17 @@ addEventListener('keydown', e => { if (chv.open && e.key === 'Escape') closeChar
 $('pfollow').onclick = () => { const pd = playerData(); pd.follow = !pd.follow; save(); renderPlayerCard(); };
 $('pwave').onclick = () => { player.emote = 2.2; };
 $('pfp').onclick = () => { if (fp.on) exitFP(); else enterFP(); };
-$('fpPad').querySelectorAll('button').forEach(b => {                    // 화면 화살표: 휴대폰에서도 걸을 수 있어요
-  const k = b.dataset.k, on = e => { e.preventDefault(); keys.add(k); }, off = () => keys.delete(k);
-  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
-});
+{ /* 1인칭 동그란 조이스틱: 손잡이를 미는 방향으로 걸어요 (조금 밀면 천천히, 끝까지 밀면 빨리 · 대각선도 돼요) */
+  const pad = $('fpPad'), knob = $('fpKnob'); let sid = null, cx = 0, cy = 0;
+  const set = (x, y) => {
+    const r = pad.clientWidth / 2 - knob.offsetWidth / 4, l = Math.hypot(x, y), k = l > r ? r / l : 1; x *= k; y *= k;
+    knob.style.transform = `translate(${x}px, ${y}px)`; fp.stick = l / r < 0.18 ? null : { x: x / r, y: y / r };   // 가운데 가까이는 멈춤 (손가락 흔들림 무시)
+  };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sid = e.pointerId; try { pad.setPointerCapture(sid); } catch (_) {} const b = pad.getBoundingClientRect(); cx = b.left + b.width / 2; cy = b.top + b.height / 2; pad.classList.add('on'); set(e.clientX - cx, e.clientY - cy); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === sid) set(e.clientX - cx, e.clientY - cy); });
+  const end = e => { if (e.pointerId !== sid) return; sid = null; fp.stick = null; knob.style.transform = ''; pad.classList.remove('on'); };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('lostpointercapture', end);
+}
 $('phome').onclick = () => { const pd = playerData(); pd.x = pd.z = null; player.key = ''; placePlayer(); save(); };
 
 /* ================= 하늘: 실제 시간에 맞춰 밝아지고, 노을이 지고, 어두워져요 ================= */
@@ -3205,10 +3294,24 @@ const skyNow = () => { const h = skyAuto ? nowHour() : skyManual; applySky(h); a
 $('skyAuto').onchange = e => { skyAuto = e.target.checked; $('skyHour').disabled = skyAuto; if (!skyAuto) { skyManual = nowHour(); $('skyHour').value = skyManual; } skyNow(); };
 $('skyHour').oninput = e => { skyManual = +e.target.value; skyNow(); };
 
+/* 면 방향 정보(법선)가 비어 있는 점을 찾아 고쳐요. 폰 그래픽에서는 이런 점이 계산이 깨져 검은 점·검은 네모로 보여요.
+   모양마다 한 번만 검사하고(1초마다 새로 생긴 모양만), 비어 있는 점은 둘레 면의 방향으로, 그것도 없으면 위쪽으로 채워요 */
+const normalChecked = new WeakSet();
+function fixGeoNormals(g) {
+  if (normalChecked.has(g)) return; normalChecked.add(g);
+  const N = g.attributes && g.attributes.normal, P = g.attributes && g.attributes.position; if (!N || !P || N.itemSize !== 3) return;
+  const bad = []; for (let i = 0; i < N.count; i++) { const l = Math.hypot(N.getX(i), N.getY(i), N.getZ(i)); if (!(l > 0.01)) bad.push(i); }
+  if (!bad.length) return;
+  const tmp = new THREE.BufferGeometry(); tmp.setAttribute('position', P); if (g.index) tmp.setIndex(g.index); tmp.computeVertexNormals();
+  const F = tmp.attributes.normal;
+  bad.forEach(i => { const x = F.getX(i), y = F.getY(i), z = F.getZ(i), l = Math.hypot(x, y, z); if (l > 0.5) N.setXYZ(i, x / l, y / l, z / l); else N.setXYZ(i, 0, 1, 0); });
+  N.needsUpdate = true; tmp.dispose();
+}
+function fixNormals() { scene.traverse(o => { if (o.isLOD) o.levels.forEach(l => l.object.isMesh && fixGeoNormals(l.object.geometry)); else if (o.isMesh && o.geometry) fixGeoNormals(o.geometry); }); }
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta(), tt = clock.elapsedTime;
-  if ((skyAcc += dt) > 1) { skyAcc = 0; skyNow(); }
+  if ((skyAcc += dt) > 1) { skyAcc = 0; skyNow(); fixNormals(); }
   updateAnimals(dt, tt); updatePlayer(dt, tt); updateOthers(dt, tt); tickFlow(dt);
   spinners.forEach(s => s.rotation.z -= dt * 1.4);
   clouds.forEach((c, k) => { c.position.x += dt * (0.5 + k * 0.12) * WX_FX[wx].speed; if (c.position.x > 30) c.position.x = -30; });
@@ -3216,7 +3319,7 @@ renderer.setAnimationLoop(() => {
   if (fp.on) updateFP();
   else {
     controls.update();
-    const T = controls.target, px = T.x, py = T.y, pz = T.z, tl = toLand(T.x, T.z, 1);   // 보는 지점이 섬 밖으로 나가지 않게
+    const T = controls.target, px = T.x, py = T.y, pz = T.z, tl = toLand(T.x, T.z, -1.5);   // 보는 지점이 섬에서 너무 멀어지지 않게 (해안선 밖 1.5칸까지는 괜찮아요 → 바닷가 건물도 화면 가운데로 끌어와 확대할 수 있어요)
     T.x = tl[0]; T.z = tl[1];
     T.y = 0.4; camera.position.add(new THREE.Vector3(T.x - px, T.y - py, T.z - pz));
   }
