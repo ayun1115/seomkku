@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 const ORIGIN_OK = 'https://ayun1115.github.io';
 const MAX_IMAGES = 3, MAX_IMG_BYTES = 300 * 1024, MAX_MEMO = 200, MAX_REGION = 40, MAX_BODY = 1.6e6, MAX_ANSWER = 60000;
 const LIMITS = { device: 10, ip: 30, global: 300 };                    // 하루 횟수 (기기 / 같은 인터넷 주소 / 전체)
-const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
+const MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];   // 앞 모델이 바쁘면(429·503) 다음 모델로 넘어가요
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const MSG = {
@@ -95,27 +95,29 @@ const hash = s => crypto.createHash('sha256').update('seomkku|' + s).digest('hex
 
 /* ---------- Gemini 호출 (키는 헤더로만, 어디에도 적지 않아요) ---------- */
 async function askGemini({ key, images, prompt, deadline, f }) {
-  let last = 'fail';
-  for (const model of MODELS) {
-    const left = deadline - Date.now(); if (left < 1500) throw Object.assign(new Error('timeout'), { code: 'timeout' });
-    const body = { contents: [{ role: 'user', parts: [...images.map(i => ({ inline_data: { mime_type: i.mime, data: i.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000 } };
+  let busy = null, last = 'fail';
+  for (let i = 0; i < MODELS.length; i++) {
+    const model = MODELS[i], left = deadline - Date.now(); if (left < 3000) break;
+    const slice = i < MODELS.length - 1 ? Math.max(3000, Math.round(left * 0.6)) : left;       // 한 모델이 시간을 다 쓰지 않게 나눠 써요
+    const body = { contents: [{ role: 'user', parts: [...images.map(i2 => ({ inline_data: { mime_type: i2.mime, data: i2.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000 } };
     let r;
-    try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(left) }); }
-    catch (e) { throw Object.assign(new Error('timeout'), { code: e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'fail' }); }
-    if (r.status === 404) { last = 'nomodel'; continue; }
-    if (r.status === 429 || r.status === 503) throw Object.assign(new Error('busy'), { code: 'busy', status: r.status });
+    try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(slice) }); }
+    catch (e) { last = e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'fail'; continue; }
+    if (r.status === 404) { last = 'fail'; continue; }
+    if (r.status === 429 || r.status === 503) { busy = r.status; continue; }
     if (!r.ok) throw Object.assign(new Error('fail'), { code: 'fail', status: r.status });     // 본문(키가 들어 있을 수 있는 오류 문구)은 읽어도 내보내지 않아요
     const j = await r.json().catch(() => ({}));
     const txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
-    if (!txt) throw Object.assign(new Error('empty'), { code: 'bad' });
+    if (!txt) { last = 'bad'; continue; }
     return txt;
   }
-  throw Object.assign(new Error(last), { code: 'fail' });
+  if (busy) throw Object.assign(new Error('busy'), { code: 'busy', status: busy });
+  throw Object.assign(new Error(last), { code: last === 'timeout' ? 'timeout' : last === 'bad' ? 'bad' : 'fail' });
 }
 
 /* ---------- 요청 처리 ---------- */
 export function createHandler(opt = {}) {
-  const env = opt.env || process.env, f = opt.fetch || fetch, timeoutMs = opt.timeoutMs || Number(env.TIMEOUT_MS) || 25000;
+  const env = opt.env || process.env, f = opt.fetch || fetch, timeoutMs = opt.timeoutMs || Number(env.TIMEOUT_MS) || 55000;
   const store = opt.store === undefined ? upstashStore(env, f) : opt.store;
   const origins = [ORIGIN_OK, ...String(env.EXTRA_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)];
   const log = opt.log || ((...a) => console.log(...a));
