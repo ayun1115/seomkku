@@ -571,6 +571,7 @@
     <span class="rtGap"></span>
     <button id="sideFollow" title="내 캐릭터 따라가기"><i>🧑</i><small>따라가기</small></button>
     <button id="sideFp" title="1인칭으로 둘러보기"><i>👁️</i><small>1인칭</small></button>
+    <button id="sideHome" title="처음 시점으로 (섬 전체 보기)"><i>🔄</i><small>전체</small></button>
   </div>
   <div id="dock">
     <div id="dockHead"><span id="dockTabs"><button class="tool" data-dock="inv"><i>🎒</i><span>보관함</span><u class="badge" id="bInv"></u></button><button class="tool" data-dock="shop"><i>🛍️</i><span>상점</span></button><button class="tool" data-dock="road"><i>🛤️</i><span>길</span></button><button class="tool" data-dock="terr"><i>⛰️</i><span>땅</span></button><button class="tool" data-dock="sky"><i>🌅</i><span>하늘</span></button></span><b id="dockTitle"></b><span id="dockSub"></span><input type="search" id="dockSearch" placeholder="🔍 검색" autocomplete="off"><span id="dockCoins"></span><button id="dockClose" title="꾸미기 마치기">✔ 완료</button></div>
@@ -614,6 +615,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { setupTouchCamera } from './touch_camera.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 
@@ -784,7 +786,7 @@ const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: false, enablePan: true, screenSpacePanning: false, zoomToCursor: true, maxPolarAngle: Math.PI * 0.485, zoomSpeed: 1.2 });
 controls.target.set(0, 0.4, 0);   // 관성 없이 손가락·마우스를 바로 따라와요
-controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+const touchCam = setupTouchCamera({ camera, controls, dom: renderer.domElement, active: () => !fp.on, home: () => homeView(curR || 6) });
 /* 손가락·마우스로 화면을 옮기는 동안은 '따라가기'가 화면을 캐릭터 쪽으로 되돌리지 않아요.
    손을 뗐을 때 화면이 캐릭터에게서 멀어져 있으면 따라가기를 꺼요 (다시 켜려면 오른쪽 '따라가기') */
 let camHand = false, camT0 = null;
@@ -792,7 +794,7 @@ controls.addEventListener('start', () => { camHand = true; camT0 = controls.targ
 controls.addEventListener('end', () => {
   camHand = false; const pd = U().player;
   if (pd && pd.follow && camT0 && Math.hypot(controls.target.x - camT0.x, controls.target.z - camT0.z) > 0.4) { pd.follow = false; save(); renderPlayerCard(); toast('<b>📷 따라가기를 껐어요</b><br><span class="small">화면을 직접 옮겼어요 · 다시 켜려면 오른쪽 따라가기 버튼</span>'); }
-});   // 휴대폰: 한 손가락으로 끌면 섬을 옮기고, 두 손가락으로 벌리면 확대 · 같이 밀면 돌려요
+});   // 휴대폰(지도 앱처럼): 한 손가락 끌기 = 옮기기 · 두 손가락 벌리기 = 확대 · 비틀기(10° 넘게) = 돌리기 · 같이 끌기 = 옮기기 · 기울기는 거리에 맞춰 자동 (touch_camera.js)
 const hemi = new THREE.HemisphereLight('#fff7ea', '#bfe6d8', 1.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff0cf', 2.0); sun.castShadow = true;
 sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; scene.add(sun);
@@ -1020,8 +1022,17 @@ function buildIsland() {
   sun.shadow.camera.updateProjectionMatrix(); sun.position.set(e * 0.7, e * 1.3, e * 0.55);
   controls.minDistance = 1.6; controls.maxDistance = R * 5 + 6;
   if (curR) camera.position.sub(controls.target).multiplyScalar(R / curR).add(controls.target);
-  else camera.position.set(R * 1.55, R * 1.75, R * 2.05);
+  else { const [t, p] = homeView(R); controls.target.copy(t); camera.position.copy(p); }
   curR = R;
+}
+/* 처음 시점: 섬 전체가 보이게. 세로 화면(폰)에서는 섬 양옆이 잘리지 않도록 폭에 맞춰 더 멀리서 봐요 */
+function homeView(R) {
+  const dir = new THREE.Vector3(1.55, 1.75, 2.05), base = dir.length() * R;
+  const asp = Math.max(0.3, (view.clientWidth || innerWidth) / Math.max(1, view.clientHeight || innerHeight));
+  const halfW = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * asp);   // 가로 시야의 절반
+  const need = (R * 1.12) / Math.tan(halfW);                                         // 섬 지름(+여유)이 가로에 들어오는 거리
+  const d = Math.min(Math.max(base, need), controls.maxDistance || Infinity);
+  return [new THREE.Vector3(0, 0.4, 0), dir.setLength(d).add(new THREE.Vector3(0, 0.4, 0))];
 }
 /* ---------- 길: 끌어서 그리는 곡선 (폭 조절 가능) ---------- */
 const cream = new THREE.Color('#fff6e8');
@@ -2764,6 +2775,7 @@ addEventListener('resize', resize); resize();
   });
   $('hudLv').onclick = () => openSheet('level'); $('hudIsland').onclick = () => (curSheet === 'islands' ? closeSheet() : openSheet('islands')); $('hudCoin').onclick = () => openDock('shop'); $('recBubble').onclick = () => { location.href = 'index.html'; };
   $('sideFp').onclick = () => $('pfp').click(); $('sideFollow').onclick = () => $('pfollow').click();
+  $('sideHome').onclick = () => { if (fp.on) return; const pd = playerData(); if (pd && pd.follow) { pd.follow = false; save(); renderPlayerCard(); } touchCam.resetView(); };   // 따라가기가 화면을 되돌리지 않게 꺼요
   new ResizeObserver(() => resize()).observe(view); resize();                  // 메뉴를 접고 펼칠 때마다 3D 화면 크기를 맞춰요
 }
 /* ================= 살아 움직이는 섬: 동물과 내 캐릭터 ================= */
