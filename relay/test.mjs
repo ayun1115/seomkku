@@ -89,7 +89,8 @@ mode = '429'; r = rec(await call(req(9))); t(r.s === 503 && r.j.code === 'busy' 
 mode = 'first503'; seen.length = 0; r = rec(await call(req(9))); t(r.s === 200 && seen.length === 2 && seen[0].url.includes('gemini-2.5-flash:') && seen[1].url.includes('gemini-flash-latest'), `첫 모델이 503 이면 다음 모델로 넘어가 성공 (시도한 모델 ${seen.map(s => s.url.split('/models/')[1].split(':')[0]).join(' → ')})`);
 mode = 'junk'; r = rec(await call(req(9))); t(r.s === 502 && r.j.code === 'bad', `정해진 형식이 아닌 답 → 502 "${r.j.error}"`);
 mode = 'leak'; r = rec(await call(req(9))); t(r.s === 200 && !r.text.includes(FAKE_KEY), 'AI 답에 키가 섞여 있어도 코드 부분만 돌려줌(키 글자 없음)');
-mode = 'ok';
+mode = 'ok'; seen.length = 0; await call(req(9)); t(seen[0].body.generationConfig.thinkingConfig.thinkingBudget === 1024, '2.5 모델에는 생각 시간 상한(1024)을 줌');
+mode = 'err403'; r = rec(await call(req(9))); t(Array.isArray(r.j.tried) && r.j.tried[0] === 'gemini-2.5-flash:403' && !r.text.includes('AIza'), `모델별 결과(숫자만)가 응답에 담김: ${JSON.stringify(r.j.tried)}`); mode = 'ok';
 t(logs.length > 0 && logs.every(l => !l.includes('AIza') && !l.includes('바다 앞 카페')), `로그 ${logs.length}줄: 종류만 적고 키·메모 없음 (${logs[0]})`);
 t(!allText.includes('AIza') && !allText.includes(FAKE_KEY), '모든 응답(본문+헤더) 어디에도 키가 없음');
 

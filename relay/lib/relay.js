@@ -95,24 +95,25 @@ const hash = s => crypto.createHash('sha256').update('seomkku|' + s).digest('hex
 
 /* ---------- Gemini 호출 (키는 헤더로만, 어디에도 적지 않아요) ---------- */
 async function askGemini({ key, images, prompt, deadline, f }) {
-  let busy = null, last = 'fail';
+  let busy = null, last = 'fail'; const tried = [];                                            // tried: 모델 이름과 결과(상태 숫자·timeout)만 — 문구·키는 담지 않아요
   for (let i = 0; i < MODELS.length; i++) {
     const model = MODELS[i], left = deadline - Date.now(); if (left < 3000) break;
     const slice = i < MODELS.length - 1 ? Math.max(3000, Math.round(left * 0.6)) : left;       // 한 모델이 시간을 다 쓰지 않게 나눠 써요
-    const body = { contents: [{ role: 'user', parts: [...images.map(i2 => ({ inline_data: { mime_type: i2.mime, data: i2.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000 } };
+    const body = { contents: [{ role: 'user', parts: [...images.map(i2 => ({ inline_data: { mime_type: i2.mime, data: i2.b64 } })), { text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000, ...(/gemini-2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 1024 } } : {}) } };   // 2.5 모델은 "생각" 시간을 줄여 답을 빠르게
     let r;
     try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(slice) }); }
-    catch (e) { last = e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'fail'; continue; }
+    catch (e) { last = e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'fail'; tried.push(model + ':' + last); continue; }
+    tried.push(model + ':' + r.status);
     if (r.status === 404) { last = 'fail'; continue; }
     if (r.status === 429 || r.status === 503) { busy = r.status; continue; }
-    if (!r.ok) throw Object.assign(new Error('fail'), { code: 'fail', status: r.status });     // 본문(키가 들어 있을 수 있는 오류 문구)은 읽어도 내보내지 않아요
+    if (!r.ok) throw Object.assign(new Error('fail'), { code: 'fail', status: r.status, tried });     // 본문(키가 들어 있을 수 있는 오류 문구)은 읽어도 내보내지 않아요
     const j = await r.json().catch(() => ({}));
     const txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
     if (!txt) { last = 'bad'; continue; }
     return txt;
   }
-  if (busy) throw Object.assign(new Error('busy'), { code: 'busy', status: busy });
-  throw Object.assign(new Error(last), { code: last === 'timeout' ? 'timeout' : last === 'bad' ? 'bad' : 'fail' });
+  if (busy) throw Object.assign(new Error('busy'), { code: 'busy', status: busy, tried });
+  throw Object.assign(new Error(last), { code: last === 'timeout' ? 'timeout' : last === 'bad' ? 'bad' : 'fail', tried });
 }
 
 /* ---------- 요청 처리 ---------- */
@@ -155,8 +156,8 @@ export function createHandler(opt = {}) {
       return send(200, { text, by: 'gemini' });
     } catch (e) {
       await Promise.all(taken.map(x => store.decr(x).catch(() => {})));                           // 실패한 시도는 횟수에서 빼요
-      const code = e && e.code || 'fail'; log('[relay] 실패', code, e && e.status || '');         // 로그에는 종류만 (키·사진·메모는 적지 않아요)
-      return send(code === 'timeout' ? 504 : code === 'busy' ? 503 : 502, { error: MSG[code] || MSG.fail, code, upstream: e && e.status || undefined });   // upstream: Gemini 가 돌려준 상태 숫자만 (429=사용량·무료 등급 문제, 503=Google 쪽 혼잡, 403=키·등급 문제). 문구는 안 내보내요
+      const code = e && e.code || 'fail'; log('[relay] 실패', code, e && e.status || '', (e && e.tried || []).join(','));         // 로그에는 종류만 (키·사진·메모는 적지 않아요)
+      return send(code === 'timeout' ? 504 : code === 'busy' ? 503 : 502, { error: MSG[code] || MSG.fail, code, upstream: e && e.status || undefined, tried: e && e.tried || undefined });   // upstream: Gemini 가 돌려준 상태 숫자만 (429=사용량·무료 등급 문제, 503=Google 쪽 혼잡, 403=키·등급 문제). 문구는 안 내보내요
     }
   };
 }
