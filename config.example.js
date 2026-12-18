@@ -6,4 +6,7 @@ window.SEOMKKU_CONFIG = {
   aiMode: 'auto',
   // 내 컴퓨터 분석 서버(agent_server.mjs) 주소. 비워 두면 http://(지금 주소):5174
   analyzeServer: '',
+  // 중계 서버(Vercel) 주소: 폰에서 PC 없이 내 사진을 건물로 만들어요. 예) 'https://seomkku-relay.vercel.app/api/analyze'
+  // (주소는 비밀이 아니에요. Gemini 키는 Vercel 환경 변수에만 있고 여기에는 절대 넣지 않아요.) 비워 두면 중계 서버를 쓰지 않아요
+  analyzeEndpoint: '',
 };

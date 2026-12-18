@@ -13,12 +13,15 @@ const bad = (m) => { fail++; console.log('  ✘ ' + m); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'seomkku-check-'));
 
 console.log('[1] 문법 검사');
-for (const f of ['agent_server.mjs', 'island_server.mjs', 'buildings.js', 'sandbox_worker.js', 'photo_store.js']) {
-  const src = path.join(root, f), copy = path.join(tmp, f.replace(/\.js$/, '.mjs'));
+for (const f of ['agent_server.mjs', 'island_server.mjs', 'buildings.js', 'sandbox_worker.js', 'photo_store.js', 'relay/lib/relay.js', 'relay/api/analyze.js']) {
+  const src = path.join(root, f), copy = path.join(tmp, f.replace(/[\\/]/g, '_').replace(/\.js$/, '.mjs'));
   fs.copyFileSync(src, copy);
   const r = spawnSync(process.execPath, ['--check', copy], { encoding: 'utf8' });
   r.status === 0 ? ok(f) : bad(f + '\n' + r.stderr);
 }
+// 중계 서버(Vercel)용 지시문 복사본이 원본(prompts/system-prompt.md)과 같은지: 다르면 "node relay/지시문_복사.mjs" 로 맞춰요
+fs.readFileSync(path.join(root, 'prompts/system-prompt.md'), 'utf8') === fs.readFileSync(path.join(root, 'relay/prompts/system-prompt.md'), 'utf8') ? ok('relay/prompts 가 prompts 와 같음') : bad('relay/prompts/system-prompt.md 가 원본과 달라요 → node relay/지시문_복사.mjs');
+{ const r = spawnSync(process.execPath, [path.join(root, 'relay/test.mjs')], { encoding: 'utf8' }); r.status === 0 ? ok('중계 서버 자체 시험 통과') : bad('중계 서버 시험 실패\n' + (r.stdout || '').split('\n').filter(l => /✘|❌/.test(l)).join('\n') + (r.stderr || '')); }
 for (const f of ['index.html', 'island.html']) {
   const html = fs.readFileSync(path.join(root, f), 'utf8');
   const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|importmap/.test(m[1]) && m[2].trim());

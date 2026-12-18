@@ -131,6 +131,9 @@
     <div id="inCaps"></div>
     <div style="clear:both"></div>
   </div>
+  <div id="relayBox" hidden style="background:#fff8e1;border:1.5px solid var(--yellow,#f5c542);border-radius:14px;padding:10px 12px;margin:10px 0;font-size:13px;line-height:1.5">
+    <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="relayOk" style="margin-top:3px"><span>🔒 <b>AI 분석에 동의해요.</b> 내 사진(작게 줄인 것)과 메모가 분석을 위해 <b>Google(Gemini)</b>로 보내져요. 무료 등급이면 Google이 서비스 개선에 쓸 수 있어요. <span style="color:var(--sub)">동의하지 않으면 사진을 보내지 않고, 사진과 상관없이 미리 만든 체험판 건물로 만들어요.</span></span></label>
+  </div>
   <div class="row"><button id="back1">← 사진 다시</button><button class="main" id="make">✨ 아이템 만들기</button></div>
 </section>
 
@@ -156,7 +159,7 @@
 
 <dialog id="aiDlg">
   <h2 style="font-family:Jua,sans-serif;font-weight:normal;margin:0 0 6px">⚙️ AI 연결</h2>
-  <p><b>Gemini 무료 키</b>를 넣으면 PC 없이 휴대폰에서 바로 사진을 분석해 미니어처를 만들어요.<br><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 키(AIza…)를 받아 붙여 넣어 주세요.</p>
+  <p><b>(개발용)</b> <b>Gemini 무료 키</b>를 넣으면 PC 없이 휴대폰에서 바로 사진을 분석해 미니어처를 만들어요.<br><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 키(AIza…)를 받아 붙여 넣어 주세요.</p>
   <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off">
   <p style="font-size:12px;color:var(--sub)">키는 이 기기에만 저장되고, 분석할 때 사진과 함께 Google(generativelanguage.googleapis.com)로만 보내져요. 무료 등급은 Google이 보낸 내용을 서비스 개선에 쓸 수 있어요.</p>
   <h3 style="font-family:Jua,sans-serif;font-weight:normal;margin:14px 0 4px">🖥️ 내 PC 분석 서버 토큰</h3>
@@ -466,7 +469,25 @@ async function trialPick(step = 0) {
   st.obs = ''; return sanitize({ type: 'code', name: st.name || b.name, code: b.code });
 }
 /* ---- Gemini 무료 키: PC 없이 휴대폰에서 바로 분석 (같은 코드 방식 프롬프트) ---- */
-const geminiKey = () => { const k = localStorage.getItem(KEYNAME) || ''; return /^AIza/.test(k) ? k : ''; };
+/* 개발용: 이 PC·같은 와이파이(개발 중)이거나 주소 끝에 ?dev=1 일 때만 써요. 일반 사용자에게는 키를 폰에 넣는 길을 열어 두지 않아요 */
+const DEV = /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname) || new URLSearchParams(location.search).has('dev');
+const geminiKey = () => { if (!DEV) return ''; const k = localStorage.getItem(KEYNAME) || ''; return /^AIza/.test(k) ? k : ''; };
+/* ---- 중계 서버(Vercel): 폰에서 PC·키 없이 내 사진으로 건물 만들기. Gemini 키는 서버 환경 변수에만 있어요 ---- */
+const RELAY = (CFG.analyzeEndpoint || '').trim(), RELAY_OK = 'seomkku_relay_ok';
+const relayConsent = () => !!RELAY && localStorage.getItem(RELAY_OK) === '1', relayConsentNeeded = () => !!RELAY && !relayConsent();
+const deviceId = () => { let d = localStorage.getItem('seomkku_device_key'); if (!/^[a-z0-9]{16,40}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36).padStart(2, '0')).join(''); try { localStorage.setItem('seomkku_device_key', d); } catch (e) {} } return d; };   // 이름이 _key 로 끝나서 백업에는 안 들어가요
+function relayImg(o) {                                                // 사진 한 장을 300KB 아래로 줄여요 (서버도 300KB 넘으면 거절해요)
+  if (o.im) for (const [mx, q] of [[1024, 0.8], [900, 0.7], [768, 0.6], [640, 0.55], [512, 0.5], [400, 0.45]]) { const d = shrink(o.im, mx, q); if ((d.length - 23) * 0.75 <= 280 * 1024) return d; }
+  return o.photo;
+}
+async function analyzeRelay(memo) {
+  let r;
+  try { r = await fetch(RELAY, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(32000),
+    body: JSON.stringify({ device: deviceId(), images: st.out.slice(0, 3).map(relayImg), memo: (memo || '').slice(0, 200), region: (st.region || '').slice(0, 40) }) }); }   // 지시문은 서버가 정해요. 여기서는 사진·메모만 보내요
+  catch (e) { throw new Error(e && e.name === 'TimeoutError' ? 'AI가 답하는 데 너무 오래 걸렸어요' : 'AI 분석 서버에 연결하지 못했어요'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'AI 분석 서버 오류 ' + r.status);
+  return parseAnswer(j);                                               // 코드는 작업자(sandbox_worker.js)에서만 실행하고 모양(JSON)만 받아요 → sanitize
+}
 async function analyzeGemini(key, memo) {
   const imgs = [st.photoAI, ...st.out.slice(1).map(o => o.photoAI)].map(d => ({ inline_data: { mime_type: 'image/jpeg', data: d.split(',')[1] } }));
   const body = JSON.stringify({ contents: [{ role: 'user', parts: [...imgs, { text: codePrompt(memo) + '\n\n함께 보낸 사진' + (imgs.length > 1 ? `들(${imgs.length}장, 첫 장이 대표)` : '') + '을 보고 위 형식 그대로 답하세요.' }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 16000 } });
@@ -486,15 +507,19 @@ async function analyze(memo) {
   try { await loadPrompt(); } catch (e) { return { f: null, err: e.message }; }
   if (CFG.aiMode === 'off' && !TRIAL) { try { return { f: await trialPick(), src: 'trial' }; } catch (e) { return { f: null, err: '체험판 건물을 불러오지 못했어요' }; } }   // AI 연결 안 함 → 미리 만든 건물로 대신
   const gk = geminiKey(); if (gk) { try { return { f: await analyzeGemini(gk, memo), src: 'gemini' }; } catch (e) { return { f: null, err: e.message }; } }
-  if (TRIAL) { try { return { f: await trialPick(), src: 'trial' }; } catch (e) { return { f: null, err: '체험판 건물을 불러오지 못했어요. 잠시 뒤에 다시 해 주세요' }; } }
+  let note = '';
+  if (relayConsent()) { try { return { f: await analyzeRelay(memo), src: 'relay' }; } catch (e) { note = e.message || 'AI 분석에 실패했어요'; } }     // 1순위: 중계 서버 (동의했을 때만)
+  const trialFallback = async () => { try { return { f: await trialPick(), src: 'trial', note }; } catch (e) { return { f: null, err: '체험판 건물을 불러오지 못했어요. 잠시 뒤에 다시 해 주세요' }; } };
+  if (TRIAL) return trialFallback();
   const S = await getSample(); if (S) { try { return { f: await analyzeSample(S, memo), src: 'claude' }; } catch (e) { return { f: null, err: e.message }; } }
   // 테스트 중에는 미리 적어 둔 값(PRE)이나 색만 읽는 분석을 쓰지 않아요. 사진마다 하위 에이전트가 형태와 특징을 직접 분석해요.
-  if (!(await bridgeUp())) return { f: null, err: '지금은 3D를 만들어 줄 분석 서버가 꺼져 있어요. 켜진 뒤에 다시 눌러 주세요. (사진은 그대로 남아 있어요)' };
+  if (!(await bridgeUp())) { if (note) return trialFallback(); return { f: null, err: '지금은 3D를 만들어 줄 분석 서버가 꺼져 있어요. 켜진 뒤에 다시 눌러 주세요. (사진은 그대로 남아 있어요)' }; }
   try { return { f: await analyzeBridge(memo), src: 'agent' }; } catch (e) { return { f: null, err: e.message }; }
 }
 
 /* ---------- 2→3 만들기 (로딩) ---------- */
 const MSGS = ['사진을 살펴보는 중…', '건물의 모양을 찾는 중…', '색깔을 고르는 중…', '지붕과 창문을 만드는 중…', '귀엽게 다듬는 중…', '특징을 하나씩 확인하는 중… (조금 더 걸려요)'];
+if (RELAY) { $('relayBox').hidden = false; $('relayOk').checked = relayConsent(); $('relayOk').onchange = e => { try { localStorage.setItem(RELAY_OK, e.target.checked ? '1' : '0'); } catch (err) {} }; }
 $('make').onclick = async () => {
   st.name = $('bname').value.trim().slice(0, 20);
   if (!st.name) { $('bname').focus(); $('bname').style.borderColor = '#d9453d'; $('bname').placeholder = '이름을 꼭 적어 주세요 (예: 세화 바다 앞 카페)'; return; }
@@ -517,7 +542,7 @@ $('make').onclick = async () => {
   if (!res.f) { show(1); $('dupWarn').textContent = '사진을 분석하지 못했어요: ' + res.err + ' 다시 시도해 주세요.'; return; }
   $('pfill').style.width = '100%'; await sleep(350);
   res.f.name = st.name;                                                  // 건물 이름은 AI가 아니라 사용자가 적은 이름만 써요
-  st.feats = res.f; st.src = res.src; st.err = res.err; reveal();
+  st.feats = res.f; st.src = res.src; st.err = res.err; st.note = res.note || ''; reveal();
 };
 
 /* ---------- 4. 완성 연출 ---------- */
@@ -559,9 +584,9 @@ function reveal() {
   setTimeout(() => $('info').classList.add('show'), 2600);
   $('itName').textContent = f.name; $('itPlace').textContent = '📍 ' + (st.region || '장소 미정') + (st.mood || st.weather ? '  ' + (st.mood || '') + (st.weather || '') : '') + (st.line ? ' · ' + st.line : ''); $('memoView').textContent = st.memo || '(메모 없음)';
   $('chips').innerHTML = describe(f).map(([t, col]) => `<span>${col ? `<i class="sw" style="background:${col}"></i>` : ''}${t}</span>`).join('');
-  const seen = st.src === 'ai' || st.src === 'pre' || st.src === 'agent' || st.src === 'claude' || st.src === 'gemini';
+  const seen = st.src === 'relay' || st.src === 'ai' || st.src === 'pre' || st.src === 'agent' || st.src === 'claude' || st.src === 'gemini';
   $('obs').textContent = seen && st.obs ? '🔎 AI가 본 것: ' + st.obs : ''; $('obs').classList.toggle('on', seen && !!st.obs);
-  $('src').textContent = st.src === 'trial' ? '🧪 체험판이에요. 사진을 직접 보는 AI 대신, Claude가 미리 만들어 둔 제주 건물 중 하나로 만들었어요. 🔁 버튼으로 다른 건물로 바꿀 수 있어요.' : st.src === 'gemini' ? '🤖 Gemini가 사진을 직접 보고 만들었어요. (PC 없이 이 기기에서 바로)' : st.src === 'claude' ? '🤖 Claude가 내 계정으로 사진을 직접 보고 만들었어요. (API 키 없음)' : st.src === 'agent' ? '🤖 이 PC의 Claude Code가 사진을 직접 보고 분석했어요.' : st.src === 'pre' ? '🤖 Claude가 이 사진을 직접 보고 적어 둔 분석이에요. (테스트 사진용, API 없음)' : st.src === 'ai' ? '🤖 Claude 비전 AI가 사진을 분석했어요.' : `🎨 데모 분석이에요 (사진의 색을 읽어서 만들었어요). ⚙️ AI 연결에서 API 키를 넣으면 진짜 AI가 분석해요.${st.err ? ' · AI 호출 실패: ' + st.err : ''}`;
+  $('src').textContent = st.src === 'relay' ? '🤖 Google Gemini가 내 사진을 보고 만들었어요. (사진 축소본과 메모가 중계 서버를 거쳐 Google로 보내졌어요)' : st.src === 'trial' ? (st.note ? `⚠️ ${st.note.replace(/[.。]?\s*$/, '.')} 그래서 사진과 상관없이 미리 만든 체험판 건물로 대신 만들었어요. 🔁 버튼으로 다른 건물로 바꿀 수 있어요.` : relayConsentNeeded() ? '🧪 체험판이에요. AI 분석에 동의하지 않아서 사진과 상관없이 미리 만든 제주 건물 중 하나로 만들었어요. (다시 만들기에서 동의하면 내 사진으로 만들어요)' : '🧪 체험판이에요. 사진을 직접 보는 AI 대신, Claude가 미리 만들어 둔 제주 건물 중 하나로 만들었어요. 🔁 버튼으로 다른 건물로 바꿀 수 있어요.') : st.src === 'gemini' ? '🤖 Gemini가 사진을 직접 보고 만들었어요. (PC 없이 이 기기에서 바로)' : st.src === 'claude' ? '🤖 Claude가 내 계정으로 사진을 직접 보고 만들었어요. (API 키 없음)' : st.src === 'agent' ? '🤖 이 PC의 Claude Code가 사진을 직접 보고 분석했어요.' : st.src === 'pre' ? '🤖 Claude가 이 사진을 직접 보고 적어 둔 분석이에요. (테스트 사진용, API 없음)' : st.src === 'ai' ? '🤖 Claude 비전 AI가 사진을 분석했어요.' : `🎨 데모 분석이에요 (사진의 색을 읽어서 만들었어요). ⚙️ AI 연결에서 API 키를 넣으면 진짜 AI가 분석해요.${st.err ? ' · AI 호출 실패: ' + st.err : ''}`;
   $('acts').innerHTML = '<button class="main" id="saveBtn">📦 인벤토리에 저장</button>' + (st.src === 'trial' ? '<button id="nextB">🔁 다른 건물</button>' : '') + '<button id="again">다시 만들기</button>'; $('saveBtn').onclick = () => save(); $('again').onclick = reset;
   if ($('nextB')) $('nextB').onclick = async () => { $('nextB').disabled = true; st.feats = await trialPick(1); reveal(); };
   pivot.scale.setScalar(0.001); rings.forEach(r => { r.material.opacity = 0; }); for (let i = 0; i < N; i++) burst(i, false);
@@ -583,7 +608,7 @@ function describe(f) {
   else if (f.type === 'oreum') { a.push(['오름', f.color]); if (f.cloud) a.push(['구름 모자']); }
   else if (f.type === 'hallasan') { a.push(['큰 산', f.color], ['눈 덮인 꼭대기', f.peakColor]); }
   else if (f.type === 'lighthouse') { a.push(['등대', f.color], ['줄무늬', f.stripeColor]); }
-  else if (f.type === 'code') { a.push([st.src === 'trial' ? '체험판: 미리 만든 AI 건물' : '이 사진 전용으로 AI가 쓴 3D 코드']); }
+  else if (f.type === 'code') { a.push([st.src === 'trial' ? '체험판: 미리 만든 AI 건물 (사진과 무관)' : '이 사진 전용으로 AI가 쓴 3D 코드']); }
   return a;
 }
 /* 결과 화면에서 끌어서 돌리고, 휠이나 두 손가락으로 확대·축소 */
@@ -669,6 +694,7 @@ async function bridgeCheck() {                                         // 토큰
     m.textContent = j.token ? '✅ 분석 서버에 연결됐어요' : (localStorage.getItem(BRIDGE_KEY) ? '⚠️ 분석 서버는 켜져 있는데 토큰이 맞지 않아요' : '분석 서버가 켜져 있어요. 토큰을 넣어 주세요'); }
   catch (e) { m.textContent = '분석 서버가 꺼져 있어요 (PC에서 켜면 여기서 확인할 수 있어요)'; }
 }
+if (!DEV) $('aiBtn').style.display = 'none';                          // 일반 사용자에게는 키·토큰 창을 보여 주지 않아요 (개발용)
 $('aiBtn').onclick = () => { $('apiKey').value = localStorage.getItem(KEYNAME) || ''; $('bridgeTok').value = localStorage.getItem(BRIDGE_KEY) || ''; $('aiDlg').showModal(); bridgeCheck(); };
 $('keySave').onclick = async () => { const v = $('apiKey').value.trim(); if (v) localStorage.setItem(KEYNAME, v);
   const b = $('bridgeTok').value.trim(); if (b) localStorage.setItem(BRIDGE_KEY, b); else localStorage.removeItem(BRIDGE_KEY);

@@ -1,0 +1,7 @@
+{
+  "name": "seomkku-relay",
+  "private": true,
+  "type": "module",
+  "description": "섬꾸 중계 서버 (Vercel 함수 한 개). Gemini 키는 Vercel 환경 변수에만 둬요.",
+  "engines": { "node": ">=20" }
+}
