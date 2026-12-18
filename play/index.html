@@ -457,10 +457,17 @@
   #fpKnob { width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff, #f1e6d2); border: 3px solid var(--g-teal, #3b9f95); box-shadow: 0 4px 10px rgba(0,0,0,.28); pointer-events: none; transition: transform .12s ease-out; }
   #fpPad.on #fpKnob { transition: none; }
   @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  /* 기록 지키기 알림 (저장 실패 · 백업 알림 · 아이폰 홈 화면 안내) */
+  #safeCard { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; width: min(420px, calc(100vw - 24px)); background: #fffaf0; border: 2px solid var(--yellow, #f5c542); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 14px; line-height: 1.45; }
+  #safeCard.on { display: block; } #safeCard.fail { border-color: #d9453d; }
+  #safeCard .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #safeCard button { flex: 1 1 auto; }
+  #safeCard .ios { display: flex; gap: 8px; align-items: center; margin-top: 6px; } #safeCard .ios span { font-size: 22px; }
+  @media (orientation: landscape) and (max-height: 520px) { #safeCard { left: auto; right: 12px; transform: none; bottom: 12px; width: min(380px, 52vw); } }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b8e8f0"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="섬꾸"><link rel="apple-touch-icon" href="icon-180.png"><script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
 </head>
 <body>
+<div id="safeCard" role="alert"></div>
 <div id="panel">
   <div class="logo">🍊 섬꾸<small>사진으로 짓는 나만의 제주 섬</small></div>
 
@@ -511,6 +518,8 @@
     <h2>☁️ 저장과 공유</h2>
     <div class="small" id="syncInfo">저장 서버를 확인하는 중…</div>
     <div class="small" id="usageInfo" style="margin-top:4px"></div>
+    <div class="row" style="margin-top:6px"><button id="backupBtn" class="teal">📦 추억 백업 파일 받기</button></div>
+    <div class="small" id="backupInfo" style="margin-top:4px">사진·메모가 모두 든 파일이에요. 폰을 바꾸거나 브라우저 데이터가 지워져도 이 파일로 되살릴 수 있어요.</div>
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="syncAuto" checked> 바뀔 때마다 서버에 자동 저장</label>
     <div style="margin-top:10px"><b class="small">🔐 내 섬을 누구에게 보여 줄까요?</b>
       <div id="modeBox" style="display:flex;flex-direction:column;gap:5px;margin-top:5px">
@@ -673,6 +682,7 @@ import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltSh
 import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
 import { PRESETS, sanitize, BUILDERS, META, mat, ANIMALS, NATURE, loadNature, softBuilding, softenProps, tickFlow } from './buildings.js';
 import { CHAR, DECOR as CH_DECOR, charOf, makeCharacter } from './character.js';
+import * as PS from './photo_store.js';                                // 섬 데이터·사진 저장소 (IndexedDB)
 let natLoaded = 0; try { natLoaded = 0; /* 공개 주소: 자연 팩은 불러오지 않아요 */ } catch (e) { console.warn('자연 장식 팩을 불러오지 못했어요', e); }      // 자연 장식 모델은 화면을 그리기 전에 미리 불러와요 (CC0, 에셋/자연팩/출처.txt)
 
 /* ================= 게임 규칙 ================= */
@@ -757,9 +767,9 @@ function migrateNat(u) {
   for (const [k, t] of Object.entries(u.tiles || {})) { if (t && hasKey(NAT_MAP, t.preset)) { const to = NAT_MAP[t.preset]; if (to) { t.preset = to; t.opts = {}; } else delete u.tiles[k]; } }
   for (const [k, n] of Object.entries(u.owned || {})) { if (hasKey(NAT_MAP, k)) { const to = NAT_MAP[k]; if (to) u.owned[to] = (u.owned[to] || 0) + n; delete u.owned[k]; } }
 }
-function load() {
+function load(d) {
   try {
-    const raw = localStorage.getItem(STORE), d = JSON.parse(raw);
+    const raw = d ? JSON.stringify(d) : null;
     if (d && d.users && d.users[d.current]) {
       if (Object.values(d.users).some(u => !u.natMig) && !localStorage.getItem(STORE + '_before_nat')) { try { localStorage.setItem(STORE + '_before_nat', raw); } catch (e) {} }     // 옛 장식을 바꾸기 전 모습을 한 번 백업해 둬요
       Object.values(d.users).forEach(u => { u.coins = u.coins ?? 20; u.roadTypes = u.roadTypes || ['dirt']; if (!Array.isArray(u.roads)) u.roads = []; if (!u.terrain) u.terrain = {}; if (!u.cliff) u.cliff = {}; if (!u.hill) u.hill = {};
@@ -798,7 +808,9 @@ function load() {
 }
 const VIEW_ID = new URLSearchParams(location.search).get('view');       // island.html?view=공유번호 → 남의 섬 구경 (보기만 가능)
 let viewMode = !!VIEW_ID;
-let db = viewMode ? { current: '__view', users: { '__view': newUser() } } : load();
+let BOOT = { db: null }; const bootT0 = performance.now();
+if (!viewMode) { try { BOOT = await PS.loadDB(); } catch (e) { console.warn('[섬꾸] 저장소를 열지 못했어요', e); } }
+let db = viewMode ? { current: '__view', users: { '__view': newUser() } } : load(BOOT.db);
 /* ---------- 되돌리기·다시 하기: 저장할 때마다 바뀐 점이 있으면 직전 상태를 쌓아 둬요 (배치·길·땅 기준) ---------- */
 const hist = {};
 const H = () => hist[db.current] || (hist[db.current] = { undo: [], redo: [], last: undefined });
@@ -811,8 +823,23 @@ function save() {
     if (h.last === undefined) h.last = s; else if (s !== h.last) { h.undo.push(h.last); if (h.undo.length > 60) h.undo.shift(); h.redo = []; h.last = s; }
     refreshUndo();
   }
-  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { toast('<b>저장 공간이 부족해요</b><br><span class="small">사진을 줄이거나 지워 주세요</span>'); }
-  scheduleSync(); }
+  writeDB(); scheduleSync(); }
+/* 저장소에 쓰기: 실패하면 기록을 버리지 않고 화면에 그대로 둔 채 백업·사진 줄이기를 권해요 */
+let saveBad = false, stT = 0;
+function writeDB() {
+  if (viewMode) return Promise.resolve(false);
+  return PS.saveDB(db).then(() => { if (saveBad) { saveBad = false; hideSafe('fail'); toast('<b>💾 다시 저장됐어요</b>'); } if (Date.now() - stT > 5000) { stT = Date.now(); refreshStorage(); } backupNag(); return true; })
+    .catch(e => { console.warn('[섬꾸] 저장 실패', e); saveBad = true; showSafe('fail', `<b>⚠️ 저장하지 못했어요</b><br><span class="small">방금 기록은 이 화면에 그대로 있어요. 창을 닫기 전에 아래 중 하나를 눌러 주세요.<br>(${esc(e && e.message || e)})</span>`,
+      [['📦 백업 파일로 받기', () => doBackup()], ['🗜️ 사진 크기를 줄여 다시 저장', () => shrinkAndSave()]]); return false; });
+}
+async function shrinkAndSave() {                                     // 아직 저장되지 않은 사진만 작게 줄여서 다시 저장해요
+  const ids = new Set(PS.pendingIds()); let n = 0;
+  for (const u of Object.values(db.users)) for (const o of [...(u.items || []), ...Object.values(u.tiles || {})]) {
+    if (PS.isRef(o.photo) && ids.has(o.photo.slice(4))) { o.photo = await PS.shrinkPhoto(await PS.photoToData(o.photo)); n++; }
+    for (const p of o.photos || []) if (PS.isRef(p.s) && ids.has(p.s.slice(4))) { p.s = await PS.shrinkPhoto(await PS.photoToData(p.s)); n++; }
+  }
+  toast(`<b>🗜️ 사진 ${n}장을 줄여서 다시 저장해요</b>`); if (await writeDB()) refreshUI();
+}
 const U = () => db.users[db.current];
 const levelOf = c => LV.reduce((l, x) => (c >= x.need ? x : l), LV[0]);
 const NN = () => LV[U().lv - 1].n;
@@ -1866,7 +1893,7 @@ function renderInv() {
   items.slice().reverse().forEach(it => {                              // 📷 사진 아이템: 사진 한 장에 딱 하나
     const on = Object.values(U().tiles).some(t => t.itemId === it.id), b = document.createElement('button');
     b.className = 'it photo' + (selectedItem === it.id ? ' on' : '') + (on ? ' zero' : '');
-    b.innerHTML = `<span class="th">${it.photo ? `<img src="${it.photo}" alt="">` : ICON[it.preset] || '📷'}</span><span class="nm"><b>${esc(it.name)}</b><br><small>${esc(it.region || '장소 미정')} · ${on ? '섬에 설치됨' : '설치 가능'}</small></span>`;
+    b.innerHTML = `<span class="th">${it.photo ? `<img src="${PS.photoSrc(it.photo)}" alt="">` : ICON[it.preset] || '📷'}</span><span class="nm"><b>${esc(it.name)}</b><br><small>${esc(it.region || '장소 미정')} · ${on ? '섬에 설치됨' : '설치 가능'}</small></span>`;
     b.onclick = () => {
       if (on) { setHint('이미 섬에 놓여 있어요. 섬에서 눌러 보거나 📦 보관하면 다시 꺼낼 수 있어요.'); return; }
       selected = selectedItem === it.id ? null : it.preset; selectedItem = selected ? it.id : null; roadTool = terrainTool = null; exitEdit(); closeItem(); refreshUI();
@@ -2025,7 +2052,7 @@ function openTimeline() {
     const dy = dayOf(it) || '날짜 없음';
     if (dy !== lastDay) { lastDay = dy; const n = first && dayOf(it) ? Math.round(dnum(dy) - dnum(first)) + 1 : ''; html += `<div class="tlDay">${n ? 'Day ' + n + ' · ' : ''}${esc(dy)}</div>`; }
     const placed = Object.entries(u.tiles).find(([k, t]) => t.itemId === it.id), feel = [it.mood, it.weather].filter(Boolean).join(' ');
-    html += `<div class="tlItem" data-id="${esc(it.id)}"><img src="${esc(it.photo || mainPhoto(photosOf(it)))}" alt=""><div><b>${esc(it.name)}</b>${it.region ? ` <span class="badge">${esc(it.region)}</span>` : ''}
+    html += `<div class="tlItem" data-id="${esc(it.id)}"><img src="${esc(PS.photoSrc(it.photo || mainPhoto(photosOf(it))))}" alt=""><div><b>${esc(it.name)}</b>${it.region ? ` <span class="badge">${esc(it.region)}</span>` : ''}
       ${it.line ? `<div class="tlLine">✨ ${esc(it.line)}</div>` : ''}<div class="small">${[feel, it.who ? '👥 ' + esc(it.who) : '', placed ? '🏝️ 섬에 있어요' : '🎒 보관함에 있어요'].filter(Boolean).join(' · ')}</div>
       ${it.memo ? `<div class="tlMemo">${esc(it.memo.slice(0, 90))}${it.memo.length > 90 ? '…' : ''}</div>` : ''}</div></div>`;
   }
@@ -2039,8 +2066,8 @@ function openTimeline() {
 }
 $('tlBtn').onclick = openTimeline;
 /* 제주 추억 앨범: 사진·메모를 한 파일(.html)로 모아서 내려받아요 (이 기기에서만 만들어져요) */
-function makeAlbum() {
-  const u = U(), items = [...u.items].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+async function makeAlbum() {
+  const u = U(), items = (await PS.inlinePhotos({ items: u.items })).items.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   if (!items.length) { toast('<b>아직 기록이 없어요</b><br><span class="small">사진으로 아이템을 만든 뒤에 앨범을 만들 수 있어요</span>'); return; }
   const regs = new Set(items.map(i => normRegion(i.region)).filter(Boolean));
   const body = items.map(it => `<section><h2>${esc(it.name || '이름 없는 곳')}</h2><div class="m">${esc(it.date || '')}${it.region ? ' · 📍 ' + esc(it.region) : ''}${it.mood || it.weather ? ' · ' + esc((it.mood || '') + (it.weather || '')) : ''}${it.who ? ' · 👥 ' + esc(it.who) : ''}</div>${it.line ? `<div style="font-weight:bold;margin-top:4px">✨ ${esc(it.line)}</div>` : ''}
@@ -2135,8 +2162,8 @@ function renderPop() {
   if (!d) { pop.style.display = 'none'; return; }
   const key = d.preset, V = META[key].cat === 'build' ? null : VARIANT[PRESETS[key].type];     // 건물은 색을 바꿀 수 없으니 색 바꾸기 버튼을 보여 주지 않아요 (장식만)
   const ps = editing && draft ? draft.photos : photosOf(d), gi = Math.max(0, Math.min(galIdx, ps.length - 1)), cur = ps[gi];
-  const photo = cur ? `<img src="${cur.s}" alt=""><span class="pk">${cur.k === 'in' ? '🛋️ 내관' : '🏠 외관'}${cur.c ? ' · ' + esc(cur.c) : ''}</span>` : `<div><div class="no">📷</div>아직 사진이 없어요</div>`;
-  const gal = !editing && ps.length > 1 ? `<div class="gal">${ps.map((p, i) => `<img src="${p.s}" alt="" data-act="gal" data-i="${i}" class="${i === gi ? 'on' : ''}">`).join('')}</div>` : '';
+  const photo = cur ? `<img src="${PS.photoSrc(cur.s)}" alt=""><span class="pk">${cur.k === 'in' ? '🛋️ 내관' : '🏠 외관'}${cur.c ? ' · ' + esc(cur.c) : ''}</span>` : `<div><div class="no">📷</div>아직 사진이 없어요</div>`;
+  const gal = !editing && ps.length > 1 ? `<div class="gal">${ps.map((p, i) => `<img src="${PS.photoSrc(p.s)}" alt="" data-act="gal" data-i="${i}" class="${i === gi ? 'on' : ''}">`).join('')}</div>` : '';
   let body;
   if (editing) {
     const r = draft ? draft.region : d.region, t = draft ? draft.text : d.memo;
@@ -2147,7 +2174,7 @@ function renderPop() {
       <div class="row"><select id="eMood">${MO.map(m => `<option value="${m}" ${(dr.mood || '') === m ? 'selected' : ''}>${m || '기분'}</option>`).join('')}</select><select id="eWx">${WX.map(m => `<option value="${m}" ${(dr.weather || '') === m ? 'selected' : ''}>${m || '날씨'}</option>`).join('')}</select><input type="text" id="eWho" maxlength="30" placeholder="함께한 사람" value="${esc(dr.who || '')}" style="min-width:0"></div>
       <textarea id="eText" placeholder="이 장소의 추억을 적어 보세요">${esc(t)}</textarea>
       <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ePriv" ${dr.priv ? 'checked' : ''}> 🙈 공유할 때 이 장소는 숨기기</label>
-      ${ps.map((p, i) => `<div class="prow"><img src="${p.s}" alt=""><select data-pk="${i}"><option value="out" ${p.k !== 'in' ? 'selected' : ''}>외관</option><option value="in" ${p.k === 'in' ? 'selected' : ''}>내관</option></select><input type="text" data-pc="${i}" maxlength="80" placeholder="사진 설명" value="${esc(p.c)}"><button data-act="pdel" data-i="${i}" title="사진 빼기">✕</button></div>`).join('')}
+      ${ps.map((p, i) => `<div class="prow"><img src="${PS.photoSrc(p.s)}" alt=""><select data-pk="${i}"><option value="out" ${p.k !== 'in' ? 'selected' : ''}>외관</option><option value="in" ${p.k === 'in' ? 'selected' : ''}>내관</option></select><input type="text" data-pc="${i}" maxlength="80" placeholder="사진 설명" value="${esc(p.c)}"><button data-act="pdel" data-i="${i}" title="사진 빼기">✕</button></div>`).join('')}
       <div class="row"><button class="teal" data-act="padd" data-k="out" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 외관 사진</button><button class="teal" data-act="padd" data-k="in" ${ps.length >= MAXP ? 'disabled' : ''}>＋ 내관 사진</button></div>
       <div class="row"><button class="main" data-act="save">저장</button><button data-act="cancel">취소</button></div></div>`;
   } else {
@@ -3334,22 +3361,29 @@ const API = localStorage.getItem('seomkku_api') || `http://${/^[\w.-]+$/.test(lo
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 let syncT = null, syncMsg = '', lastSaved = 0, syncOk = null;
-function ensureKey() { const u = U(); if (!u.sync) { u.sync = { key: newKey(), auto: true }; try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) {} } return u.sync; }
-/* 브라우저 저장 공간(약 5MB)이 얼마나 찼는지 보여 주고, 거의 찼으면 미리 알려요 */
-const LS_LIMIT = 5000000;
-function storageUsed() { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch (e) {} return n; }
-let usageWarned = 0;
+function ensureKey() { const u = U(); if (!u.sync) { u.sync = { key: newKey(), auto: true }; writeDB(); } return u.sync; }
+/* 저장 공간: 얼마나 썼는지, 남은 공간, 브라우저가 기록을 지우지 않도록 허락받았는지 보여 줘요 */
+let stInfo = null, usageWarned = 0;
+async function refreshStorage(ask) { if (viewMode) return; stInfo = await PS.storageInfo(ask); renderUsage(); }
 function renderUsage() {
-  const el = $('usageInfo'); if (!el) return; const p = Math.min(100, Math.round(storageUsed() / LS_LIMIT * 100));
-  el.textContent = `💾 이 기기의 저장 공간 ${p}% 사용${p >= 80 ? ' · 거의 찼어요! 서버 저장을 켜 두고 오래된 사진 아이템을 정리해 주세요' : ''}`;
-  el.style.color = p >= 80 ? '#d9453d' : '';
-  if (p >= 80 && p >= usageWarned + 5) { usageWarned = p; toast(`<b>💾 저장 공간이 ${p}% 찼어요</b><br><span class="small">가득 차면 새 사진을 저장할 수 없어요</span>`); }
+  const el = $('usageInfo'); if (!el || viewMode) return;
+  if (PS.mode === 'ls') {                                               // IndexedDB 를 못 쓰는 브라우저: 예전처럼 localStorage(약 5MB)
+    let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch (e) {}
+    const p = Math.min(100, Math.round(n / 5e6 * 100)); el.innerHTML = `💾 이 브라우저는 작은 저장 공간(약 5MB)만 쓸 수 있어요 · ${p}% 사용${p >= 80 ? ' · <b style="color:#d9453d">거의 찼어요! 백업 파일을 받아 두세요</b>' : ''}`; return;
+  }
+  const s = stInfo; if (!s) { el.textContent = '💾 저장 공간을 확인하는 중…'; return; }
+  const left = s.quota != null && s.usage != null ? s.quota - s.usage : null, low = left != null && left < 50e6;
+  el.innerHTML = `💾 이 기기에 저장 중 · 사용 <b>${PS.mb(s.usage)}</b> / 남은 공간 <b>${PS.mb(left)}</b>${low ? ' · <b style="color:#d9453d">거의 찼어요!</b>' : ''}<br>`
+    + (s.persisted ? '🔒 브라우저가 기록을 함부로 지우지 않게 <b>허락받았어요</b>' : s.persisted === false ? '⚠️ 브라우저가 공간이 모자랄 때 기록을 지울 수 있어요 (허락 <b>안 됨</b>). 홈 화면에 추가하고, 백업 파일을 받아 두세요' : '');
+  if (low && Date.now() - usageWarned > 600000) { usageWarned = Date.now(); toast('<b>💾 저장 공간이 거의 찼어요</b><br><span class="small">백업 파일을 받아 두고 오래된 사진을 정리해 주세요</span>'); }
 }
-/* 사진 만들기 화면 같은 다른 탭에서 데이터가 바뀌면 그대로 받아 와요 (서로 덮어써서 아이템이 사라지는 일을 막아요) */
-addEventListener('storage', e => {
-  if (viewMode || e.key !== STORE || !e.newValue) return;
-  try { db = load(); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast('<b>🔄 다른 화면에서 바뀐 내용을 불러왔어요</b>'); } catch (err) {}
-});
+/* 사진 만들기 화면 같은 다른 창에서 섬이 바뀌면 그대로 받아 와요 (서로 덮어써서 아이템이 사라지는 일을 막아요) */
+async function reloadFromOther() {
+  if (viewMode) return;
+  try { const d = await PS.reloadDB(); if (!d) return; db = load(d); resetSel(); renderUsers(); buildIsland(); rebuild(); refreshUI(); toast('<b>🔄 다른 화면에서 바뀐 내용을 불러왔어요</b>'); } catch (err) {}
+}
+PS.onOtherTabSave(reloadFromOther);
+addEventListener('storage', e => { if (PS.mode === 'ls' && e.key === STORE && e.newValue) reloadFromOther(); });
 function renderSync() {
   if (viewMode) return; renderUsage(); const u = U(), sy = u.sync;
   $('syncAuto').checked = !sy || sy.auto !== false; $('pubMemo').checked = !!(sy && sy.pubMemo);
@@ -3362,8 +3396,9 @@ const shareUrl = id => `${location.origin}${location.pathname}?view=${id}`;
 function scheduleSync() { if (viewMode) return; clearTimeout(syncT); syncT = setTimeout(pushSync, 1500); }
 async function pushSync(force) {
   if (viewMode) return; const sy = ensureKey(); if (sy.auto === false && !force) { renderSync(); return; }
-  const { sync, ...data } = U();
+  const { sync, ...mine } = U();
   try {
+    const data = await PS.inlinePhotos(mine);                          // 서버에는 사진을 data 주소로 바꿔 보내요
     const r = await fetch(API + '/api/island', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: sy.key, name: db.current, data, pubMemo: !!sy.pubMemo, listed: !!(sy.listed && sy.shareId) }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); syncOk = true; lastSaved = j.updated || Date.now();
   } catch (e) { syncOk = false; }
@@ -3480,14 +3515,14 @@ async function loadView() {                                           // ?view=�
   document.body.classList.add('viewing'); $('chip').textContent = '🏝️ 섬을 불러오는 중…';
   try {
     const rec = await api('/api/shared?id=' + encodeURIComponent(VIEW_ID));
-    const vu = await sandboxIsland(cleanIsland(rec.data)), mine = load(); MY_ISLAND = mine.current; const mp = mine.users[mine.current] && mine.users[mine.current].player;       // 놀러온 사람은 "내 캐릭터"로 서 있어요
+    const vu = await sandboxIsland(cleanIsland(rec.data)), mine = load((await PS.loadDB().catch(() => ({}))).db); MY_ISLAND = mine.current; const mp = mine.users[mine.current] && mine.users[mine.current].player;       // 놀러온 사람은 "내 캐릭터"로 서 있어요
     vu.player = { ...charOf(mp || {}), x: null, z: null, follow: false };
     db = { current: '__view', users: { '__view': vu } }; $('viewName').textContent = (rec.name || '친구') + '님';
     document.title = `섬꾸 – ${rec.name || '친구'}님의 섬`; resetSel(); buildIsland(); rebuild(); refreshUI();
     if (mine.users[mine.current]) {                                     // 다른 섬에 처음 놀러오면 내 계정에 코인 (섬마다 한 번, 최대 10곳)
       const me = mine.users[mine.current]; me.visited = me.visited || [];
       if (!(me.sync && me.sync.shareId === VIEW_ID) && !me.visited.includes(VIEW_ID) && me.visited.length < 10) {
-        me.visited.push(VIEW_ID); me.coins = (me.coins || 0) + 5; try { localStorage.setItem(STORE, JSON.stringify(mine)); toast(`<b>🚤 ${esc(rec.name || '친구')}님의 섬에 놀러왔어요!</b><br><span class="small">🪙 +5 코인 (내 섬으로 돌아가면 받은 코인을 쓸 수 있어요)</span>`); } catch (e) {}
+        me.visited.push(VIEW_ID); me.coins = (me.coins || 0) + 5; try { await PS.saveDB(mine); toast(`<b>🚤 ${esc(rec.name || '친구')}님의 섬에 놀러왔어요!</b><br><span class="small">🪙 +5 코인 (내 섬으로 돌아가면 받은 코인을 쓸 수 있어요)</span>`); } catch (e) {}
       }
     }
   } catch (e) { $('chip').textContent = '😢 ' + e.message; $('viewName').textContent = '(열 수 없는)'; toast(`<b>섬을 열지 못했어요</b><br><span class="small">${esc(e.message)}</span>`); }
@@ -3511,6 +3546,50 @@ async function makeCard() {                                            // 지금
 $('albumBtn').onclick = () => makeAlbum(); $('albumBtn2').onclick = () => makeAlbum();
 if (!viewMode && !localStorage.getItem('seomkku_guide') && !Object.values(db.users).some(u => (u.collected || 0) > 0)) { $('guideCard').style.display = 'block'; }
 $('guideOk').onclick = () => { localStorage.setItem('seomkku_guide', '1'); $('guideCard').style.display = 'none'; };
+/* ================= 기록 지키기: 저장 실패 알림 · 백업 · 아이폰 홈 화면 안내 ================= */
+let safeKind = '';
+function showSafe(kind, html, btns) {
+  const c = $('safeCard'); safeKind = kind; c.className = 'on ' + kind; c.innerHTML = html + '<div class="row"></div>';
+  for (const [label, fn] of btns) { const b = document.createElement('button'); b.innerHTML = label; b.onclick = fn; c.lastChild.appendChild(b); }
+}
+function hideSafe(kind) { if (!kind || safeKind === kind) { $('safeCard').className = ''; safeKind = ''; } }
+const BK = 'seomkku_backup_meta', bmeta = () => { try { return JSON.parse(localStorage.getItem(BK) || '{}'); } catch (e) { return {}; } }, setBmeta = m => { try { localStorage.setItem(BK, JSON.stringify(m)); } catch (e) {} };
+async function doBackup() {
+  try {
+    toast('<b>📦 백업 파일을 만드는 중…</b>');
+    const b = await PS.makeBackup(db), d = new Date(), ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    PS.downloadJSON(b, `seomkku_backup_${ymd}.json`);
+    setBmeta({ ...bmeta(), at: Date.now(), n: PS.countItems(db) }); if (safeKind === 'nag') hideSafe('nag');
+    toast('<b>📦 추억 백업 파일을 받았어요</b><br><span class="small">다운로드 폴더에 있어요. 옮기기/섬데이터_복원.html 에서 되살릴 수 있어요</span>');
+  } catch (e) { toast(`<b>백업 파일을 만들지 못했어요</b><br><span class="small">${esc(e.message || e)}</span>`); }
+}
+$('backupBtn').onclick = () => doBackup();
+/* 기록 10개마다, 또는 마지막 백업 뒤 7일이 지나면 한 번 알려요 */
+function backupNag() {
+  if (viewMode || safeKind === 'fail') return; const m = bmeta(), n = PS.countItems(db), now = Date.now(), WEEK = 7 * 864e5;
+  if (!m.at) { setBmeta({ at: now, n, first: true }); return; }
+  const by10 = n - Math.max(m.n || 0, m.nagN || 0) >= 10, by7 = n > 0 && now - m.at > WEEK && now - (m.nagAt || 0) > WEEK;
+  if (!by10 && !by7) return;
+  setBmeta({ ...m, nagN: n, nagAt: now });
+  showSafe('nag', `<b>📦 추억 백업하기</b><br><span class="small">${by10 ? `기록이 ${n - (m.n || 0)}개 늘었어요.` : '마지막 백업 뒤 일주일이 지났어요.'} 폰을 잃어버리거나 브라우저 데이터가 지워져도 되살릴 수 있게 백업 파일을 받아 두세요.</span>`,
+    [['📦 백업하기', () => doBackup()], ['나중에', () => hideSafe('nag')]]);
+}
+/* 아이폰 사파리: 홈 화면에 추가하지 않으면 7일 동안 안 열었을 때 기록이 지워질 수 있어요 */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (!viewMode) {
+  refreshStorage(true);
+  if (BOOT.migrated) toast('<b>💾 저장 방식을 바꿨어요</b><br><span class="small">사진을 더 많이 담을 수 있게 됐어요. 예전 데이터도 백업해 두었어요</span>');
+  if (BOOT.error) toast('<b>⚠️ 새 저장 방식으로 옮기지 못했어요</b><br><span class="small">예전 방식으로 그대로 저장해요. 백업 파일을 받아 두세요</span>');
+  PS.cleanPhotos().then(n => { if (n) console.log(`[섬꾸] 쓰지 않는 사진 ${n}장 정리`); }).catch(() => {});
+  if (IOS && !STANDALONE && !localStorage.getItem('seomkku_iosHint')) {
+    showSafe('ios', `<b>📱 홈 화면에 추가해야 기록이 안전해요</b><br><span class="small">아이폰은 홈 화면에 추가하지 않은 사이트를 7일 동안 안 열면 저장된 기록을 지울 수 있어요.</span>
+      <div class="ios"><span>⬆️</span><span class="small">① 아래(또는 위) <b>공유 버튼</b>(네모에서 화살표가 나오는 모양)을 눌러요</span></div>
+      <div class="ios"><span>➕</span><span class="small">② <b>홈 화면에 추가</b>를 누르고, 앞으로는 홈 화면의 섬꾸 아이콘으로 열어요</span></div>`,
+      [['알겠어요', () => { localStorage.setItem('seomkku_iosHint', '1'); hideSafe('ios'); }]]);
+  } else backupNag();
+  window.__bootMs = Math.round(performance.now() - bootT0);
+}
 $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하지 못했어요</b><br><span class="small">${esc(e.message)}</span>`));
 
 renderUsers(); buildIsland(); rebuild(); refreshUI(); renderSync();

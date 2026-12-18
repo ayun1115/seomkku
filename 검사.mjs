@@ -13,7 +13,7 @@ const bad = (m) => { fail++; console.log('  ✘ ' + m); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'seomkku-check-'));
 
 console.log('[1] 문법 검사');
-for (const f of ['agent_server.mjs', 'island_server.mjs', 'buildings.js', 'sandbox_worker.js']) {
+for (const f of ['agent_server.mjs', 'island_server.mjs', 'buildings.js', 'sandbox_worker.js', 'photo_store.js']) {
   const src = path.join(root, f), copy = path.join(tmp, f.replace(/\.js$/, '.mjs'));
   fs.copyFileSync(src, copy);
   const r = spawnSync(process.execPath, ['--check', copy], { encoding: 'utf8' });

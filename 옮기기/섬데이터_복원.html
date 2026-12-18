@@ -30,15 +30,16 @@
   <button id="save" class="sub">이 브라우저의 섬을 백업 파일로 받기</button>
   <div id="done"></div>
 </div>
-<script>
-const STORE = 'seomkku_v2', $ = id => document.getElementById(id);
-const islandsOf = raw => { try { const d = JSON.parse(raw); return Object.entries(d.users || {}).map(([n, u]) => `${n} (기록 ${(u.items || []).length}곳)`); } catch (e) { return []; } };
+<script type="module">
+import * as PS from '../photo_store.js';                              // 섬은 IndexedDB(사진은 Blob)에 들어 있어요
+const STORE = PS.STORE, $ = id => document.getElementById(id);
+const islandsOf = raw => { try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; return Object.entries(d.users || {}).map(([n, u]) => `${n} (기록 ${(u.items || []).length}곳)`); } catch (e) { return []; } };
 const list = a => '<ul>' + a.map(x => '<li>' + x.replace(/</g, '&lt;') + '</li>').join('') + '</ul>';
 // 섬 화면(island.html)과 같은 주소에서 열어야 같은 저장 공간을 써요
 $('where').innerHTML = location.protocol === 'file:'
   ? '<p class="warn">⚠️ 파일을 더블클릭해서 열면 섬 화면과 저장 공간이 달라요. 먼저 서버를 켜고 <b>http://localhost:5173/옮기기/섬데이터_복원.html</b> 로 열어 주세요.</p>'
   : `<p class="muted">지금 주소: <b>${location.origin}</b> — 섬 화면도 이 주소(<a href="../island.html">${location.origin}/island.html</a>)로 열어야 되살린 섬이 보여요.</p>`;
-const cur = localStorage.getItem(STORE);
+const cur = (await PS.loadDB().catch(() => ({}))).db;
 $('now').innerHTML = cur ? '<p class="warn">이 브라우저에 이미 섬이 있어요:' + list(islandsOf(cur)) + '되살리면 이 섬들은 지워지니, 필요하면 아래 "백업 파일로 받기"를 먼저 눌러 두세요.</p>' : '<p class="muted">이 브라우저에는 아직 섬이 없어요.</p>';
 let backup = null;
 $('file').onchange = async e => {
@@ -51,21 +52,20 @@ $('file').onchange = async e => {
     $('info').innerHTML = `<p class="ok">✅ ${new Date(b.made).toLocaleString()}에 만든 백업이에요:` + list(islandsOf(b.localStorage[STORE])) + '</p>';
     $('overLabel').style.display = cur ? 'inline' : 'none';
     $('go').disabled = !!cur && !$('over').checked;
-  } catch (err) { $('info').innerHTML = `<p class="warn">⚠️ 읽을 수 없는 파일이에요 (${err.message})</p>`; }
+  } catch (err) { $('info').innerHTML = `<p class="warn">⚠️ 읽을 수 없는 파일이에요 (${String(err.message).replace(/</g, '&lt;')})</p>`; }
 };
 $('over').onchange = () => { $('go').disabled = !backup || !$('over').checked; };
-$('go').onclick = () => {
-  if (!backup) return;
+$('go').onclick = async () => {
+  if (!backup) return; $('go').disabled = true;
   try {
-    for (const [k, v] of Object.entries(backup.localStorage)) if (!/_key$/.test(k)) localStorage.setItem(k, v);
-    $('done').innerHTML = '<p class="ok">🎉 섬을 되살렸어요! <a href="../island.html">섬 화면 열기 →</a></p>'; $('go').disabled = true;
-  } catch (err) { $('done').innerHTML = `<p class="warn">⚠️ 저장하지 못했어요 (${err.message}). 브라우저 저장 공간이 부족할 수 있어요.</p>`; }
+    await PS.restoreBackup(backup);                                    // 키(*_key) 값은 되살리지 않아요
+    $('done').innerHTML = '<p class="ok">🎉 섬을 되살렸어요! <a href="../island.html">섬 화면 열기 →</a></p>';
+  } catch (err) { $('go').disabled = false; $('done').innerHTML = `<p class="warn">⚠️ 저장하지 못했어요 (${String(err.message).replace(/</g, '&lt;')}). 브라우저 저장 공간이 부족할 수 있어요.</p>`; }
 };
-$('save').onclick = () => {
-  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('seomkku') && !/_key$/.test(k)) data[k] = localStorage.getItem(k); }   // 키는 절대 백업에 넣지 않아요
-  if (!data[STORE]) { $('done').innerHTML = '<p class="muted">이 브라우저에는 받을 섬이 없어요.</p>'; return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: '섬꾸', made: new Date().toISOString(), from: location.origin, localStorage: data })], { type: 'application/json' }));
-  a.download = 'seomkku_backup.json'; a.click();
+$('save').onclick = async () => {
+  const d = (await PS.loadDB().catch(() => ({}))).db;
+  if (!d) { $('done').innerHTML = '<p class="muted">이 브라우저에는 받을 섬이 없어요.</p>'; return; }
+  PS.downloadJSON(await PS.makeBackup(d), 'seomkku_backup.json');     // 사진은 파일 안에 들어가고, 키는 절대 넣지 않아요
 };
 </script>
 </body>
