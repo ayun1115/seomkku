@@ -103,7 +103,7 @@ async function askGemini({ key, images, prompt, deadline, f }) {
     try { r = await f(GEMINI + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(left) }); }
     catch (e) { throw Object.assign(new Error('timeout'), { code: e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'fail' }); }
     if (r.status === 404) { last = 'nomodel'; continue; }
-    if (r.status === 429 || r.status === 503) throw Object.assign(new Error('busy'), { code: 'busy' });
+    if (r.status === 429 || r.status === 503) throw Object.assign(new Error('busy'), { code: 'busy', status: r.status });
     if (!r.ok) throw Object.assign(new Error('fail'), { code: 'fail', status: r.status });     // 본문(키가 들어 있을 수 있는 오류 문구)은 읽어도 내보내지 않아요
     const j = await r.json().catch(() => ({}));
     const txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
@@ -154,7 +154,7 @@ export function createHandler(opt = {}) {
     } catch (e) {
       await Promise.all(taken.map(x => store.decr(x).catch(() => {})));                           // 실패한 시도는 횟수에서 빼요
       const code = e && e.code || 'fail'; log('[relay] 실패', code, e && e.status || '');         // 로그에는 종류만 (키·사진·메모는 적지 않아요)
-      return send(code === 'timeout' ? 504 : code === 'busy' ? 503 : 502, { error: MSG[code] || MSG.fail, code });
+      return send(code === 'timeout' ? 504 : code === 'busy' ? 503 : 502, { error: MSG[code] || MSG.fail, code, upstream: e && e.status || undefined });   // upstream: Gemini 가 돌려준 상태 숫자만 (429=사용량·무료 등급 문제, 503=Google 쪽 혼잡, 403=키·등급 문제). 문구는 안 내보내요
     }
   };
 }

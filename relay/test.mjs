@@ -83,8 +83,8 @@ t(![...kv.keys()].some(k => k.includes('abcdefgh') || k.includes('3.3.3.3')), '�
 console.log('[5] 실패·시간 초과 (키가 새지 않는지)');
 kv.clear(); mode = 'slow'; const t0 = Date.now(); r = rec(await call(req(9))); t(r.s === 504 && r.j.code === 'timeout' && Date.now() - t0 < 3500, `응답 없음 → 시간 초과 ${r.s} (${Date.now() - t0}ms) "${r.j.error}"`);
 t([...kv.values()].every(v => v === 0), '실패한 시도는 횟수에서 뺌');
-mode = 'err403'; r = rec(await call(req(9))); t(r.s === 502 && !r.text.includes('AIza') && !r.text.includes('invalid'), `Gemini 오류(키가 든 문구) → ${r.s}, 응답에 키·원문 없음: "${r.j.error}"`);
-mode = '429'; r = rec(await call(req(9))); t(r.s === 503 && r.j.code === 'busy', `Gemini 가 바쁨 → 503 "${r.j.error}"`);
+mode = 'err403'; r = rec(await call(req(9))); t(r.s === 502 && r.j.upstream === 403 && !r.text.includes('AIza') && !r.text.includes('invalid'), `Gemini 오류(키가 든 문구) → ${r.s}, 응답에 키·원문 없음: "${r.j.error}"`);
+mode = '429'; r = rec(await call(req(9))); t(r.s === 503 && r.j.code === 'busy' && r.j.upstream === 429, `Gemini 가 바쁨 → 503 "${r.j.error}"`);
 mode = 'junk'; r = rec(await call(req(9))); t(r.s === 502 && r.j.code === 'bad', `정해진 형식이 아닌 답 → 502 "${r.j.error}"`);
 mode = 'leak'; r = rec(await call(req(9))); t(r.s === 200 && !r.text.includes(FAKE_KEY), 'AI 답에 키가 섞여 있어도 코드 부분만 돌려줌(키 글자 없음)');
 mode = 'ok';
