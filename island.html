@@ -3588,6 +3588,8 @@ if (!viewMode) {
       [['알겠어요', () => { localStorage.setItem('seomkku_iosHint', '1'); hideSafe('ios'); }]]);
   } else backupNag();
   window.__bootMs = Math.round(performance.now() - bootT0);
+  // 자동 시험(도구/폰시험.mjs)용 읽기 창: 주소에 ?test=1 이 있을 때만 켜져요. 카메라·건물 위치를 읽기만 하고 아무것도 바꾸지 않아요.
+  if (/[?&]test=1\b/.test(location.search)) window.__test = { camera, controls, THREE, itemsGroup, tiles: () => tileMeshes, db: () => db, user: U };
 }
 $('cardBtn').onclick = () => makeCard().catch(e => toast(`<b>사진을 저장하지 못했어요</b><br><span class="small">${esc(e.message)}</span>`));
 

@@ -34,3 +34,5 @@ config.js
 
 # Vercel 로컬 연결 정보
 relay/.vercel/
+
+도구/폰시험_결과/

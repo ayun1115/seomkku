@@ -78,4 +78,12 @@ try {
 srv.kill();
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `\n❌ 실패 ${fail}건` : '\n✅ 모두 통과');
-process.exit(fail ? 1 : 0);
+// 선택: node 검사.mjs --phone  → 위 검사 뒤에 폰 화면 자동 시험(도구/폰시험.mjs)도 이어서 돌려요 (playwright 필요, 몇 분 걸려요. 폰 시험 결과는 위 "모두 통과"와 따로 보여 줘요)
+let phoneFail = 0;
+if (process.argv.some(a => a === '--phone' || a.startsWith('--phone=') || a.startsWith('--only='))) {
+  console.log('\n[폰 자동 시험] node 도구/폰시험.mjs');
+  const r = spawnSync(process.execPath, [path.join(root, '도구/폰시험.mjs'), ...process.argv.filter(a => /^--(only|phone)=/.test(a))], { stdio: 'inherit' });
+  phoneFail = r.status === 0 ? 0 : r.status === 2 ? 2 : 1;
+  console.log(r.status === 0 ? '\n📱 폰 시험 모두 통과' : r.status === 2 ? '\n📱 폰 시험을 못 돌렸어요 (playwright 설치 안내 참고)' : '\n📱 폰 시험에서 실패한 항목이 있어요 (위 "실패 항목" 참고)');
+}
+process.exit(fail || phoneFail ? 1 : 0);
