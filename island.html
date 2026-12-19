@@ -871,7 +871,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 const LITE = /[?&]lite=1/.test(location.search) || (!/[?&]lite=0/.test(location.search) && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900);
 const DPR = Math.min(devicePixelRatio, LITE ? 1.5 : 2);
 renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(DPR);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+/* 검은 점 원인 찾기용 시험 스위치(주소 끝에 붙여요): ?fx=off 화면 효과 없이 · ?lod=off 먼 모형 단순화 끔 · ?shadow=off 그림자 끔 (여러 개는 &로 이어요) */
+const DBG = { fx: /[?&]fx=off\b/.test(location.search), lod: /[?&]lod=off\b/.test(location.search), shadow: /[?&]shadow=off\b/.test(location.search) };
+renderer.shadowMap.enabled = !DBG.shadow; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 view.insertBefore(renderer.domElement, view.firstChild);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
@@ -1394,7 +1396,7 @@ function liteItems() {
     h.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && !o.material.transparent && !o.geometry.groups.length && !o.userData.bulb) list.push(o); });
     list.forEach(m => {
       if (small) m.castShadow = false;
-      const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (n < 600 || !m.parent || m.parent.isLOD) return;
+      const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (DBG.lod || n < 600 || !m.parent || m.parent.isLOD) return;
       const L = new THREE.LOD(), par = m.parent; L.position.copy(m.position); L.quaternion.copy(m.quaternion); L.scale.copy(m.scale);
       par.add(L); par.remove(m); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); L.addLevel(m, 0);
       [[32, 12], [16, 24]].forEach(([div, dist]) => { const lo = new THREE.Mesh(lowGeo(g, div), m.material); lo.castShadow = m.castShadow; lo.receiveShadow = m.receiveShadow; L.addLevel(lo, dist, 0.15); });   // 0.15: 경계 근처에서 모양이 번갈아 바뀌며 깜빡이지 않게 여유를 둬요
@@ -3391,7 +3393,7 @@ renderer.setAnimationLoop(() => {
     T.y = 0.4; camera.position.add(new THREE.Vector3(T.x - px, T.y - py, T.z - pz));
   }
   skyG.position.copy(camera.position);                                 // 하늘 돔은 카메라를 따라다녀서 별·해·달이 늘 아주 멀리 있어요
-  composer.render(); updatePop(); tickFps();
+  if (DBG.fx) renderer.render(scene, camera); else composer.render(); updatePop(); tickFps();
 });
 
 /* ================= 서버 저장 · 공유 링크 · 섬 사진 카드 ================= */
