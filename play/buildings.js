@@ -131,11 +131,24 @@ function cleanVolumes(list) {
 }
 /* 사진 전용 코드: AI가 그 사진의 건물만을 위해 쓴 Three.js 코드를 실행해서 모델을 만들어요 (THREE 외에는 접근하지 못하게 막아 둠) */
 const SHAPES = globalThis.__seomkkuShapes || (globalThis.__seomkkuShapes = new Map());   // 코드 → 작업자가 만든 모양 데이터 (저장하지 않고 메모리에만)
+/* 겹친 면 깜빡임(z-fighting) 막기: AI가 만든 건물은 벽 위에 얇은 판(창문·간판·지붕선)을 같은 높이로 겹쳐 놓는 일이 많아서,
+   그대로 그리면 두 면이 번갈아 보이며 검은 점·줄무늬가 생겨요. 나중에 만든 부품일수록 아주 조금 앞으로 그려서 순서를 정해 줘요. */
+function separateFaces(root) {
+  let k = 0;
+  root.traverse(m => {
+    if (!m.isMesh || !m.material || Array.isArray(m.material)) return;
+    k++; if (k < 2) return;
+    const mt = m.material.clone();
+    mt.polygonOffset = true; mt.polygonOffsetFactor = -1; mt.polygonOffsetUnits = -Math.min(k, 80);
+    m.material = mt;
+  });
+}
+
 function buildCode(f) {
   const g = new THREE.Group();
   if (!f.json && f.code && SHAPES.has(f.code)) f = { ...f, json: SHAPES.get(f.code) };
   if (f.json) {                                                        // 남에게서 받은 아이템: 코드를 실행하지 않고 이미 안전하게 만들어 둔 모양 데이터만 읽어요
-    try { const o = new THREE.ObjectLoader().parse(f.json); if (o && o.isObject3D) g.add(o); } catch (e) { g.userData.error = String(e && e.message || e); }
+    try { const o = new THREE.ObjectLoader().parse(f.json); if (o && o.isObject3D) { separateFaces(o); g.add(o); } } catch (e) { g.userData.error = String(e && e.message || e); }
     return g;
   }
   // 키 보호: AI가 쓴 코드는 키·저장소에 닿지 않는 작업자(sandbox_worker.js)에서만 실행하고, 화면에서는 모양 데이터(json)만 읽어요.
