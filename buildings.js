@@ -822,6 +822,7 @@ let softMat = null;
 function smat() {
   if (softMat) return softMat;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+  if (!/[?&]soft=on\b/.test(globalThis.location ? location.search : '')) return softMat = m;   // 검은 점 때문에 붓칠 얼룩·가장자리 빛 특수 처리는 잠시 꺼 둠 (지우지 않았어요). 다시 켜 보려면 주소 끝에 ?soft=on
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
