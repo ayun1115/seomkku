@@ -87,6 +87,9 @@
   #inCaps .cap { display: flex; gap: 8px; align-items: center; } #inCaps img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; } #inCaps input { font-size: 14px !important; }
   dialog::backdrop { background: rgba(40,30,10,.4); } dialog input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 14px; font-family: inherit; margin: 8px 0; }
   dialog p { font-size: 13px; color: var(--sub); line-height: 1.6; margin: 6px 0; }
+
+  /* 손가락으로 누르는 것은 44×44px 이상 (폰 자동 시험 e) */
+  .top a, .top button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 </style>
 </head>
 <body>
@@ -655,7 +658,7 @@ async function save(shrink) {
     $('failShrink').onclick = () => { $('failShrink').disabled = true; save(true); };
     return;
   }
-  $('acts').innerHTML = '<a class="btn main" href="island.html">🏝️ 섬에서 설치하기</a><button id="again2">하나 더 만들기</button>'; $('again2').onclick = reset;
+  $('acts').innerHTML = '<a class="btn main" href="island.html?place=1">🏝️ 섬에서 설치하기</a><button id="again2">하나 더 만들기</button>'; $('again2').onclick = reset;
   $('src').innerHTML = `✅ 인벤토리에 저장했어요! 섬 화면의 🎒 보관함에서 꺼내 놓을 수 있어요.<br><b>🪙 +${rw.total}</b> <small>(${rw.parts.join(' · ')})</small>${rw.streak > 1 ? `<br>🔥 ${rw.streak}일 연속 기록 중!` : ''}`;
   for (let i = 0; i < N; i++) burst(i, false);                        // 저장하면 한 번 더 팡!
 }

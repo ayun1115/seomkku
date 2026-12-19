@@ -81,7 +81,7 @@
   #dockBody #skyCard { padding: 0 !important; } #dockBody #skyCard > label { display: none !important; }   /* '지금 시각' 카드가 자동 맞춤을 대신해요 */
   #dockBody #skyInfo { display: inline-block; font-size: 13px; margin: 2px 12px 0 2px; vertical-align: middle; } #dockBody #skyCard input[type=range] { display: inline-block; width: 40%; max-width: 420px; margin: 0 !important; vertical-align: middle; }
   /* 패널 접기 · 카드 접기 · 폰 화면 */
-  #panelBtn { position: absolute; left: 10px; top: 10px; z-index: 12; width: 40px; height: 40px; padding: 0; border-radius: 12px; font-size: 20px; background: #fff; border: 2px solid var(--yellow); box-shadow: 0 3px 10px rgba(120,80,20,.2); }
+  #panelBtn { position: absolute; left: 10px; top: 10px; z-index: 12; width: 44px; height: 44px; padding: 0; border-radius: 12px; font-size: 20px; background: #fff; border: 2px solid var(--yellow); box-shadow: 0 3px 10px rgba(120,80,20,.2); }
   body.pclosed #panel { display: none; }
   .card.fold > h2 { cursor: pointer; user-select: none; margin-bottom: 0; }
   .card.fold > h2::after { content: " ▾"; color: var(--sub); font-size: 13px; }
@@ -458,11 +458,21 @@
   #fpPad.on #fpKnob { transition: none; }
   @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
   /* 기록 지키기 알림 (저장 실패 · 백업 알림 · 아이폰 홈 화면 안내) */
-  #safeCard { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; width: min(420px, calc(100vw - 24px)); background: #fffaf0; border: 2px solid var(--yellow, #f5c542); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 14px; line-height: 1.45; }
+  #safeCard { display: none; position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; width: min(420px, calc(100vw - 24px)); background: #fffaf0; border: 2px solid var(--yellow, #f5c542); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 14px; line-height: 1.45; }
   #safeCard.on { display: block; } #safeCard.fail { border-color: #d9453d; }
   #safeCard .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } #safeCard button { flex: 1 1 auto; }
-  #safeCard .ios { display: flex; gap: 8px; align-items: center; margin-top: 6px; } #safeCard .ios span { font-size: 22px; }
-  @media (orientation: landscape) and (max-height: 520px) { #safeCard { left: auto; right: 12px; transform: none; bottom: 12px; width: min(380px, 52vw); } }
+  #safeCard .ios { display: flex; gap: 8px; align-items: center; margin-top: 6px; } #safeCard .ios span:first-child { font-size: 22px; } #safeCard .ios span.small { font-size: 13px; line-height: 1.45; }
+  @media (orientation: landscape) and (max-height: 520px) { #safeCard { left: auto; right: 12px; transform: none; bottom: 12px; width: min(380px, 52vw); max-height: calc(100vh - 24px); overflow-y: auto; } }
+
+  /* 손가락으로 누르는 것은 44×44px 이상 (게임 UI 기본 규칙 · 폰 자동 시험 e 가 확인해요) */
+  #hudCoin { height: 44px !important; min-width: 44px; }
+  #dock button, #chooser button, #safeCard button, #sheet button:not(.it) { min-height: 44px !important; }
+  #dock #dockClose, #dock .tabs button, #dock #autoBtn { min-width: 44px; }
+  #pop { width: min(262px, calc(100vw - 76px)); }   /* 좁은 폰에서 오른쪽 버튼 줄을 안 가리게 */
+  #pop select, #pop button, #pop .prow input:not([type=checkbox]), #pop textarea { min-height: 44px; }
+  @media (max-width: 400px) { body.popOn #sideTools, body.popOn #undoSlot, body.popOn #sideMulti { visibility: hidden; } }   /* 좁은 폰: 카드가 떠 있는 동안 왼쪽 도구 줄은 잠깐 숨겨요 (카드와 겹쳐 눌리는 걸 막아요) */
+  #panelBtn { min-width: 44px !important; min-height: 44px !important; }
+  @media (orientation: landscape) and (max-height: 520px) { #rightTools { flex-wrap: wrap-reverse; align-content: flex-start; max-height: calc(100vh - 74px - var(--st, 0px)); gap: 6px 8px; } #rightTools .rtGap { display: none; } }   /* 가로 화면: 오른쪽 버튼 줄이 아래로 잘리지 않게 두 줄로 */
 </style>
 </head>
 <body>
@@ -2241,23 +2251,37 @@ function dragScroll(el) {
   el.addEventListener('wheel', e => { if (el.scrollWidth <= el.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
 }
 ['inv', 'shop', 'roadBox', 'terrBox', 'skyBox'].forEach(id => { const el = document.getElementById(id); if (el) dragScroll(el); });
-function closeItem() { openKey = null; editing = false; draft = null; $('pop').style.display = 'none'; updateRing(); }
+function closeItem() { openKey = null; editing = false; draft = null; $('pop').style.display = 'none'; document.body.classList.remove('popOn'); updateRing(); }
 function updatePop() {
   const pop = $('pop');
-  if (!openKey || drag) { pop.style.display = 'none'; return; }
+  if (!openKey || drag) { pop.style.display = 'none'; document.body.classList.remove('popOn'); return; }
   const holder = itemsGroup.children.find(c => c.userData.key === openKey);
-  if (!holder) { pop.style.display = 'none'; return; }
+  if (!holder) { pop.style.display = 'none'; document.body.classList.remove('popOn'); return; }
   const v = holder.position.clone(); v.y += (holder.userData.h || 0.6) + 0.1; v.project(camera);
-  if (v.z > 1) { pop.style.display = 'none'; return; }
-  pop.style.display = 'block';
-  const W = view.clientWidth, H = view.clientHeight, ph = pop.offsetHeight, hw = Math.min(140, pop.offsetWidth / 2 + 6);
+  if (v.z > 1) { pop.style.display = 'none'; document.body.classList.remove('popOn'); return; }
+  pop.style.display = 'block'; document.body.classList.add('popOn');
+  const W = view.clientWidth, H = view.clientHeight, vr = view.getBoundingClientRect(), nb = $('navbar').getBoundingClientRect();
+  /* 카드가 놓일 수 있는 빈 자리: 위 막대 아래 ~ 아래 버튼 줄(세로 화면) / 왼쪽 버튼 줄 오른쪽(가로 화면), 꾸미기 창(아래 또는 오른쪽 옆)은 피해서 */
+  const navSide = nb.height > vr.height * 0.5 && nb.width < vr.width * 0.5, TOP = 78;
+  let LEFT = navSide ? nb.right - vr.left + 6 : 6, RIGHT = W - 64, BOT = navSide ? H - 12 : H - 96;
+  const stl = $('sideTools'), str = stl && getComputedStyle(stl).visibility !== 'hidden' ? stl.getBoundingClientRect() : null;
+  if (str && str.width && str.right > 0 && str.left < vr.width / 3) LEFT = Math.max(LEFT, str.right - vr.left + 6);   // 왼쪽 도구 줄(되돌리기 등)도 피해요
+  const dk = $('dock'), dr = dk && getComputedStyle(dk).display !== 'none' ? dk.getBoundingClientRect() : null;
+  if (dr) { if (dr.height > vr.height * 0.7 && dr.width < vr.width * 0.8) RIGHT = Math.min(RIGHT, dr.left - vr.left - 6); else BOT = Math.min(BOT, dr.top - vr.top - 8); }
+  const wAvail = RIGHT - LEFT - 4; pop.style.width = wAvail < 262 ? Math.max(170, wAvail) + 'px' : '';   // 좁으면 카드 폭도 줄여요
+  const hw = pop.offsetWidth / 2 + 2;
   let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
-  const b = holder.position.clone().project(camera), yb = (-b.y * 0.5 + 0.5) * H, TOP = 70, BOT = H - 96;   // 위 프로필 · 아래 버튼 줄은 피해서
+  const b = holder.position.clone().project(camera), yb = (-b.y * 0.5 + 0.5) * H;
+  const phEl = pop.querySelector('.ph'); if (phEl) phEl.style.height = '';
+  if (pop.offsetHeight > BOT - TOP - 14 && phEl) phEl.style.height = Math.max(44, 140 - (pop.offsetHeight - (BOT - TOP - 14))) + 'px';   // 자리가 모자라면 사진 칸을 줄여서 통째로 들어가게
+  pop.style.maxHeight = ''; pop.style.overflowY = '';
+  if (pop.offsetHeight > BOT - TOP - 14) { pop.style.maxHeight = Math.max(120, BOT - TOP - 14) + 'px'; pop.style.overflowY = 'auto'; }   // 편집 창처럼 더 길면 창 안에서 스크롤
+  const ph = pop.offsetHeight;
   let below = false;                                                   // 건물 위에 자리가 없으면 창을 건물 아래로 (건물을 가리지 않게)
   if (y - ph - 12 < TOP && yb + 14 + ph <= BOT) below = true;
   else if (y - ph - 12 < TOP && yb + 14 + ph > BOT) below = (BOT - yb) > (y - TOP);
-  x = Math.min(W - hw, Math.max(hw, x));
-  if (below) y = Math.min(Math.max(yb + 14, TOP), Math.max(TOP, H - ph - 12)); else y = Math.max(ph + 12, Math.min(H - 20, y));
+  x = Math.min(Math.max(LEFT + hw, RIGHT - hw), Math.max(LEFT + hw, x));   // 왼쪽 버튼 줄·오른쪽 버튼 줄·옆 창은 피해서
+  if (below) y = Math.min(Math.max(yb + 14, TOP), Math.max(TOP, BOT - ph - 10)); else y = Math.min(BOT, Math.max(ph + TOP, y));   // 위 막대 아래 ~ 아래 버튼 줄·꾸미기 창 위 사이에만
   pop.classList.toggle('below', below); pop.style.left = x + 'px'; pop.style.top = y + 'px';
 }
 function readPhoto(file) {
@@ -2867,6 +2891,11 @@ addEventListener('resize', resize); resize();
   Object.values(SHEETS).forEach(s => s.ids.forEach(id => { const c = $(id); c.classList.remove('fold', 'folded'); const h = c.querySelector(':scope > h2'); if (h) h.onclick = null; $('sheetBody').appendChild(c); }));
   let curSheet = null;
   function navOn(name) { document.querySelectorAll('button[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === name)); }
+  /* 기록하기에서 "섬에서 설치하기"로 오면 (island.html?place=1): 꾸미기 창을 열고 방금 만든 건물을 미리 골라 둬요 → 빈 칸만 누르면 놓여요 */
+  window.__placeLatest = function () {
+    if (viewMode) return false; const u = U(), it = u.items.slice().reverse().find(i => !Object.values(u.tiles).some(t => t.itemId === i.id)); if (!it) return false;
+    openDock('inv'); selected = it.preset; selectedItem = it.id; roadTool = terrainTool = null; exitEdit(); closeItem(); refreshUI(); return true;
+  };
   window.closeSheet = function () { curSheet = null; document.body.classList.remove('sheetOpen'); document.querySelectorAll('#sheetBody > .card').forEach(c => c.classList.remove('sheetOn')); if (!document.body.classList.contains('dockOpen')) navOn(null); };
   function openSheet(name) {
     if (viewMode) return; if (cur) closeDock(); curSheet = name; document.body.classList.add('sheetOpen'); $('sheetTitle').textContent = SHEETS[name].t;
@@ -3588,6 +3617,9 @@ if (!viewMode) {
       [['알겠어요', () => { localStorage.setItem('seomkku_iosHint', '1'); hideSafe('ios'); }]]);
   } else backupNag();
   window.__bootMs = Math.round(performance.now() - bootT0);
+  if (/[?&]place=1\b/.test(location.search) && window.__placeLatest) {       // 설치하러 왔을 때만 (한 번만: 새로고침해도 다시 열리지 않게 주소에서 지워요)
+    try { window.__placeLatest(); history.replaceState(null, '', location.pathname + location.search.replace(/([?&])place=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { console.warn('설치 준비 실패', e); }
+  }
   // 자동 시험(도구/폰시험.mjs)용 읽기 창: 주소에 ?test=1 이 있을 때만 켜져요. 카메라·건물 위치를 읽기만 하고 아무것도 바꾸지 않아요.
   if (/[?&]test=1\b/.test(location.search)) window.__test = { camera, controls, THREE, itemsGroup, tiles: () => tileMeshes, db: () => db, user: U };
 }

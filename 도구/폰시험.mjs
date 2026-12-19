@@ -3,7 +3,7 @@
 // - 매번 빈 브라우저(새 프로필)에서 시작해요. 내 섬·내 저장소는 절대 건드리지 않아요 (이 시험 안에서만 쓰는 임시 주소·임시 저장소).
 // - 이 시험은 고치지 않고 "지금 상태"만 알려 줘요. 실패한 항목은 사진으로 어느 화면에서 왜 실패했는지 볼 수 있어요.
 // - 필요한 것: playwright (없으면 안내만 하고 끝나요. 설치는 직접 해 주세요)
-// 옵션: --only=a,b,c   (예: --only=a,d  → 일부 흐름만)   --phone=iphone | small
+// 옵션: --only=a,b,c   (예: --only=a,d  → 일부 흐름만)   --phone=iphone | small | iphone_land | small_land (쉼표로 여러 개)
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,7 +29,9 @@ catch {
 const PHONES = [
   { id: 'iphone', name: 'iPhone 13 (390×664)', w: 390, h: 664, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1' },
   { id: 'small', name: '작은 안드로이드 (320×568)', w: 320, h: 568, ua: 'Mozilla/5.0 (Linux; Android 10; SM-A105F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36' },
-].filter(p => !PHONE || p.id === PHONE);
+  { id: 'iphone_land', name: 'iPhone 13 가로 (750×336)', w: 750, h: 336, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1' },
+  { id: 'small_land', name: '작은 안드로이드 가로 (568×320)', w: 568, h: 320, ua: 'Mozilla/5.0 (Linux; Android 10; SM-A105F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36' },
+].filter(p => !PHONE || PHONE.split(',').includes(p.id));
 
 /* ---------- 이 폴더를 임시 주소로 열어 주는 작은 서버 (내 저장 서버·내 섬과 무관) ---------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.md': 'text/plain; charset=utf-8' };
@@ -137,7 +139,12 @@ async function flowA(ph) {
       return { x0, x1, y0, y1, w: innerWidth, h: innerHeight }; });
     const ok = m.x0 >= 0 && m.x1 <= m.w && m.y0 >= 0 && m.y1 <= m.h; return { ok, why: ok ? '' : `화면 ${m.w}×${m.h} 에서 섬 땅이 x ${Math.round(m.x0)}~${Math.round(m.x1)}, y ${Math.round(m.y0)}~${Math.round(m.y1)} (밖으로 나감)` };
   }, p);
-  await dismissIos(p); await ctx.close();
+  await dismissIos(p);
+  await record(ph, 'a4', '첫 화면: 오른쪽·왼쪽 도구 버튼(미션·이웃·🔄전체 등)이 하나도 안 잘리고 모두 화면 안에 보임', async () => {
+    const bad = await p.evaluate(() => [...document.querySelectorAll('#rightTools button, #sideTools button, #navbar > *, #panelBtn')].filter(b => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return r.width && r.height && cs.visibility !== 'hidden' && cs.display !== 'none'; }).filter(b => { const r = b.getBoundingClientRect(); return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5; }).map(b => (b.id || b.dataset.nav || b.textContent.trim().slice(0, 6)) + ' 아래 ' + Math.round(b.getBoundingClientRect().bottom - innerHeight) + 'px 밖'));
+    return { ok: !bad.length, why: bad.slice(0, 5).join(', ') };
+  }, p);
+  await ctx.close();
 }
 
 /* ---------- 흐름 b·c: 기록 → 설치 → 카드 ---------- */
@@ -153,7 +160,7 @@ async function flowBC(ph) {
   }, p);
   if (!saved) { await ctx.close(); return; }
   await record(ph, 'e1', '기록 화면: 눌러야 하는 버튼이 모두 44×44px 이상', async () => { const l = filterSmall(await smallTargets(p)); return { ok: !l.length, why: l.slice(0, 6).join(', ') + (l.length > 6 ? ` 외 ${l.length - 6}개` : '') }; }, p);
-  await p.evaluate(() => { const a = document.querySelector('#acts a.btn'); a.href = 'island.html?test=1'; }); await p.click('#acts a.btn'); await booted(p);   // 시험 확인창을 켜려고 주소 끝에 ?test=1 만 붙여요 (누르는 동작은 그대로)
+  await p.evaluate(() => { const a = document.querySelector('#acts a.btn'); a.href += (a.href.includes('?') ? '&' : '?') + 'test=1'; }); await p.click('#acts a.btn'); await booted(p);   // 시험 확인창을 켜려고 주소 끝에 ?test=1 만 붙여요 (누르는 동작은 그대로)
   await wait(p, 2500); await dismissIos(p);                                          // "섬에서 설치하기" (아이폰의 홈 화면 안내 카드는 사람처럼 닫아요)
   /* b2: 섬에 도착한 뒤 몇 번 눌러야 건물이 놓이나 */
   let taps = 0, placedKey = null;
@@ -161,9 +168,10 @@ async function flowBC(ph) {
     const before = await p.evaluate(() => Object.keys(__test.user().tiles));
     const hasDock = async () => !!(await rectOf(p, '#dock'));
     const tryTap = async (fn) => { taps++; await fn(); await wait(p, 900); };
+    const picked = () => p.evaluate(() => /놓을 빈 칸/.test(document.getElementById('hint')?.innerText || ''));   // 건물이 이미 골라져 있나 (설치하기가 미리 해 준 경우)
     if (!(await hasDock())) await tryTap(() => p.click('#navbar [data-nav=deco]'));                  // 꾸미기 열기
     if (!(await hasDock())) return { ok: false, why: '꾸미기 창이 안 열려요' };
-    await tryTap(() => p.click('.it.photo'));                                                              // 건물 고르기
+    if (!(await picked())) await tryTap(() => p.click('.it.photo'));                                       // 건물 고르기
     for (const [fx, fy] of [[0.5, 0.36], [0.35, 0.34], [0.65, 0.34], [0.5, 0.3], [0.4, 0.4]]) {                // 섬의 빈 땅을 눌러 보기(막혀도 🌿자동 꾸미기가 알아서 빈 곳을 찾아요)
       await tryTap(() => p.touchscreen.tap(ph.w * fx, ph.h * fy));
       const after = await p.evaluate(() => Object.keys(__test.user().tiles)); const nk = after.filter(k => !before.includes(k) && !k.includes('#'));
@@ -185,7 +193,7 @@ async function flowBC(ph) {
   };
   if (await rectOf(p, '#pop')) {                                                                         // 건물을 놓은 직후 카드가 저절로 떠 있는 폰: 그 상태에서 겹침을 먼저 재요
     await record(ph, 'c0', '건물을 놓은 직후 떠 있는 카드가 꾸미기 창·완료 버튼과 안 겹침', async () => { const o = await overlaps(['#dock', '#dockClose']); const why = [o.hit.length ? '겹침: ' + o.hit.join(', ') : '', o.inView ? '' : '카드가 화면 밖으로 나감'].filter(Boolean).join(' / '); return { ok: !why, why }; }, p);
-    await p.touchscreen.tap(ph.w / 2, ph.h * 0.09); await wait(p, 700);                                   // 빈 곳을 눌러 카드를 닫아요
+    await p.keyboard.press('Escape'); await wait(p, 700);                                                    // Esc 로 카드를 닫아요 (앱이 지원하는 방법)
   }
   let dockClosed = true, dockWhy = '';
   { await p.locator('#dockClose').click({ timeout: 4000 }).catch(() => {}); await wait(p, 700);
@@ -208,12 +216,16 @@ async function flowBC(ph) {
     if (!(await rectOf(p, '#dock'))) { await p.click('#navbar [data-nav=deco]'); await wait(p, 900); }
     const dk = await rectOf(p, '#dock'); if (!dk) return { ok: false, why: '꾸미기 창이 안 열려요' };
     const cdp = await ctx.newCDPSession(p);
+    const side = dk.h > ph.h * 0.7 && dk.w < ph.w * 0.8;                                                   // 가로 화면: 꾸미기 창이 오른쪽 옆에 붙어요
     let xy = await buildingXY();
-    for (let k = 0; k < 3 && xy && xy[1] > dk.y - 70; k++) {                                              // 건물이 꾸미기 창 밑에 가려졌으면, 사람처럼 한 손가락으로 섬을 위로 끌어 올려요
-      const want = dk.y * 0.4, dy = Math.min(xy[1] - want, dk.y - 90), x0 = ph.w * 0.3, y0 = dk.y - 30, T = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x0, y, id: 0 }] });
-      await T('touchStart', y0); for (let i = 1; i <= 15; i++) { await T('touchMove', y0 - dy * i / 15); await wait(p, 8); } await T('touchEnd', 0); await wait(p, 600); xy = await buildingXY();
+    const hidden = () => xy && (side ? xy[0] > dk.x - 40 : xy[1] > dk.y - 70);
+    for (let k = 0; k < 3 && hidden(); k++) {                                                              // 건물이 창에 가려졌으면, 사람처럼 한 손가락으로 섬을 끌어서 옮겨요
+      const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 0 }] });
+      let x0, y0, dx = 0, dy = 0;
+      if (side) { x0 = Math.max(130, dk.x - 30); y0 = ph.h * 0.55; dx = -Math.min(xy[0] - dk.x * 0.5, x0 - 120); } else { x0 = ph.w * 0.3; y0 = dk.y - 30; dy = -Math.min(xy[1] - dk.y * 0.4, dk.y - 90); }
+      await T('touchStart', x0, y0); for (let i = 1; i <= 15; i++) { await T('touchMove', x0 + dx * i / 15, y0 + dy * i / 15); await wait(p, 8); } await T('touchEnd', 0, 0); await wait(p, 600); xy = await buildingXY();
     }
-    if (!xy || xy[1] > dk.y - 20) return { ok: false, why: '건물이 꾸미기 창에 가려져 누를 수 없어요 (끌어 올려도 창 위로 못 올라와요)' };
+    if (!xy || hidden()) return { ok: false, why: '건물이 꾸미기 창에 가려져 누를 수 없어요 (끌어서 옮겨도 창 밖으로 못 와요)' };
     await p.touchscreen.tap(xy[0], xy[1]); await wait(p, 1300);
     if (await rectOf(p, '#chooser')) { await p.locator('#chooser').getByText('시험 건물').first().click(); await wait(p, 1200); }   // 여러 개가 겹쳐 있으면 뜨는 목록에서 내 건물을 골라요 (한 번 더 누름)
     const o = await overlaps(['#dock', '#dockClose']); if (o.none) return { ok: false, why: '꾸미기 창이 열린 채 건물을 눌러도 카드가 안 떠요 (또는 건물이 창에 가려졌어요)' };
