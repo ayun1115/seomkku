@@ -3292,7 +3292,9 @@ const streakGeo = new THREE.BufferGeometry(); streakGeo.setAttribute('position',
 const streaks = new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false }));
 streaks.frustumCulled = false; streaks.visible = false; scene.add(streaks);
 const wxFog = new THREE.Fog('#dfe5e8', 20, 60);
-function applyWeather(h) {                                             // applySky 바로 뒤에 불러요 (하늘이 매번 새 값을 정하니까 곱해도 쌓이지 않아요)
+const NOWX = /[?&]noweather=1\b/.test(location.search);   // 검은 점 원인 찾기용: 주소 끝에 ?noweather=1 을 붙이면 날씨 기능이 통째로 꺼져요
+function applyWeather(h) {
+  if (NOWX) { rain.visible = leaves.visible = streaks.visible = false; shadeClouds.forEach(c => { c.visible = false; }); scene.fog = null; return; }   // 시험용(?noweather=1): 날씨 효과 전부 끔                                             // applySky 바로 뒤에 불러요 (하늘이 매번 새 값을 정하니까 곱해도 쌓이지 않아요)
   const f = WX_FX[wx], s = skyAt(h), tint = new THREE.Color(f.tint);
   sun.intensity *= f.sun; hemi.intensity *= f.hemi;
   if (f.mix) { const cols = skyCols.map(c => hex(new THREE.Color(c).lerp(tint.clone().multiplyScalar(0.35 + 0.65 * (1 - s.night * 0.85)), f.mix)));
@@ -3309,7 +3311,8 @@ function applyWeather(h) {                                             // applyS
   if (lampOn > night) { lamps.forEach(l => { l.bulb.material.emissiveIntensity = 0.15 + 1.0 * lampOn; if (l.light) l.light.intensity = LAMP_I * lampOn; }); lampFx.visible = true; haloMat.opacity = 0.6 * lampOn; poolMat.opacity = 0.3 * lampOn; }
   const w = WX_LIST.find(x => x[0] === wx); $('wxInfo').textContent = `${w[1]} 지금 섬 날씨: ${w[2]}`;
 }
-function tickWeather(dt, tt) {                                         // 매 장면마다: 빗줄기·잎을 움직이고, 안개 거리를 카메라 거리에 맞춰요
+function tickWeather(dt, tt) {
+  if (NOWX) { rain.visible = leaves.visible = streaks.visible = false; shadeClouds.forEach(c => { c.visible = false; }); scene.fog = null; return; }   // 시험용(?noweather=1): 날씨 효과 전부 끔                                         // 매 장면마다: 빗줄기·잎을 움직이고, 안개 거리를 카메라 거리에 맞춰요
   const T = controls.target, d = camera.position.distanceTo(T), R = Math.max(6, Math.min(landR + 3, d * 0.9));
   if (scene.fog) { wxFog.near = d * (wx === 'fog' ? 0.45 : 0.95); wxFog.far = d * (wx === 'fog' ? 1.65 : 3.2); }
   const spd = WX_FX[wx].speed;
